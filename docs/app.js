@@ -5,12 +5,12 @@ const wide = () => innerWidth > 900;
 
 /* ---------- the work ---------- */
 $('#ticker').innerHTML = SITES.map(s => `<li><a href="#p-${s.id}" style="--c:${s.dot}"><i></i>${s.name}</a></li>`).join('');
-$('#work').innerHTML = SITES.map((s, i) => `<article class="proj${i % 2 ? ' flip' : ''}" id="p-${s.id}" style="--tint:${s.tint};--on:${s.on}">
+$('#work').innerHTML = '<h2 class="vh">The work</h2>' + SITES.map((s, i) => `<article class="proj${i % 2 ? ' flip' : ''}" id="p-${s.id}" style="--tint:${s.tint};--on:${s.on}">
   <div class="proj-in">
     <div class="info"><p class="kind">${s.kind}</p><h3>${s.name}</h3><p class="line">${s.line}</p>
       <ul class="feats">${s.feats.map(f => `<li>${f}</li>`).join('')}</ul>
       <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="sites/${s.id}/index.html" target="_blank" rel="noopener">Open on its own</a></div></div>
-    <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>${s.name.toLowerCase().replace(/[^a-z]+/g, '')}.com</span>
+    <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>Concept site · ${s.name}</span>
         <div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div></div>
       <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div>
   </div></article>`).join('');
@@ -20,11 +20,14 @@ const fit = () => screens.forEach(sc => { sc.style.setProperty('--k', sc.clientW
 new ResizeObserver(fit).observe($('#work')); addEventListener('resize', fit); fit();
 // a site is unloaded by swapping in a fresh frame, so stopping one never adds a step to the Back button
 const fresh = f => { const n = f.cloneNode(false); n.removeAttribute('src'); f.replaceWith(n); return n; };
+// while a site is on its way its Play button says so and cannot be pressed again
+const busy = (i, on) => { const b = screens[i].querySelector('.play'); b.textContent = on ? 'Loading…' : 'Play it live'; on ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'); };
 function play(i, hands) {                            // only one site runs at a time, to keep the page light
-  if (live !== i) { stop(); const sc = screens[i], f = sc.querySelector('iframe'); f.src = `sites/${SITES[i].id}/index.html`; f.onload = () => sc.classList.add('live'); live = i; }
+  if (live !== i) { stop(); const sc = screens[i], f = sc.querySelector('iframe'), b = sc.querySelector('.play'); busy(i, true); f.src = `sites/${SITES[i].id}/index.html`; live = i;
+    f.onload = () => { const had = document.activeElement === b; sc.classList.add('live'); busy(i, false); if (had) f.focus({ preventScroll: true }); }; }   // the button hides now, so keyboard focus moves into the site
   if (hands) screens[i].classList.add('hands');      // a site that started by itself leaves the wheel to the page until it is clicked
 }
-function stop() { clearTimeout(timer); due = -1; if (live < 0) return; const sc = screens[live]; sc.classList.remove('live', 'hands'); fresh(sc.querySelector('iframe')); live = -1; }
+function stop() { clearTimeout(timer); due = -1; if (live < 0) return; const sc = screens[live]; sc.classList.remove('live', 'hands'); busy(live, false); fresh(sc.querySelector('iframe')); live = -1; }
 $('#work').addEventListener('click', e => {
   const a = e.target.closest('a[target=_blank]'), p = e.target.closest('[data-play]'), o = e.target.closest('[data-open]'), z = e.target.closest('[data-size]'), sc0 = e.target.closest('.screen.live');
   if (a) { e.preventDefault(); let w = null; try { w = window.open(a.href, '_blank'); } catch (err) {}   // where a new tab is not allowed, show the site full screen instead
@@ -40,10 +43,11 @@ $('#work').addEventListener('click', e => {
   else { if (due === i) { clearTimeout(timer); due = -1; } if (e.intersectionRatio < .08 && live === i) stop(); } }), { threshold: [0, .08, .7, 1] }); screens.forEach(s => io.observe(s)); }
 
 /* ---------- full screen ---------- */
-const viewer = $('#viewer'); let back = null;
+const viewer = $('#viewer'); let back = null, vt;
 const behind = on => ['#top', '#home', 'main', 'footer'].forEach(s => $(s).inert = on);   // nothing behind the viewer can take focus
-function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; $('#vFrame').src = `sites/${SITES[i].id}/index.html`; viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
-function closeViewer() { viewer.hidden = true; fresh($('#vFrame')); document.body.style.overflow = ''; behind(false); back?.focus(); }
+const loaded = yes => { clearTimeout(vt); viewer.classList.toggle('loading', !yes); if (!yes) vt = setTimeout(loaded, 8000, true); };   // the viewer says Loading until its site has arrived, eight seconds at most
+function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; loaded(false); $('#vFrame').onload = () => loaded(true); $('#vFrame').src = `sites/${SITES[i].id}/index.html`; viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
+function closeViewer() { viewer.hidden = true; loaded(true); fresh($('#vFrame')); document.body.style.overflow = ''; behind(false); back?.focus(); }
 $('#vClose').onclick = closeViewer; addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
 viewer.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; [...b.parentElement.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('.vstage').classList.toggle('phone', b.dataset.size === 'phone'); };
 
@@ -78,7 +82,7 @@ $('#copy').onclick = async () => { const b = $('#copy'); try { await navigator.c
 
 /* ---------- motion ---------- */
 const top = $('#top'); addEventListener('scroll', () => top.classList.toggle('solid', scrollY > 40), { passive: true });
-if (window.gsap && !calm) {
+if (window.gsap && window.ScrollTrigger && !calm) {
   gsap.registerPlugin(ScrollTrigger);
   gsap.from('.hero h1 span', { yPercent: 110, opacity: 0, duration: 1.1, ease: 'power4.out', stagger: .12, delay: .1 });
   gsap.from('.hero .eyebrow, .hero .lede, .hero .row, .ticker li', { y: 24, opacity: 0, duration: .8, ease: 'power3.out', stagger: .06, delay: .45 });
