@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eaf3ff">
+<title>Phoebe Dental Studio</title>
+<meta name="claude:search" content="Concept website for Phoebe Dental Studio, a dental clinic in San Jose de Buenavista, Antique. A bright, bubbly white, blue and pink page where you pop bubbles, compare crowded and aligned teeth in a smile studio, tour the treatment room, time your brushing, estimate costs and book a visit step by step. Dentist website, dental clinic landing page with booking flow.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#book">Skip to booking</a>
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Phoebe Dental Studio, home"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg1" x1="6" y1="6" x2="42" y2="46" gradientUnits="userSpaceOnUse"><stop stop-color="#4c9bff"/><stop offset="1" stop-color="#ff8fc0"/></linearGradient><radialGradient id="lh1" cx="15" cy="14" r="22" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="23" cy="26" r="21" fill="url(#lg1)"/><circle cx="23" cy="26" r="21" fill="url(#lh1)"/><path transform="translate(11.4 11.2) scale(1.29)" d="M7 3C4.5 3 3 4.8 3 7.5c0 2 .8 3.4 1.2 5.5.4 2.2.3 7 2.3 7 1.6 0 1.4-4.2 2.5-4.2S10 20 11.5 20c2 0 1.9-4.8 2.3-7 .4-2.1 1.2-3.5 1.2-5.5C15 4.8 13.5 3 11 3c-1.2 0-1.5.6-2 .6S8.2 3 7 3z" fill="#fff"/><circle cx="40.5" cy="8.5" r="5" fill="#fff" stroke="url(#lg1)" stroke-width="2"/><circle cx="45" cy="18.5" r="2" fill="url(#lg1)"/></svg><span class="wm"><b>phoebe</b><i>dental studio</i></span></a>
+  <nav aria-label="Sections"><a href="#treatments">Treatments</a><a href="#studio">Smile studio</a><a href="#tour">The studio</a><a href="#prices">Prices</a><a href="#visit">Visit</a></nav>
+  <span class="open" id="openPill"><i></i><b id="openText">Checking hours</b></span>
+  <a class="btn small" href="#book">Book a visit</a>
+</header>
+
+<main id="top">
+<section class="hero" id="hero">
+  <canvas id="bubbles" aria-hidden="true"></canvas>
+  <div class="hero-text">
+    <h1>Dentistry that feels lighter.</h1>
+    <p class="lede">Gentle, modern care for the whole family in San Jose de Buenavista. Clear prices, calm rooms, and a team that explains everything before it happens.</p>
+    <div class="row"><a class="btn" href="#book">Book a visit</a><a class="btn soft" href="#studio">Try the smile studio</a></div>
+    <ul class="chips"><li>Open Monday to Saturday</li><li>Check-ups from ₱1,500</li><li>Walk-ins welcome before 4:00 pm</li></ul>
+  </div>
+  <div class="hero-art">
+    <img src="img/molar.webp" width="900" height="900" alt="A glossy white tooth floating among soap bubbles">
+    <p class="hint" id="popHint">Go on, pop a bubble.</p>
+  </div>
+</section>
+
+<section id="treatments" class="wrap">
+  <span class="deco" style="--s:120px;right:3%;top:4%"></span><span class="deco pinkish" style="--s:54px;right:15%;top:15%"></span>
+  <h2>Everything your smile needs, under one roof</h2>
+  <p class="lede">Choose a treatment to see how long it takes, what it costs and what happens in the chair.</p>
+  <div class="treat">
+    <div class="treat-grid" id="treatGrid" role="tablist" aria-label="Treatments"></div>
+    <article class="glass detail" id="treatDetail" role="tabpanel" aria-live="polite"></article>
+  </div>
+</section>
+
+<section id="studio" class="wrap">
+  <span class="deco pinkish" style="--s:96px;left:2%;top:6%"></span><span class="deco" style="--s:40px;left:11%;top:2%"></span>
+  <h2>Try the smile studio</h2>
+  <p class="lede">See what straightening and whitening change, on a teeth model. Drag the handle across, slide the shade, and try a clear aligner on.</p>
+  <div class="studio glass">
+    <div class="stage" id="stage" style="--x:50%">
+      <img id="sN" src="img/teeth_n.jpg" alt="Teeth model with straight teeth" loading="lazy">
+      <img id="sW" src="img/teeth_w.jpg" alt="" loading="lazy">
+      <img id="sA" src="img/teeth_a.jpg" alt="" loading="lazy" hidden>
+      <img id="sAW" src="img/teeth_aw.jpg" alt="" loading="lazy" hidden>
+      <div class="before"><img src="img/teeth_c.jpg" alt="Teeth model with crowded front teeth" loading="lazy"></div>
+      <span class="tag left">Before</span><span class="tag right">After</span>
+      <input class="cmp" id="cmp" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+      <span class="knob" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span>
+    </div>
+    <div class="controls">
+      <label class="shade">Whitening shade<input type="range" id="shade" min="0" max="100" value="0"><span class="ends"><span>Natural</span><span id="shadeName">Natural</span><span>Bright</span></span></label>
+      <label class="switch"><input type="checkbox" id="aligner"><span class="track"><i></i></span>Clear aligner on</label>
+    </div>
+  </div>
+  <p class="note">This is a model, not a patient. Your own result depends on your teeth, and we plan it with you first.</p>
+</section>
+
+<section id="tour" class="wrap">
+  <h2>Have a look around</h2>
+  <p class="lede">Every room is bright, quiet and private. Touch a dot to see what each thing is for.</p>
+  <div class="tour">
+    <div class="tour-pic" id="tourPic"><img src="img/clinic.jpg" alt="A bright treatment room with a pale blue dental chair, a pink arch on the wall, white cabinets and a wall of curtained daylight" loading="lazy"><div id="dots"></div><article class="glass pop" id="pop" hidden></article></div>
+    <div class="tour-list" id="tourList" role="group" aria-label="Things in the room"></div>
+  </div>
+</section>
+
+<section class="wrap first">
+  <h2>Your first visit, step by step</h2>
+  <div class="steps-line" aria-hidden="true"><i></i></div>
+  <ol class="steps"><li><b>Say hello</b><span>Tell us what brought you in and anything that worries you. Ten unhurried minutes.</span></li><li><b>A careful look</b><span>Photos, X-rays only if needed, and a gentle check of every tooth and your gums.</span></li><li><b>A fresh clean</b><span>A scale and polish at the pace you set. Raise a hand and we pause.</span></li><li><b>Your plan</b><span>Options, timing and prices on one page to take home. No surprises.</span></li></ol>
+</section>
+
+<section class="wrap brush">
+  <div>
+    <h2>Two minutes, twice a day</h2>
+    <p class="lede">Borrow our brushing timer. One bubble pops every five seconds, and it tells you when to move on.</p>
+    <div class="row"><button class="btn" id="tStart">Start brushing</button><button class="btn soft" id="tReset">Reset</button></div>
+    <p class="note" id="tTip" aria-live="polite">Hold the brush at a slight angle to the gums and use small circles.</p>
+  </div>
+  <div class="ring glass" id="ring"><div class="ring-in"><b id="tClock">2:00</b><span id="tWhere">Ready when you are</span></div></div>
+</section>
+
+<section id="prices" class="wrap">
+  <span class="deco" style="--s:84px;right:6%;top:5%"></span><span class="deco pinkish" style="--s:36px;right:2.5%;top:16%"></span>
+  <h2>Know the cost before you sit down</h2>
+  <p class="lede">Add what you are thinking about and see a total. Spread larger plans over a few months.</p>
+  <div class="est">
+    <ul class="est-list" id="estList"></ul>
+    <aside class="glass est-card" aria-live="polite">
+      <p class="small">Estimated total</p><p class="total" id="estTotal">₱0</p>
+      <label class="shade">Pay over<input type="range" id="months" min="1" max="12" value="1"><span class="ends"><span>Now</span><span id="monthsName">In one payment</span><span>12 months</span></span></label>
+      <p class="monthly" id="estMonthly"></p>
+      <a class="btn" href="#book" id="estBook">Book these</a>
+    </aside>
+  </div>
+</section>
+
+<section id="book" class="wrap">
+  <span class="deco pinkish" style="--s:110px;right:4%;top:3%"></span><span class="deco" style="--s:46px;right:16%;top:1%"></span>
+  <h2>Book a visit</h2>
+  <p class="lede">Four quick steps. We hold your time for you and text a reminder the day before.</p>
+  <div class="glass booking" id="booking">
+    <ol class="progress" id="progress" aria-label="Booking steps"></ol>
+    <p class="sr" id="stepSay" aria-live="polite"></p>
+    <div id="stepBody"></div>
+    <div class="row nav-row"><button class="btn soft" id="bBack">Back</button><span class="err" id="bErr" role="alert"></span><button class="btn" id="bNext">Next</button></div>
+  </div>
+</section>
+
+<section id="visit" class="wrap visit">
+  <div><h2>Come and say hello</h2><p class="lede">T. A. Fornier Street, San Jose de Buenavista, Antique. Parking at the door and a ramp at the entrance.</p><p class="phone">Call or text <a href="tel:+639175550142">0917 555 0142</a></p>
+    <div class="glass urgent"><b>In pain right now?</b><p>Call us and we will see you the same day whenever we can. For heavy bleeding, swelling that affects your breathing, or an injury to the face, go straight to the nearest emergency room.</p></div></div>
+  <div class="glass hours"><h3>Opening hours</h3><dl id="hours"></dl><p class="small" id="openLong"></p></div>
+</section>
+
+<section class="wrap faq">
+  <h2>Questions people ask us</h2>
+  <div id="faq"></div>
+</section>
+</main>
+
+<footer>
+  <a class="brand big" href="#top" aria-label="Phoebe Dental Studio, back to the top"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg2" x1="6" y1="6" x2="42" y2="46" gradientUnits="userSpaceOnUse"><stop stop-color="#4c9bff"/><stop offset="1" stop-color="#ff8fc0"/></linearGradient><radialGradient id="lh2" cx="15" cy="14" r="22" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="23" cy="26" r="21" fill="url(#lg2)"/><circle cx="23" cy="26" r="21" fill="url(#lh2)"/><path transform="translate(11.4 11.2) scale(1.29)" d="M7 3C4.5 3 3 4.8 3 7.5c0 2 .8 3.4 1.2 5.5.4 2.2.3 7 2.3 7 1.6 0 1.4-4.2 2.5-4.2S10 20 11.5 20c2 0 1.9-4.8 2.3-7 .4-2.1 1.2-3.5 1.2-5.5C15 4.8 13.5 3 11 3c-1.2 0-1.5.6-2 .6S8.2 3 7 3z" fill="#fff"/><circle cx="40.5" cy="8.5" r="5" fill="#fff" stroke="url(#lg2)" stroke-width="2"/><circle cx="45" cy="18.5" r="2" fill="url(#lg2)"/></svg><span class="wm"><b>phoebe</b><i>dental studio</i></span></a>
+  <p>Phoebe Dental Studio is a design concept, not a real clinic. Prices, hours, the address, the phone number and appointment times are samples, and booking here does not make an appointment. The pictures are computer renderings, and the smile studio shows a teeth model, not patient results.</p>
+</footer>
+<a class="btn stickybook" id="stickyBook" href="#book">Book a visit</a>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+// Lunatik Marketing: the page that shows the sites. Each project holds a real, working copy of its site.
+{
+const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wide = () => innerWidth > 900;
+
+/* ---------- the work ---------- */
+$('#ticker').innerHTML = SITES.map(s => `<li><a href="#p-${s.id}" style="--c:${s.tint}"><i></i>${s.name}</a></li>`).join('');
+$('#work').innerHTML = SITES.map((s, i) => `<article class="proj${i % 2 ? ' flip' : ''}" id="p-${s.id}" style="--tint:${s.tint};--on:${s.on}">
+  <div class="proj-in">
+    <div class="info"><p class="kind">${s.kind}</p><h3>${s.name}</h3><p class="line">${s.line}</p>
+      <ul class="feats">${s.feats.map(f => `<li>${f}</li>`).join('')}</ul>
+      <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="sites/${s.id}/index.html" target="_blank" rel="noopener">Open on its own</a></div></div>
+    <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>${s.name.toLowerCase().replace(/[^a-z]+/g, '')}.com</span>
+        <div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div></div>
+      <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div>
+  </div></article>`).join('');
+const screens = [...document.querySelectorAll('.screen')]; let live = -1;
+function play(i) {                                   // only one site runs at a time, to keep the page light
+  if (live === i) return; stop();
+  const sc = screens[i], f = sc.querySelector('iframe'); f.src = `sites/${SITES[i].id}/index.html`; f.onload = () => sc.classList.add('live'); live = i;
+}
+function stop() { if (live < 0) return; const sc = screens[live], f = sc.querySelector('iframe'); sc.classList.remove('live'); f.removeAttribute('src'); f.onload = null; live = -1; }
+$('#work').addEventListener('click', e => {
+  const p = e.target.closest('[data-play]'), o = e.target.closest('[data-open]'), z = e.target.closest('[data-size]');
+  if (p) wide() ? play(+p.dataset.play) : openViewer(+p.dataset.play);
+  else if (o) openViewer(+o.dataset.open);
+  else if (z) { const seg = z.parentElement, sc = seg.closest('.frame').querySelector('.screen'); [...seg.children].forEach(b => b.setAttribute('aria-pressed', b === z)); sc.classList.toggle('phone', z.dataset.size === 'phone'); if (wide()) play(+sc.dataset.i); }
+});
+// a site starts by itself once its frame fills the view, and stops when you scroll away
+if (!calm) { let timer; const io = new IntersectionObserver(es => es.forEach(e => { const i = +e.target.dataset.i;
+  if (e.intersectionRatio > .7 && wide()) { clearTimeout(timer); timer = setTimeout(() => play(i), 700); }
+  else if (e.intersectionRatio < .08 && live === i) stop(); }), { threshold: [0, .08, .7, 1] }); screens.forEach(s => io.observe(s)); }
+
+/* ---------- full screen ---------- */
+const viewer = $('#viewer'), vf = $('#vFrame'); let back = null;
+function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; vf.src = `sites/${SITES[i].id}/index.html`; viewer.hidden = false; document.body.style.overflow = 'hidden'; $('main').inert = true; $('#vClose').focus(); }
+function closeViewer() { viewer.hidden = true; vf.removeAttribute('src'); document.body.style.overflow = ''; $('main').inert = false; back?.focus(); }
+$('#vClose').onclick = closeViewer; addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
+viewer.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; [...b.parentElement.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('.vstage').classList.toggle('phone', b.dataset.size === 'phone'); };
+
+/* ---------- what we build, how we work ---------- */
+$('#craftGrid').innerHTML = [
+  ['Things to play with', 'A tower you can enter, a burger you can stack, a rope you can drag. People stay on a site that answers back.'],
+  ['Pictures made for you', 'Rooms, food and products rendered in 3D from code, or your own photographs, graded to match.'],
+  ['The path to yes', 'Booking, ordering and inquiry flows that add up prices and write the message for your customer.'],
+  ['Motion with manners', 'GSAP animation that guides the eye, runs smoothly on a phone and steps aside for people who prefer less.'],
+].map(c => `<article><h3>${c[0]}</h3><p>${c[1]}</p></article>`).join('');
+$('#steps').innerHTML = [
+  ['Listen', 'One call. We ask what you sell, who buys it and what a great week looks like for you.'],
+  ['Sketch', 'You get a working first screen within days, not a slideshow about one.'],
+  ['Build', 'We write the whole site, test every button on a phone and a laptop, and fix what we find.'],
+  ['Launch', 'Your domain, your logo and favicon, and a short guide so you can update it yourself.'],
+].map(s => `<li><h3>${s[0]}</h3><p>${s[1]}</p></li>`).join('');
+
+/* ---------- the brief ---------- */
+const chips = (id, list, multi) => { const box = $(id); box.innerHTML = list.map((t, i) => `<button type="button" aria-pressed="${!multi && i === 0}">${t}</button>`).join('');
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (multi) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); else [...box.children].forEach(x => x.setAttribute('aria-pressed', x === b)); letter(); }; };
+chips('#kinds', ['Hotel or resort', 'Restaurant or café', 'Clinic', 'Shop or brand', 'Tourism or events', 'Something else']);
+chips('#goals', ['Take bookings', 'Take orders', 'Show prices clearly', 'Tell our story', 'Collect inquiries', 'Work well on phones'], true);
+chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line' }[s.id])), true);
+const picked = id => [...$(id).querySelectorAll('[aria-pressed=true]')].map(b => b.textContent);
+const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '';
+function letter() {
+  const biz = $('#f-biz').value.trim(), kind = picked('#kinds')[0], goals = picked('#goals'), likes = picked('#likes'), when = $('#f-when').value.toLowerCase();
+  $('#letter').textContent = `Hello Lunatik Marketing,\n\n${biz ? `We are ${biz}, a` : 'We run a'} ${kind === 'Something else' ? 'business' : kind.toLowerCase()}${goals.length ? `, and we need a website that can ${join(goals.map(g => g[0].toLowerCase() + g.slice(1)))}` : ', and we need a new website'}.${likes.length ? ` From your portfolio we liked ${join(likes.map(l => l[0].toLowerCase() + l.slice(1)))}.` : ''} We would like it ${when}.\n\nCan we talk?`;
+}
+$('#form').addEventListener('input', letter); $('#form').addEventListener('submit', e => e.preventDefault()); letter();
+$('#copy').onclick = async () => { const b = $('#copy'); try { await navigator.clipboard.writeText($('#letter').textContent); b.textContent = 'Copied'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#letter')); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Selected, now copy it'; } setTimeout(() => b.textContent = 'Copy the brief', 2400); };
+
+/* ---------- motion ---------- */
+const top = $('#top'); addEventListener('scroll', () => top.classList.toggle('solid', scrollY > 40), { passive: true });
+if (window.gsap && !calm) {
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.from('.hero h1 span', { yPercent: 110, opacity: 0, duration: 1.1, ease: 'power4.out', stagger: .12, delay: .1 });
+  gsap.from('.hero .eyebrow, .hero .lede, .hero .row, .ticker li', { y: 24, opacity: 0, duration: .8, ease: 'power3.out', stagger: .06, delay: .45 });
+  gsap.fromTo('.moon i', { xPercent: 38 }, { xPercent: -78, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });   // the moon waxes as you scroll
+  gsap.to('.moon', { yPercent: 18, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+  document.querySelectorAll('.proj').forEach(p => {
+    gsap.from(p.querySelector('.frame'), { scale: .86, y: 80, opacity: .4, ease: 'none', scrollTrigger: { trigger: p, start: 'top 92%', end: 'top 30%', scrub: .5 } });
+    gsap.from(p.querySelectorAll('.info > *'), { y: 34, opacity: 0, duration: .8, ease: 'power3.out', stagger: .07, scrollTrigger: { trigger: p, start: 'top 65%', once: true } });
+  });
+  for (const [sel, trig] of [['.grid4 article', '#craftGrid'], ['.steps li', '#steps'], ['.builder > *', '.builder']])
+    gsap.from(sel, { y: 36, opacity: 0, duration: .8, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: trig, start: 'top 82%', once: true } });
+  gsap.utils.toArray('main h2').forEach(h => gsap.from(h, { y: 40, opacity: 0, duration: .9, ease: 'power3.out', scrollTrigger: { trigger: h, start: 'top 88%', once: true } }));
+  addEventListener('load', () => ScrollTrigger.refresh());
+}
+window.__lunatik = { play, stop, openViewer, closeViewer, get live() { return live; } };
+}
