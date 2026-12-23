@@ -5,7 +5,7 @@ const SITES = [
     feats: ['A floor picker on a rendered tower, with real camera fly-ins', 'Rooms by morning or evening light, and a cutaway floor plan', 'A reservation that adds up nights and extras as you type'] },
   { id: 'antique', name: 'Antique', kind: 'Province tourism', repo: 'antique-tourism', tint: '#10382f', on: '#f4efe2', dot: '#1f7a5c',
     line: 'Where the mountains meet the sea: a whole province on one map.',
-    feats: ['An interactive map of all 18 towns, from official boundaries', 'A trip planner that measures the road for you', 'Researched history, language cards, festivals and a blog'] },
+    feats: ['An interactive map of all 18 towns, from official boundaries', 'A trip planner that measures the road for you', 'Real credited photographs, researched history, language cards and a blog'] },
   { id: 'burgers', name: "Phoebe's Burgers", kind: 'Restaurant', repo: 'phoebes-burgers', tint: '#c9311c', on: '#fff4e2', dot: '#e03a1e',
     line: 'Drag ingredients onto your burger and watch the price keep up.',
     feats: ['A drag-and-drop burger builder with photoreal layers', 'Mix-and-match combos and ready-made signatures to tweak', 'Pickup or delivery with time slots, ending in an order ticket'] },
