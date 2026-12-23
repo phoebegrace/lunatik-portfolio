@@ -34,6 +34,7 @@ h1 span{display:block}
 .proj{position:relative;padding:clamp(4rem,9vw,8rem) var(--pad);background:var(--tint);color:var(--on);transition:background-color .6s}
 .proj-in{max-width:1500px;margin:auto;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr);gap:clamp(1.5rem,4vw,4.5rem);align-items:center}
 .proj.flip .info{order:2}
+.proj.flip .proj-in{grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr)}
 .kind{font-weight:500;opacity:.75}
 .proj h3{font-size:clamp(2.5rem,4.8vw,4.6rem);margin:.5rem 0 1rem}
 .proj .line{font-size:1.15rem;max-width:36ch}
@@ -102,7 +103,7 @@ footer .wrap{padding-block:clamp(3rem,6vw,5rem)}
 @media(max-width:900px){
   .top nav{display:none}.top .btn{margin-left:auto}
   .moon{width:120vw;right:-58vw;top:-4vh}
-  .proj-in,.builder{grid-template-columns:1fr}.proj.flip .info{order:0}
+  .proj-in,.proj.flip .proj-in,.builder{grid-template-columns:1fr}.proj.flip .info{order:0}
   .screen{aspect-ratio:10/14}.screen.phone iframe{border:0;width:100%}.chrome .seg{display:none}
   .grid4{grid-template-columns:1fr 1fr}.steps li{grid-template-columns:3.4rem 1fr}.steps li p{grid-column:2}
   .two{grid-template-columns:1fr}.letter{position:static}
