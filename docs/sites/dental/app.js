@@ -49,7 +49,7 @@ function showTreat(i, focus) {
 $('#treatGrid').onclick = e => { const card = e.target.closest('.tcard'); if (!card) return; showTreat(+card.dataset.i);
   if (matchMedia('(max-width: 900px)').matches) $('#treatDetail').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' }); };      // on a phone the details sit below the list
 $('#treatGrid').onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 2, ArrowLeft: -1, ArrowUp: -2 }[e.key]; if (d) { e.preventDefault(); showTreat(pick + d, true); } };
-$('#treatDetail').onclick = e => { const a = e.target.closest('[data-book]'); if (a) { b.treat = a.dataset.book; b.step = 1; drawBooking(); } };
+$('#treatDetail').onclick = e => { const a = e.target.closest('[data-book]'); if (a) { b.treat = a.dataset.book; b.also = ''; b.step = 1; drawBooking(); } };
 
 /* ---------- smile studio ---------- */
 const stage = $('#stage'), cmp = $('#cmp'), shade = $('#shade'), al = $('#aligner');
@@ -75,7 +75,7 @@ const keys = Object.keys(TOUR), pic = $('#tourPic'), pop = $('#pop'); let openSp
 $('#dots').innerHTML = keys.map(k => `<button class="dot" data-k="${k}" aria-expanded="false" aria-label="${SPOTS[k][0]}"></button>`).join('');
 $('#tourList').innerHTML = keys.map(k => `<button data-k="${k}" aria-pressed="false">${SPOTS[k][0]}</button>`).join('');
 function spotAt(k) {                                  // where a dot lands once the picture is cropped to fit
-  const a = pic.clientWidth / pic.clientHeight, s = Math.min(1, a / (16 / 9)); return [(TOUR[k][0] - .5) / s + .5, TOUR[k][1]];
+  const im = pic.querySelector('img'), a = im.clientWidth / im.clientHeight, s = Math.min(1, a / (16 / 9)); return [(TOUR[k][0] - .5) / s + .5, TOUR[k][1]];
 }
 function placeDots() {
   $$('.dot').forEach(d => { const [x, y] = spotAt(d.dataset.k); d.style.left = x * 100 + '%'; d.style.top = y * 100 + '%'; d.hidden = x < .04 || x > .96; });
@@ -86,9 +86,10 @@ function showSpot(k) {
   $$('.dot').forEach(d => d.setAttribute('aria-expanded', d.dataset.k === openSpot)); $$('#tourList button').forEach(d => d.setAttribute('aria-pressed', d.dataset.k === openSpot));
   pop.hidden = !openSpot; if (openSpot) pop.innerHTML = `<b>${SPOTS[openSpot][0]}</b><p>${SPOTS[openSpot][1]}</p>`;
   placeDots();
+  if (openSpot && matchMedia('(max-width: 900px)').matches) pop.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });      // on a phone the note opens under the picture
   if (anim && openSpot) G.from(pop.children, { y: 10, opacity: 0, duration: .4, stagger: .07, ease: 'back.out(2)' });
 }
-$('#tour').addEventListener('click', e => { const d = e.target.closest('[data-k]'); if (d) showSpot(d.dataset.k); });
+$('#tour').addEventListener('click', e => { const d = e.target.closest('[data-k]'); if (d) showSpot(d.dataset.k); else if (openSpot && e.target.closest('#tourPic')) showSpot(openSpot); });      // a click on the note or the picture closes the note
 addEventListener('keydown', e => { if (e.key === 'Escape' && openSpot) showSpot(openSpot); });
 addEventListener('resize', placeDots);
 
@@ -133,10 +134,11 @@ function totals() {
 $('#estList').onclick = e => { const b2 = e.target.closest('[data-q]'); if (!b2) return; const id = b2.dataset.q; qty[id] = Math.max(0, Math.min(9, (qty[id] || 0) + +b2.dataset.d));
   b2.parentNode.querySelector('output').textContent = qty[id]; totals(); };
 $('#months').oninput = totals;
-$('#estBook').onclick = () => { const first = T.find(t => qty[t.id] > 0); if (first) { b.treat = first.id; b.step = 1; drawBooking(); } };
+$('#estBook').onclick = () => { const on = T.filter(t => qty[t.id] > 0); if (!on.length) return;      // the visit is booked for the first one, and the summary lists the whole estimate
+  b.treat = on[0].id; b.also = on.length > 1 || qty[on[0].id] > 1 ? on.map(t => qty[t.id] + ' × ' + t.name).join(', ') : ''; b.step = 1; drawBooking(); };
 
 /* ---------- booking, one step at a time ---------- */
-const b = { step: 0, treat: null, day: null, time: null, name: '', phone: '', note: '' };
+const b = { step: 0, treat: null, day: null, time: null, name: '', phone: '', note: '', also: '' };
 const STEPS = ['Treatment', 'Day', 'Time', 'Your details'];
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const DAYS = []; for (let i = 1; DAYS.length < 12; i++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); if (d.getDay()) DAYS.push(d); }
@@ -154,7 +156,7 @@ function drawBooking(focus) {
     body.innerHTML = `<fieldset class="opts times"><legend tabindex="-1">Pick a time on ${longDay(d)}</legend>${list.map(t => `<label class="opt"><input type="radio" name="time" value="${t}"${b.time === t ? ' checked' : ''}${taken(b.day, t) ? ' disabled aria-label="' + t + ', taken"' : ''}><span><b>${t}</b></span></label>`).join('')}</fieldset><p class="note">Crossed-out times are already taken.</p>`; }
   if (s === 3) { body.innerHTML = `<fieldset class="fields"><legend tabindex="-1">Who should we expect?</legend><label>Your name<input id="b-name" autocomplete="name"></label><label>Mobile number<input id="b-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 000 0000"></label><label class="wide">Anything we should know? Optional<textarea id="b-note" rows="2"></textarea></label></fieldset>`;
     $('#b-name').value = b.name; $('#b-phone').value = b.phone; $('#b-note').value = b.note; }
-  if (s === 4) { const t = byId(b.treat), text = `Phoebe Dental Studio\n${t.name}, ${t.time}\n${longDay(dayOf(b.day))} at ${b.time}\nName: ${b.name}\nMobile: ${b.phone}${b.note ? '\nNote: ' + b.note : ''}\nPlease arrive 10 minutes early.`;
+  if (s === 4) { const t = byId(b.treat), text = `Phoebe Dental Studio\n${t.name}, ${t.time}\n${longDay(dayOf(b.day))} at ${b.time}\nName: ${b.name}\nMobile: ${b.phone}${b.note ? '\nNote: ' + b.note : ''}${b.also ? '\nFrom your estimate: ' + b.also : ''}\nPlease arrive 10 minutes early.`;
     body.innerHTML = `<div class="done-card"><img src="img/molar2.webp" alt=""><h3 tabindex="-1">You are all set, ${b.name.trim().split(/\s+/)[0].replace(/[<>&"]/g, '')}.</h3><p>See you on ${longDay(dayOf(b.day))} at ${b.time}. This is a demo, so no appointment was made.</p><pre id="sum"></pre><div class="row"><button class="btn" id="bCopy">Copy the summary</button><button class="btn soft" id="bAgain">Book another visit</button></div></div>`;
     $('#sum').textContent = text; }
   $('#stepSay').textContent = s < 4 ? `Step ${s + 1} of 4: ${STEPS[s]}` : 'Booking confirmed';
@@ -170,10 +172,11 @@ function party() {                                  // a burst of bubbles for a 
   box.innerHTML = Array.from({ length: 18 }, () => { const z = 14 + Math.random() * 34; return `<i style="left:${4 + Math.random() * 90}%;width:${z}px;height:${z}px"></i>`; }).join('');
   G.fromTo(box.children, { y: 0, scale: .2, opacity: 1 }, { y: () => -(240 + Math.random() * 380), x: () => (Math.random() - .5) * 90, scale: () => .7 + Math.random() * .8, opacity: 0, duration: () => 1.6 + Math.random() * 1.2, ease: 'power2.out', stagger: .045, onComplete: () => box.parentNode && box.parentNode.removeChild(box) });
 }
-$('#stepBody').addEventListener('change', e => { const t = e.target; if (t.name === 'treat') b.treat = t.value; if (t.name === 'day') { b.day = t.value; b.time = null; } if (t.name === 'time') b.time = t.value; $('#bErr').textContent = ''; });
-$('#stepBody').addEventListener('input', e => { const t = e.target; if (t.id === 'b-name') b.name = t.value; if (t.id === 'b-phone') b.phone = t.value; if (t.id === 'b-note') b.note = t.value; });
+$('#stepBody').addEventListener('change', e => { const t = e.target; if (t.name === 'treat') { b.treat = t.value; b.also = ''; } if (t.name === 'day') { b.day = t.value; b.time = null; } if (t.name === 'time') b.time = t.value; if (t.type === 'radio') $('#bErr').textContent = ''; });
+$('#stepBody').addEventListener('input', e => { const t = e.target; if (t.id === 'b-name') b.name = t.value; if (t.id === 'b-phone') b.phone = t.value; if (t.id === 'b-note') b.note = t.value; $('#bErr').textContent = ''; });      // a message stays until you answer it
+$('#stepBody').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); $('#bNext').click(); } });      // Enter in a field moves on, as a form would
 $('#stepBody').addEventListener('click', async e => {
-  if (e.target.id === 'bAgain') { Object.assign(b, { step: 0, treat: null, day: null, time: null, note: '' }); drawBooking(true); }
+  if (e.target.id === 'bAgain') { Object.assign(b, { step: 0, treat: null, day: null, time: null, note: '', also: '' }); drawBooking(true); }
   if (e.target.id === 'bCopy') { const btn = e.target; try { await navigator.clipboard.writeText($('#sum').textContent); btn.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNodeContents($('#sum')); getSelection().removeAllRanges(); getSelection().addRange(r); btn.textContent = 'Selected, now copy it'; } setTimeout(() => btn.textContent = 'Copy the summary', 2200); }
 });
 $('#bNext').onclick = () => {
@@ -282,6 +285,7 @@ function motion() {
   // first visit: a line fills across the four steps as you scroll past them
   G.fromTo('.steps-line i', { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '.steps', start: 'top 82%', end: 'bottom 60%', scrub: .5 } });
   addEventListener('load', () => ST.refresh());
+  if (window.ResizeObserver) new ResizeObserver(() => ST.refresh(true)).observe($('main'));      // the booking card and the treatment panel change height
 }
 window.__dental = { b, qty, bubbles: () => B };      // a small window for the tests
 const hot = window.claude && window.claude.hot;
