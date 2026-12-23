@@ -14,27 +14,36 @@ $('#work').innerHTML = SITES.map((s, i) => `<article class="proj${i % 2 ? ' flip
         <div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div></div>
       <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div>
   </div></article>`).join('');
-const screens = [...document.querySelectorAll('.screen')]; let live = -1;
-function play(i) {                                   // only one site runs at a time, to keep the page light
-  if (live === i) return; stop();
-  const sc = screens[i], f = sc.querySelector('iframe'); f.src = `sites/${SITES[i].id}/index.html`; f.onload = () => sc.classList.add('live'); live = i;
+const screens = [...document.querySelectorAll('.screen')]; let live = -1, timer, due = -1;
+// every live site gets a 1280 by 800 window (390 by 780 as a phone), scaled to fit its frame
+const fit = () => screens.forEach(sc => { sc.style.setProperty('--k', sc.clientWidth / 1280); sc.style.setProperty('--kp', sc.clientHeight / 780); });
+new ResizeObserver(fit).observe($('#work')); addEventListener('resize', fit); fit();
+// a site is unloaded by swapping in a fresh frame, so stopping one never adds a step to the Back button
+const fresh = f => { const n = f.cloneNode(false); n.removeAttribute('src'); f.replaceWith(n); return n; };
+function play(i, hands) {                            // only one site runs at a time, to keep the page light
+  if (live !== i) { stop(); const sc = screens[i], f = sc.querySelector('iframe'); f.src = `sites/${SITES[i].id}/index.html`; f.onload = () => sc.classList.add('live'); live = i; }
+  if (hands) screens[i].classList.add('hands');      // a site that started by itself leaves the wheel to the page until it is clicked
 }
-function stop() { if (live < 0) return; const sc = screens[live], f = sc.querySelector('iframe'); sc.classList.remove('live'); f.removeAttribute('src'); f.onload = null; live = -1; }
+function stop() { clearTimeout(timer); due = -1; if (live < 0) return; const sc = screens[live]; sc.classList.remove('live', 'hands'); fresh(sc.querySelector('iframe')); live = -1; }
 $('#work').addEventListener('click', e => {
-  const p = e.target.closest('[data-play]'), o = e.target.closest('[data-open]'), z = e.target.closest('[data-size]');
-  if (p) wide() ? play(+p.dataset.play) : openViewer(+p.dataset.play);
+  const a = e.target.closest('a[target=_blank]'), p = e.target.closest('[data-play]'), o = e.target.closest('[data-open]'), z = e.target.closest('[data-size]'), sc0 = e.target.closest('.screen.live');
+  if (a) { e.preventDefault(); let w = null; try { w = window.open(a.href, '_blank'); } catch (err) {}   // where a new tab is not allowed, show the site full screen instead
+    if (w) { try { w.opener = null; } catch (err) {} } else openViewer(+a.previousElementSibling.dataset.open); }
+  else if (sc0) sc0.classList.add('hands');
+  else if (p) wide() ? play(+p.dataset.play, true) : openViewer(+p.dataset.play);
   else if (o) openViewer(+o.dataset.open);
-  else if (z) { const seg = z.parentElement, sc = seg.closest('.frame').querySelector('.screen'); [...seg.children].forEach(b => b.setAttribute('aria-pressed', b === z)); sc.classList.toggle('phone', z.dataset.size === 'phone'); if (wide()) play(+sc.dataset.i); }
+  else if (z) { const seg = z.parentElement, sc = seg.closest('.frame').querySelector('.screen'); [...seg.children].forEach(b => b.setAttribute('aria-pressed', b === z)); sc.classList.toggle('phone', z.dataset.size === 'phone'); if (wide()) play(+sc.dataset.i, true); }
 });
 // a site starts by itself once its frame fills the view, and stops when you scroll away
-if (!calm) { let timer; const io = new IntersectionObserver(es => es.forEach(e => { const i = +e.target.dataset.i;
-  if (e.intersectionRatio > .7 && wide()) { clearTimeout(timer); timer = setTimeout(() => play(i), 700); }
-  else if (e.intersectionRatio < .08 && live === i) stop(); }), { threshold: [0, .08, .7, 1] }); screens.forEach(s => io.observe(s)); }
+{ const io = new IntersectionObserver(es => es.forEach(e => { const i = +e.target.dataset.i;
+  if (e.intersectionRatio > .7) { if (!calm && wide() && $('#viewer').hidden && live !== i) { clearTimeout(timer); due = i; timer = setTimeout(() => { due = -1; if ($('#viewer').hidden) play(i); }, 700); } }
+  else { if (due === i) { clearTimeout(timer); due = -1; } if (e.intersectionRatio < .08 && live === i) stop(); } }), { threshold: [0, .08, .7, 1] }); screens.forEach(s => io.observe(s)); }
 
 /* ---------- full screen ---------- */
-const viewer = $('#viewer'), vf = $('#vFrame'); let back = null;
-function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; vf.src = `sites/${SITES[i].id}/index.html`; viewer.hidden = false; document.body.style.overflow = 'hidden'; $('main').inert = true; $('#vClose').focus(); }
-function closeViewer() { viewer.hidden = true; vf.removeAttribute('src'); document.body.style.overflow = ''; $('main').inert = false; back?.focus(); }
+const viewer = $('#viewer'); let back = null;
+const behind = on => ['#top', '#home', 'main', 'footer'].forEach(s => $(s).inert = on);   // nothing behind the viewer can take focus
+function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; $('#vFrame').src = `sites/${SITES[i].id}/index.html`; viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
+function closeViewer() { viewer.hidden = true; fresh($('#vFrame')); document.body.style.overflow = ''; behind(false); back?.focus(); }
 $('#vClose').onclick = closeViewer; addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
 viewer.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; [...b.parentElement.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('.vstage').classList.toggle('phone', b.dataset.size === 'phone'); };
 
@@ -62,7 +71,7 @@ const picked = id => [...$(id).querySelectorAll('[aria-pressed=true]')].map(b =>
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '';
 function letter() {
   const biz = $('#f-biz').value.trim(), kind = picked('#kinds')[0], goals = picked('#goals'), likes = picked('#likes'), when = $('#f-when').value.toLowerCase();
-  $('#letter').textContent = `Hello Lunatik Marketing,\n\n${biz ? `We are ${biz}, a` : 'We run a'} ${kind === 'Something else' ? 'business' : kind.toLowerCase()}${goals.length ? `, and we need a website that can ${join(goals.map(g => g[0].toLowerCase() + g.slice(1)))}` : ', and we need a new website'}.${likes.length ? ` From your portfolio we liked ${join(likes.map(l => l[0].toLowerCase() + l.slice(1)))}.` : ''} We would like it ${when}.\n\nCan we talk?`;
+  $('#letter').textContent = `Hello Lunatik Marketing,\n\n${biz ? `We are ${biz}, a` : 'We run a'} ${kind === 'Something else' ? 'business' : kind === 'Tourism or events' ? 'tourism or events business' : kind.toLowerCase()}${goals.length ? `, and we need a website that can ${join(goals.map(g => g[0].toLowerCase() + g.slice(1)))}` : ', and we need a new website'}.${likes.length ? ` From your portfolio we liked ${join(likes.map(l => l[0].toLowerCase() + l.slice(1)))}.` : ''} ${when === 'no rush' ? 'There is no rush.' : `We would like it ${when}.`}\n\nCan we talk?`;
 }
 $('#form').addEventListener('input', letter); $('#form').addEventListener('submit', e => e.preventDefault()); letter();
 $('#copy').onclick = async () => { const b = $('#copy'); try { await navigator.clipboard.writeText($('#letter').textContent); b.textContent = 'Copied'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#letter')); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Selected, now copy it'; } setTimeout(() => b.textContent = 'Copy the brief', 2400); };
