@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-mo
 const wide = () => innerWidth > 900;
 
 /* ---------- the work ---------- */
-$('#ticker').innerHTML = SITES.map(s => `<li><a href="#p-${s.id}" style="--c:${s.tint}"><i></i>${s.name}</a></li>`).join('');
+$('#ticker').innerHTML = SITES.map(s => `<li><a href="#p-${s.id}" style="--c:${s.dot}"><i></i>${s.name}</a></li>`).join('');
 $('#work').innerHTML = SITES.map((s, i) => `<article class="proj${i % 2 ? ' flip' : ''}" id="p-${s.id}" style="--tint:${s.tint};--on:${s.on}">
   <div class="proj-in">
     <div class="info"><p class="kind">${s.kind}</p><h3>${s.name}</h3><p class="line">${s.line}</p>
