@@ -20,11 +20,13 @@ const fit = () => screens.forEach(sc => { sc.style.setProperty('--k', sc.clientW
 new ResizeObserver(fit).observe($('#work')); addEventListener('resize', fit); fit();
 // a site is unloaded by swapping in a fresh frame, so stopping one never adds a step to the Back button
 const fresh = f => { const n = f.cloneNode(false); n.removeAttribute('src'); f.replaceWith(n); return n; };
+// a menu link pressed inside a live site moves that site without adding a step to the Back button (where the frame cannot be reached, it is left as it is)
+const tame = f => { try { const w = f.contentWindow; w.document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented || a.getAttribute('href').length < 2) return; e.preventDefault(); w.location.replace(a.href); }); } catch (err) {} };
 // while a site is on its way its Play button says so and cannot be pressed again
 const busy = (i, on) => { const b = screens[i].querySelector('.play'); b.textContent = on ? 'Loading…' : 'Play it live'; on ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'); };
 function play(i, hands) {                            // only one site runs at a time, to keep the page light
   if (live !== i) { stop(); const sc = screens[i], f = sc.querySelector('iframe'), b = sc.querySelector('.play'); busy(i, true); f.src = `sites/${SITES[i].id}/index.html`; live = i;
-    f.onload = () => { const had = document.activeElement === b; sc.classList.add('live'); busy(i, false); if (had) f.focus({ preventScroll: true }); }; }   // the button hides now, so keyboard focus moves into the site
+    f.onload = () => { tame(f); const had = document.activeElement === b; sc.classList.add('live'); busy(i, false); if (had) f.focus({ preventScroll: true }); }; }   // the button hides now, so keyboard focus moves into the site
   if (hands) screens[i].classList.add('hands');      // a site that started by itself leaves the wheel to the page until it is clicked
 }
 function stop() { clearTimeout(timer); due = -1; if (live < 0) return; const sc = screens[live]; sc.classList.remove('live', 'hands'); busy(live, false); fresh(sc.querySelector('iframe')); live = -1; }
@@ -46,7 +48,7 @@ $('#work').addEventListener('click', e => {
 const viewer = $('#viewer'); let back = null, vt;
 const behind = on => ['#top', '#home', 'main', 'footer'].forEach(s => $(s).inert = on);   // nothing behind the viewer can take focus
 const loaded = yes => { clearTimeout(vt); viewer.classList.toggle('loading', !yes); if (!yes) vt = setTimeout(loaded, 8000, true); };   // the viewer says Loading until its site has arrived, eight seconds at most
-function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; loaded(false); $('#vFrame').onload = () => loaded(true); $('#vFrame').src = `sites/${SITES[i].id}/index.html`; viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
+function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; loaded(false); $('#vFrame').onload = () => { tame($('#vFrame')); loaded(true); }; $('#vFrame').src = `sites/${SITES[i].id}/index.html`; viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
 function closeViewer() { viewer.hidden = true; loaded(true); fresh($('#vFrame')); document.body.style.overflow = ''; behind(false); back?.focus(); }
 $('#vClose').onclick = closeViewer; addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
 viewer.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; [...b.parentElement.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('.vstage').classList.toggle('phone', b.dataset.size === 'phone'); };
