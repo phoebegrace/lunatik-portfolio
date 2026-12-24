@@ -63,7 +63,7 @@
       <span class="knob" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span>
     </div>
     <div class="controls">
-      <label class="shade">Whitening shade<input type="range" id="shade" min="0" max="100" value="0"><span class="ends"><span>Natural</span><span id="shadeName">Natural</span><span>Bright</span></span></label>
+      <label class="shade">Whitening shade<input type="range" id="shade" min="0" max="100" value="0"><span class="ends" aria-hidden="true"><span>Natural</span><span id="shadeName">No whitening yet</span><span>Bright</span></span></label>
       <label class="switch"><input type="checkbox" id="aligner"><span class="track"><i></i></span>Clear aligner on</label>
     </div>
   </div>
@@ -101,9 +101,9 @@
   <p class="lede">Add what you are thinking about and see a total. Spread larger plans over a few months.</p>
   <div class="est">
     <ul class="est-list" id="estList"></ul>
-    <aside class="glass est-card" aria-live="polite">
-      <p class="small">Estimated total</p><p class="total" id="estTotal">₱0</p>
-      <label class="shade">Pay over<input type="range" id="months" min="1" max="12" value="1"><span class="ends"><span>Now</span><span id="monthsName">In one payment</span><span>12 months</span></span></label>
+    <aside class="glass est-card">
+      <p class="small">Estimated total</p><p class="total" id="estTotal">₱0</p><p class="sr" id="estSay" aria-live="polite"></p>
+      <label class="shade">Pay over<input type="range" id="months" min="1" max="12" value="1"><span class="ends" aria-hidden="true"><span>Now</span><span id="monthsName">In one payment</span><span>12 months</span></span></label>
       <p class="monthly" id="estMonthly"></p>
       <a class="btn" href="#book" id="estBook">Book these</a>
     </aside>
