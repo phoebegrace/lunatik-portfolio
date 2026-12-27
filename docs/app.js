@@ -141,21 +141,18 @@ if (window.gsap && window.ScrollTrigger && !calm) {
   gsap.from('.builder fieldset, .builder .two', { y: 36, opacity: 0, duration: .8, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.builder', start: 'top 82%', once: true } });
   gsap.from('.letter', { y: 80, rotate: 8, opacity: 0, duration: 1.1, ease: 'back.out(1.4)', clearProps: 'transform', scrollTrigger: { trigger: '.builder', start: 'top 75%', once: true } });
   gsap.from('footer .logo.big', { yPercent: 60, opacity: 0, duration: 1, ease: 'power4.out', scrollTrigger: { trigger: 'footer', start: 'top 92%', once: true } });
-  mm.add('(hover:hover) and (pointer:fine)', () => {   // a ring and a ribbon follow the pointer, and buttons lean toward it
-    const ring = $('.cursor-ring'), x = gsap.quickTo(ring, 'x', { duration: .35, ease: 'power3.out' }), y = gsap.quickTo(ring, 'y', { duration: .35, ease: 'power3.out' });
-    const tail = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); tail.classList.add('cursor-tail'); tail.setAttribute('aria-hidden', 'true'); tail.setAttribute('hidden', '');
-    const paths = [['#783cf1', 2.8, .7], ['#b99aef', 1.7, .5], ['#783cf1', 1, .4]].map(a => { const q = document.createElementNS('http://www.w3.org/2000/svg', 'path'); q.setAttribute('fill', 'none'); q.setAttribute('stroke', a[0]); q.setAttribute('stroke-width', a[1]); q.setAttribute('opacity', a[2]); q.setAttribute('stroke-linecap', 'round'); tail.append(q); return q; }); document.body.append(tail);
-    const pts = Array.from({ length: 20 }, () => ({ x: 0, y: 0 })); let target = { x: 0, y: 0 }, raf = 0, last = 0, init = false;
-    const rest = () => { cancelAnimationFrame(raf); raf = 0; last = 0; tail.setAttribute('hidden', ''); };
-    const tick = now => { raf = 0; if (document.hidden) return rest(); const dt = Math.min(32, last ? now - last : 16); last = now; const f = 1 - Math.pow(.68, dt / 16); let energy = 0;
-      pts.forEach((q, i) => { const aim = i ? pts[i - 1] : target; q.x += (aim.x - q.x) * f; q.y += (aim.y - q.y) * f; energy += Math.abs(aim.x - q.x) + Math.abs(aim.y - q.y); });
-      paths.forEach((path, lane) => { const sh = pts.map((q, i) => { const n = pts[Math.min(i + 1, pts.length - 1)], dx = n.x - q.x, dy = n.y - q.y, len = Math.hypot(dx, dy) || 1, off = (lane - 1) * 4 * Math.sin(i / (pts.length - 1) * Math.PI); return { x: q.x - dy / len * off, y: q.y + dx / len * off }; });
-        let d = 'M' + sh[0].x.toFixed(1) + ' ' + sh[0].y.toFixed(1); for (let i = 1; i < sh.length - 1; i++) d += ' Q' + sh[i].x.toFixed(1) + ' ' + sh[i].y.toFixed(1) + ' ' + ((sh[i].x + sh[i + 1].x) / 2).toFixed(1) + ' ' + ((sh[i].y + sh[i + 1].y) / 2).toFixed(1); path.setAttribute('d', d); });
-      energy > .8 ? raf = requestAnimationFrame(tick) : rest(); };
-    const move = e => { ring.style.opacity = 1; x(e.clientX - ring.offsetWidth / 2); y(e.clientY - ring.offsetHeight / 2); target = { x: e.clientX, y: e.clientY }; if (!init) { pts.forEach(q => Object.assign(q, target)); init = true; } tail.removeAttribute('hidden'); if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
-      const t = e.target.closest ? e.target : null, word = !t ? '' : t.closest('.deck') ? 'DRAG' : t.closest('.screen:not(.live)') ? 'PLAY' : t.closest('.letter') ? 'COPY' : ''; ring.classList.toggle('active', !!word); ring.textContent = word; };
-    const leave = () => { ring.style.opacity = 0; rest(); };
-    document.addEventListener('pointermove', move, { passive: true }); document.documentElement.addEventListener('pointerleave', leave); document.addEventListener('visibilitychange', rest);
+  mm.add('(hover:hover) and (pointer:fine)', () => {   // a small moon follows the pointer and tilts with it, a soft glow lights what is under it, and a click sends out a ripple
+    const ring = $('.cursor-ring'), glow = document.createElement('div'); glow.className = 'cursor-glow'; glow.setAttribute('aria-hidden', 'true'); document.body.append(glow);
+    const x = gsap.quickTo(ring, 'x', { duration: .3, ease: 'power3.out' }), y = gsap.quickTo(ring, 'y', { duration: .3, ease: 'power3.out' }), tilt = gsap.quickTo(ring, 'rotation', { duration: .6, ease: 'power3.out' });
+    const gx = gsap.quickTo(glow, 'x', { duration: .9, ease: 'power3.out' }), gy = gsap.quickTo(glow, 'y', { duration: .9, ease: 'power3.out' }); let px = 0, still;
+    const move = e => { ring.style.opacity = 1; glow.style.opacity = 1; x(e.clientX); y(e.clientY); gx(e.clientX); gy(e.clientY);
+      const t = e.target.closest ? e.target : null, word = !t ? '' : t.closest('.deck') ? 'DRAG' : t.closest('.screen:not(.live)') ? 'PLAY' : t.closest('.letter') ? 'COPY' : '', hot = !word && t && t.closest('a,button,summary,input,select');
+      ring.classList.toggle('active', !!word); ring.classList.toggle('hot', !!hot); ring.textContent = word; tilt(word ? 0 : Math.max(-55, Math.min(55, (e.clientX - px) * 3))); px = e.clientX; clearTimeout(still); still = setTimeout(() => tilt(0), 140); };
+    const leave = () => { ring.style.opacity = 0; glow.style.opacity = 0; };
+    const down = e => { for (let i = 0; i < 2; i++) { const r = document.createElement('span'); r.className = 'ripple'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; document.body.append(r);
+        gsap.fromTo(r, { scale: .2, opacity: .7 }, { scale: 1, opacity: 0, duration: .75 + i * .3, delay: i * .09, ease: 'power2.out', onComplete: () => r.remove() }); }
+      gsap.fromTo(ring, { scale: .6 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); };
+    document.addEventListener('pointermove', move, { passive: true }); document.documentElement.addEventListener('pointerleave', leave); document.addEventListener('pointerdown', down, { passive: true });
     $$('.btn').forEach(b => { const tx = gsap.quickTo(b, 'x', { duration: .5, ease: 'elastic.out(1,.6)' }), ty = gsap.quickTo(b, 'y', { duration: .5, ease: 'elastic.out(1,.6)' }); b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); tx((e.clientX - r.left - r.width / 2) * .12); ty((e.clientY - r.top - r.height / 2) * .2); }); b.addEventListener('pointerleave', () => { tx(0); ty(0); }); });
   });
   document.fonts?.ready.then(() => ScrollTrigger.refresh()); addEventListener('load', () => ScrollTrigger.refresh());
