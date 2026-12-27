@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phoebe's Serpentarium | Meet them eye to eye</title>
+<meta name="description" content="A concept snake and reptile house. Meet a green tree python that follows your pointer, learn real facts about eight species, plan a visit and learn what to do if you meet a snake.">
+<meta name="theme-color" content="#171513">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="frames/poster.jpg" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#meet">Skip to the residents</a>
+
+<header class="site-head" id="siteHead">
+  <div class="head-bar">
+    <a class="brand" href="#top" aria-label="Phoebe's Serpentarium, back to top">
+      <svg class="mark" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#D9A441" stroke-width="2"/><path d="M20 7Q28 20 20 33Q12 20 20 7Z" fill="#E2702A"/></svg>
+      <span class="brand-name">Phoebe's Serpentarium</span>
+    </a>
+    <nav class="head-nav" aria-label="Sections">
+      <a href="#meet">Meet</a>
+      <a href="#today">Today</a>
+      <a href="#myths">Myths</a>
+      <a href="#safety">Safety</a>
+      <a href="#tickets">Visit</a>
+    </nav>
+    <div class="head-end">
+      <a class="btn btn-heat btn-sm" href="#tickets" data-look>Get tickets</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuSheet" aria-label="Open menu"><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="menu-sheet" id="menuSheet" hidden>
+    <a href="#meet">Meet the residents</a>
+    <a href="#today">Today at the house</a>
+    <a href="#myths">Myths versus facts</a>
+    <a href="#safety">Snake safety</a>
+    <a href="#tickets">Plan a visit</a>
+  </div>
+</header>
+
+<main>
+<div class="intro" id="intro">
+  <section class="hero" id="top" aria-label="Welcome">
+    <div class="snake-rig" id="snakeRig">
+      <div class="hero-snake" id="heroSnake"></div>
+      <span class="anchor" data-anchor="pit" aria-hidden="true"></span>
+      <span class="anchor" data-anchor="eye" aria-hidden="true"></span>
+      <span class="anchor" data-anchor="tongue" aria-hidden="true"></span>
+    </div>
+    <div class="hero-copy" id="heroCopy">
+      <h1 class="hero-h1"><span class="h1-l"><span>Meet</span> <span>them</span></span> <span class="h1-r"><span>eye to</span> <span>eye.</span></span></h1>
+      <div class="hero-sub">
+        <p>A snake and reptile house where you learn to read the animals, not fear them.</p>
+        <p class="mono hero-label"><i class="dot" aria-hidden="true"></i>Morelia viridis, green tree python. Non-venomous.</p>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-heat" href="#tickets" data-look data-magnetic>Get tickets</a>
+        <a class="btn btn-line" href="#meet" data-look data-magnetic>Meet the residents</a>
+        <p class="chip chip-dark hero-chip" id="heroChip"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 3.6Q10.6 8 8 12.4Q5.4 8 8 3.6Z" fill="currentColor"/></svg><span>Move, tap, swipe</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="anatomy" id="anatomy" aria-labelledby="anatomyTitle">
+    <svg class="anatomy-lines" id="anatomyLines" aria-hidden="true"><line data-line="pit"/><line data-line="eye"/><line data-line="tongue"/></svg>
+    <div class="anatomy-head">
+      <p class="eyebrow">Read the face</p>
+      <h2 id="anatomyTitle">Three senses, one face</h2>
+      <p class="anatomy-lede">A green tree python hunts at night from a branch. Everything it needs to find a meal is on the front of its head.</p>
+    </div>
+    <figure class="anatomy-photo reveal-img">
+      <img src="img/scales-macro.jpg" alt="Green tree python scales in close view with water droplets, the head at the right edge." loading="lazy" width="1920" height="1322">
+      <figcaption class="mono">Green tree python, Morelia viridis. Photo: Holger Krisp, CC BY 3.0</figcaption>
+    </figure>
+    <ol class="callouts">
+      <li class="callout" data-callout="pit"><span class="mono callout-n">01</span><h3>Heat pits</h3><p>Pits along the lips sense warmth from prey, even in the dark.</p></li>
+      <li class="callout" data-callout="eye"><span class="mono callout-n">02</span><h3>Vertical pupil</h3><p>A slit by day that opens wide in low light.</p></li>
+      <li class="callout" data-callout="tongue"><span class="mono callout-n">03</span><h3>Forked tongue</h3><p>Carries scent to an organ in the roof of the mouth.</p></li>
+    </ol>
+    <p class="mono anatomy-hint" aria-hidden="true">Keep scrolling</p>
+  </section>
+</div>
+
+<section class="numbers sand" id="numbers" aria-labelledby="numbersTitle">
+  <div class="wrap">
+    <p class="eyebrow">Some perspective</p>
+    <h2 id="numbersTitle" class="split">Thousands of species. One rule covers them all: give them space.</h2>
+    <div class="num-grid">
+      <div class="num"><p class="num-v mono"><span data-count="4000" data-suffix="+">4,000+</span></p><p class="num-l">snake species are known to science</p><p class="num-s mono">Natural History Museum, London</p></div>
+      <div class="num"><p class="num-v mono"><span data-count="5.4" data-decimals="1">5.4</span> <small>million</small></p><p class="num-l">people are bitten by a snake each year</p><p class="num-s mono">World Health Organization estimate</p></div>
+      <div class="num"><p class="num-v mono"><span data-count="2.7" data-decimals="1">2.7</span> <small>million</small></p><p class="num-l">of those bites, at most, inject venom</p><p class="num-s mono">WHO: 1.8 to 2.7 million a year</p></div>
+    </div>
+    <p class="num-line">A bite still always means a hospital. The rest of this page is about never needing one.</p>
+  </div>
+</section>
+
+<section class="meet sand" id="meet" aria-labelledby="meetTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">The residents</p>
+        <h2 id="meetTitle" class="split">Eight animals worth a slow look</h2>
+      </div>
+      <div class="filters" role="group" aria-label="Filter residents" id="filters">
+        <button type="button" class="chip-btn is-on" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="chip-btn" data-filter="python" aria-pressed="false">Pythons</button>
+        <button type="button" class="chip-btn" data-filter="venomous" aria-pressed="false">Venomous</button>
+        <button type="button" class="chip-btn" data-filter="lizard" aria-pressed="false">Lizards</button>
+      </div>
+    </div>
+    <p class="sr-only" id="meetStatus" role="status" aria-live="polite"></p>
+    <div class="bento" id="bento"></div>
+
+    <div class="toy" id="lengthToy" aria-labelledby="toyTitle">
+      <div class="toy-head">
+        <div>
+          <p class="eyebrow">Try it</p>
+          <h3 id="toyTitle">How long is that?</h3>
+        </div>
+        <p class="toy-read"><output class="mono" id="toyVal" for="toyRange">1.5 m</output><span id="toyText"></span></p>
+      </div>
+      <div class="toy-stage" id="toyStage">
+        <svg id="toySvg" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A snake drawn to scale beside a person 1.6 metres tall"></svg>
+      </div>
+      <label class="sr-only" for="toyRange">Snake length in metres</label>
+      <input class="range" id="toyRange" type="range" min="0" max="7" step="0.1" value="1.5" aria-describedby="toyText">
+      <div class="toy-marks" id="toyMarks"></div>
+    </div>
+  </div>
+</section>
+
+<section class="today" id="today" aria-labelledby="todayTitle">
+  <div class="wrap today-grid">
+    <div class="today-side">
+      <p class="eyebrow">Today at the house</p>
+      <h2 id="todayTitle" class="split">Five reasons to time your visit</h2>
+      <p class="today-open">Open 9:00 to 17:00, last entry 16:00 (sample times).</p>
+      <div class="seg" role="group" aria-label="Choose a timetable" id="daySeg">
+        <button type="button" data-day="wd" aria-pressed="true">Weekdays</button>
+        <button type="button" data-day="we" aria-pressed="false">Weekends</button>
+      </div>
+      <p class="chip chip-dark next-chip" id="nextChip" role="status"><i class="dot" aria-hidden="true"></i><span>Next up</span></p>
+      <p class="today-note">Snakes are not fed daily. A big python can go weeks between meals, so we do not promise a snake feed on any given day.</p>
+    </div>
+    <ol class="stack" id="stack"></ol>
+  </div>
+</section>
+
+<section class="myths sand" id="myths" aria-labelledby="mythsTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Myths versus facts</p>
+        <h2 id="mythsTitle" class="split">Six things people get wrong</h2>
+      </div>
+      <p class="sec-lede">Turn each card over. <span class="mono" id="mythCount">0 of 6 turned</span></p>
+    </div>
+    <div class="myth-row" id="mythRow"></div>
+    <div class="dots" id="mythDots" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="safety" id="safety" aria-labelledby="safetyTitle">
+  <div class="wrap">
+    <p class="eyebrow">If you meet a snake</p>
+    <h2 id="safetyTitle" class="split">Three steps. In this order.</h2>
+    <ol class="steps">
+      <li class="step"><span class="step-n mono">1</span><h3>Stop and stay still.</h3><p>Sudden movement is what a snake reacts to. Stillness gives it time to leave.</p></li>
+      <li class="step"><span class="step-n mono">2</span><h3>Back away slowly and give it space.</h3><p>Keep your eyes on it and leave it a clear way out.</p></li>
+      <li class="step"><span class="step-n mono">3</span><h3>Never try to catch, corner or kill it.</h3><p>Do not touch a dead snake either. Let it go, or call local wildlife rescue.</p></li>
+    </ol>
+    <ul class="prevent" aria-label="How to avoid a bite">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h13.5c2.5 0 4.500-.8 4.500-2.500 0-1.300-1.200-2-3-2.500l-3.500-1-2-4H8v5H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 20h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span><b>Wear closed shoes</b> or boots in long grass and fields.</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h9l5-3v12l-5-3H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M21 9.500v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span><b>Carry a light after dark.</b> Snakes tend to be most active at dawn and dusk.</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.600-6 10-6 10 6 10 6-3.600 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.800" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span><b>Look before you reach</b> into woodpiles, leaf litter or under rocks.</span></li>
+    </ul>
+
+    <div class="aid" id="firstaid" aria-labelledby="aidTitle">
+      <div class="aid-head">
+        <p class="eyebrow">Snakebite first aid</p>
+        <h3 id="aidTitle">General guidance. Get to a hospital.</h3>
+        <p>Treat every snakebite as a medical emergency, even if it does not hurt yet. Call your local emergency number.</p>
+      </div>
+      <div class="aid-cols">
+        <div class="aid-col aid-do">
+          <h4><span class="ico ico-do" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Do</h4>
+          <ul>
+            <li>Move away from the snake.</li>
+            <li>Keep the person calm and as still as possible. Most bites do not cause immediate death.</li>
+            <li>Remove rings, watches and tight clothing before swelling starts.</li>
+            <li>Immobilise the bitten limb with a splint or sling.</li>
+            <li>Get to a hospital quickly, carried or driven. The person should not drive.</li>
+            <li>Note the time of the bite.</li>
+            <li>If they vomit, lay them on their left side and watch their breathing.</li>
+          </ul>
+        </div>
+        <div class="aid-col aid-dont">
+          <h4><span class="ico ico-dont" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>Do not</h4>
+          <ul>
+            <li>Do not cut the wound.</li>
+            <li>Do not try to suck out the venom.</li>
+            <li>Do not tie a tourniquet.</li>
+            <li>Do not apply ice or soak the wound in water.</li>
+            <li>Do not give alcohol, aspirin or ibuprofen.</li>
+            <li>Do not use herbs, chemicals or other traditional remedies.</li>
+            <li>Do not chase, catch or kill the snake. A photo from a safe distance is enough.</li>
+            <li>Do not wait for symptoms before getting help.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="aid-foot">This is general information, not medical advice. Read the <a href="https://www.who.int/news-room/fact-sheets/detail/snakebite-envenoming" target="_blank" rel="noopener noreferrer">WHO snakebite fact sheet<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tickets sand" id="tickets" aria-labelledby="ticketsTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Plan a visit</p>
+        <h2 id="ticketsTitle" class="split">Pick a day. Count heads.</h2>
+      </div>
+      <p class="sec-lede">Sample prices in Philippine pesos. Nothing is charged on this page.</p>
+    </div>
+    <form class="book" id="bookForm" novalidate>
+      <div class="book-col panel-cream">
+        <fieldset>
+          <legend><span class="mono step-tag">1</span>Day</legend>
+          <div class="dates" id="dates" role="radiogroup" aria-label="Visit date"></div>
+        </fieldset>
+        <fieldset>
+          <legend><span class="mono step-tag">2</span>Entry time</legend>
+          <div class="slots" id="slots" role="radiogroup" aria-label="Entry time"></div>
+          <p class="hint">Stay as long as you like until closing at 17:00.</p>
+        </fieldset>
+      </div>
+      <div class="book-col panel-cream">
+        <fieldset>
+          <legend><span class="mono step-tag">3</span>Visitors</legend>
+          <div class="rows" id="ticketRows"></div>
+        </fieldset>
+        <fieldset>
+          <legend><span class="mono step-tag">4</span>Add-ons, per person</legend>
+          <div class="rows" id="addonRows"></div>
+        </fieldset>
+      </div>
+      <aside class="summary" id="summary" aria-labelledby="sumTitle">
+        <div class="sum-card">
+          <h3 id="sumTitle">Your visit</h3>
+          <p class="sum-when mono" id="sumWhen"></p>
+          <ul class="sum-lines" id="sumLines"></ul>
+          <div class="sum-total"><span>Total</span><output class="mono" id="sumTotal" aria-live="polite">₱0</output></div>
+          <p class="sum-msg" id="sumMsg" role="status"></p>
+          <button class="btn btn-heat btn-block" type="submit" id="holdBtn" data-magnetic>Hold my tickets</button>
+          <p class="hint center">Sample booking. Nothing is charged.</p>
+        </div>
+        <div class="pass" id="pass" hidden tabindex="-1" aria-labelledby="passTitle">
+          <div class="pass-top">
+            <svg class="mark" viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#D9A441" stroke-width="2"/><path d="M20 7Q28 20 20 33Q12 20 20 7Z" fill="#E2702A"/></svg>
+            <h3 id="passTitle">Tickets held</h3>
+          </div>
+          <p class="pass-when mono" id="passWhen"></p>
+          <p class="pass-who" id="passWho"></p>
+          <div class="pass-ref"><span class="mono" id="passRef"></span><button type="button" class="btn btn-line btn-sm" id="copyRef">Copy</button></div>
+          <p class="pass-total"><span>Pay at the door</span><b class="mono" id="passTotal"></b></p>
+          <p class="hint">Sample booking. Nothing is charged, and this reference is not real.</p>
+          <button type="button" class="link-btn" id="passEdit">Change this booking</button>
+        </div>
+      </aside>
+    </form>
+  </div>
+  <div class="paybar" id="payBar" hidden>
+    <div><span>Total</span><b class="mono" id="payTotal">₱0</b></div>
+    <button class="btn btn-heat" type="submit" form="bookForm">Hold my tickets</button>
+  </div>
+</section>
+</main>
+
+<footer class="foot" id="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <a class="brand" href="#top" aria-label="Phoebe's Serpentarium, back to top">
+        <svg class="mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#D9A441" stroke-width="2"/><path d="M20 7Q28 20 20 33Q12 20 20 7Z" fill="#E2702A"/></svg>
+        <span class="brand-name">Phoebe's Serpentarium</span>
+      </a>
+      <nav class="foot-nav" aria-label="Footer">
+        <a href="#meet">Meet</a><a href="#today">Today</a><a href="#myths">Myths</a><a href="#safety">Safety</a><a href="#tickets">Visit</a><a href="#credits">Photo credits</a>
+      </nav>
+    </div>
+    <p class="foot-big" aria-hidden="true">Look closer.</p>
+    <div class="foot-cols">
+      <details class="foot-list" id="credits" open>
+        <summary>Photo credits</summary>
+        <p class="hint">The python in the hero is generated footage, not a photograph. Every other animal picture is a real photograph from Wikimedia Commons.</p>
+        <ul id="creditList"></ul>
+      </details>
+      <details class="foot-list" id="sources" open>
+        <summary>Sources</summary>
+        <ul id="sourceList"></ul>
+      </details>
+    </div>
+    <p class="foot-note">Phoebe's Serpentarium is a concept. Prices, times and details are samples.</p>
+  </div>
+</footer>
+
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="snake.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
