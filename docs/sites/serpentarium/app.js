@@ -27,30 +27,42 @@
 
   /* ------------------------------------------------------------------ snake */
   var snakeEl = $('#heroSnake'), rig = $('#snakeRig'), hasSnake = !!window.Snake;
-  var ANCHORS = { pit: [0.400, 0.337], eye: [0.498, 0.272], tongue: [0.457, 0.350] };
-  var HEAD = [0.456, 0.31];
+  var ANCHORS = { pit: [0.456, 0.335], eye: [0.542, 0.271], tongue: [0.501, 0.337] };
+  var HEAD = [0.501, 0.27];
+
+  // how far the head drifts during the tongue flick, frame by frame, in px of the 1200 x 640 picture:
+  // the callout dots move along with it
+  var FLICK = [[-2, 1], [-5, 1], [-8, 2], [-13, 4], [-14, 5], [-12, 6], [-11, 6], [-9, 7]], dotKey = '';
+  function placeAnchors() {
+    var r = Snake.rect(), q = Snake.state(), d = FLICK[q.index - q.ringFrames - (q.frames - q.ringFrames - FLICK.length)] || [0, 0];
+    var key = [d[0], d[1], r.x, r.y, r.w].join();
+    if (key === dotKey) return false;
+    dotKey = key;
+    $$('.anchor', rig).forEach(function (a) {
+      var f = ANCHORS[a.getAttribute('data-anchor')];
+      a.style.left = (r.x + (f[0] + d[0] / 1200) * r.w) + 'px';
+      a.style.top = (r.y + (f[1] + d[1] / 640) * r.h) + 'px';
+    });
+    return true;
+  }
 
   function fitSnake() {
     if (!hasSnake) return;
     var W = window.innerWidth, H = window.innerHeight, C = Snake.config;
     if (W < 1024) {
-      C.keepX = 0.66;
+      C.keepX = 0.665; C.centreX = 0.515;
       C.maxScale = Math.min(1.25, (0.56 * H) / 640);
       C.alignTop = W < 720 ? 40 : 56;
-      var s = Math.min(W / (960 * C.keepX), C.maxScale);
+      var s = Math.min(W / (1200 * C.keepX), C.maxScale);
       root.style.setProperty('--snake-zone', Math.round(C.alignTop + 640 * s * 0.97) + 'px');
     } else {
-      C.keepX = 0.8;
+      C.keepX = 0.8; C.centreX = 0.5;
       C.maxScale = Math.min(1.25, W / 1310);
       C.alignTop = null;
     }
     Snake.layout();
     var r = Snake.rect();
-    $$('.anchor', rig).forEach(function (a) {
-      var f = ANCHORS[a.getAttribute('data-anchor')];
-      a.style.left = (r.x + f[0] * r.w) + 'px';
-      a.style.top = (r.y + f[1] * r.h) + 'px';
-    });
+    placeAnchors();
     rig.style.transformOrigin = (r.x + HEAD[0] * r.w) + 'px ' + (r.y + HEAD[1] * r.h) + 'px';
   }
 
@@ -64,16 +76,8 @@
     });
     var fitT = 0;
     window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(fitSnake, 120); });
-    // look at whatever button is hovered or focused
-    document.addEventListener('pointerover', function (e) {
-      var t = e.target.closest && e.target.closest('[data-look]');
-      if (t && e.pointerType !== 'touch') Snake.lookAtElement(t);
-    });
-    document.addEventListener('pointerout', function (e) {
-      var t = e.target.closest && e.target.closest('[data-look]');
-      if (t && !t.contains(e.relatedTarget)) Snake.lookAtElement(null);
-    });
-    document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('[data-look]')) Snake.lookAtElement(e.target); });
+    // the snake follows the pointer everywhere by itself; keyboard focus can direct it too
+    document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('[data-look]:focus-visible')) Snake.lookAtElement(e.target); });
     document.addEventListener('focusout', function (e) { if (e.target.matches && e.target.matches('[data-look]')) Snake.lookAtElement(null); });
   }
 
@@ -108,15 +112,17 @@
       (r.glass ? '<span class="tag tag-glass">Viewed behind glass only</span>' : '');
   }
 
+  // which row of the desktop grid each card starts on, so an opened card opens where it was
+  var ROW = { gtp: 1, ret: 1, king: 1, ball: 3, tok: 3, sail: 3, par: 5, phc: 5 };
   bento.innerHTML = D.residents.map(function (r) {
     var c = r.img ? creditFor(r.img) : null;
     var fig = r.img ? '<figure class="card-fig"><img src="' + r.img + '" alt="' + esc(r.alt) + '" loading="lazy" decoding="async" style="object-position:' + r.pos + '"></figure>' : '';
     var body = r.img
       ? '<div class="card-body"><p class="card-name">' + esc(r.name) + '</p><p class="card-latin">' + esc(r.latin) + '</p><div class="card-tags">' + tagsFor(r) + '</div></div>'
-      : '<p class="nophoto">No photograph</p><div class="card-body"><p class="card-name">' + esc(r.name) + '</p><p class="card-latin">' + esc(r.latin) + '</p><p class="card-hook">' + esc(r.hook) + '</p><div class="card-tags">' + tagsFor(r) + '</div></div>';
+      : '<div class="places"><p>Lives on these islands and nowhere else</p><ul>' + r.places.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div><div class="card-body"><p class="card-name">' + esc(r.name) + '</p><p class="card-latin">' + esc(r.latin) + '</p><div class="card-tags">' + tagsFor(r) + '</div></div>';
     var second = r.img2 ? '<div class="detail-second"><img src="' + r.img2 + '" alt="' + esc(r.alt2) + '" loading="lazy" decoding="async"><p>' + esc(r.cap2) + '.<br>' + esc(creditLine(r.img2)) + '</p></div>' : '';
     var credit = c ? '<p class="detail-credit">' + esc(r.name) + ', ' + esc(r.latin) + (r.cap ? '. ' + esc(r.cap) : '') + '. Photo: ' + esc(c.author) + ', ' + esc(c.licence) + '</p>' : '';
-    return '<article class="card' + (r.img ? '' : ' card--text') + '" data-id="' + r.id + '" data-group="' + r.group + '" style="--area:' + r.area + '">' +
+    return '<article class="card' + (r.img ? '' : ' card--text') + '" data-id="' + r.id + '" data-group="' + r.group + '" style="--area:' + r.area + ';--row:' + (ROW[r.area] || 1) + '">' +
       fig + body +
       '<span class="card-plus" aria-hidden="true">' + PLUS_ICON + '</span>' +
       '<button type="button" class="card-open" aria-expanded="false" aria-controls="detail-' + r.id + '" aria-label="' + esc(r.name) + ': show facts"></button>' +
@@ -157,10 +163,12 @@
         gsap.fromTo(c, { x: dx, y: dy }, { x: 0, y: 0, duration: 0.6, ease: 'power3.inOut', clearProps: 'transform' });
       }
     });
-    if (window.ScrollTrigger) setTimeout(function () { ScrollTrigger.refresh(); }, 700);
+    if (window.ScrollTrigger && !grow) setTimeout(function () { ScrollTrigger.refresh(); }, 700);
   }
 
-  function syncBento() { bento.classList.toggle('is-filtered', filter !== 'all' || !!openId); bento.classList.toggle('has-open', !!openId); }
+  function syncBento() { bento.classList.toggle('is-filtered', filter !== 'all' || !!openId); bento.classList.toggle('has-open', !!openId);
+    bento.classList.toggle('is-subset', filter !== 'all');
+    bento.setAttribute('data-cols', filter === 'all' ? 4 : visibleCards().length - (openId ? 1 : 0)); }
 
   function setOpen(id, focusBack) {
     var prev = openId ? $('.card[data-id="' + openId + '"]', bento) : null;
@@ -175,10 +183,15 @@
       if (hasGsap && !reduced) gsap.fromTo($$('.card-detail > *', next), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.05, delay: 0.25, ease: 'power2.out', clearProps: 'opacity,transform' });
       $('.detail-close', next).focus({ preventScroll: true });
       setTimeout(function () {
+        if (hasGsap) ScrollTrigger.refresh();   // before the scroll: a refresh would cut a smooth scroll short
+        if (!next.classList.contains('is-open')) return;
         var r = next.getBoundingClientRect();
         if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({ top: window.scrollY + r.top - 110, behavior: reduced ? 'auto' : 'smooth' });
       }, reduced ? 0 : 650);
-    } else if (prev && focusBack) $('.card-open', prev).focus({ preventScroll: true });
+    } else {
+      if (prev && focusBack) $('.card-open', prev).focus({ preventScroll: true });
+      if (hasGsap) setTimeout(function () { ScrollTrigger.refresh(); }, 700);
+    }
   }
 
   bento.addEventListener('click', function (e) {
@@ -221,12 +234,25 @@
   /* --------------------------------------------------------------- length toy */
   (function () {
     var svg = $('#toySvg'), range = $('#toyRange'), out = $('#toyVal'), text = $('#toyText'), marks = $('#toyMarks');
-    var stage = $('#toyStage'), X0, X1, G, PPM, PH, body, headG, builtW = 0;
+    var stage = $('#toyStage'), X0, X1, G, PPM, PH, body, builtW = 0;
+    // closed smooth outline: the points are control points, the curve runs through their midpoints
+    function smooth(p) {
+      var n = p.length, d = '', i, q;
+      for (i = 0; i <= n; i++) {
+        q = p[(i + 1) % n]; var c = p[i % n], mx = ((c[0] + q[0]) / 2).toFixed(1), my = ((c[1] + q[1]) / 2).toFixed(1);
+        d += i ? 'Q' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ' ' + mx + ' ' + my : 'M' + mx + ' ' + my;
+      }
+      return d + 'Z';
+    }
+    function personPath() {
+      var R = [[17, 88], [18, 122], [38, 134], [82, 146], [99, 178], [103, 250], [112, 330], [116, 400], [114, 440], [104, 470], [92, 458], [94, 410], [86, 340], [74, 262], [68, 206], [62, 250], [57, 300], [66, 360], [73, 420], [68, 520], [61, 580], [58, 660], [44, 755], [58, 790], [48, 800], [22, 800], [17, 780], [22, 690], [22, 590], [12, 480], [5, 424]];
+      return smooth(R.concat(R.slice().reverse().map(function (q) { return [-q[0], q[1]]; })));
+    }
     function build() {
       var W = Math.max(280, Math.round(stage.clientWidth)), small = W < 560;
       builtW = W;
       X0 = small ? 44 : 60; X1 = W - (small ? 16 : 30); PPM = (X1 - X0) / 7; PH = 1.6 * PPM; G = Math.round(PH + 34);
-      var H = G + 40, px = X0 - 2, top = G - PH, fs = small ? 11 : 13.5, h = '', m, x;
+      var H = G + 40, px = X0 - 2, top = G - PH, fs = small ? 12 : 13.5, h = '', m, x;
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       h += '<line x1="' + (X0 - 40) + '" y1="' + G + '" x2="' + (X1 + 10) + '" y2="' + G + '" stroke="rgba(217,164,65,.4)" stroke-width="1"/>';
       for (m = 0; m <= 7; m++) {
@@ -234,38 +260,39 @@
         h += '<line x1="' + x + '" y1="' + G + '" x2="' + x + '" y2="' + (G + 8) + '" stroke="rgba(217,164,65,.6)" stroke-width="1"/>' +
           '<text x="' + x + '" y="' + (G + 27) + '" text-anchor="middle" font-family="DM Mono, monospace" font-size="' + fs + '" fill="rgba(234,226,211,.68)">' + m + (small && m ? '' : ' m') + '</text>';
       }
-      // a person 1.6 m tall, drawn to the same scale
-      var s = PH / 210;
-      h += '<g transform="translate(' + px + ' ' + top + ') scale(' + s.toFixed(4) + ')" fill="rgba(234,226,211,.12)" stroke="rgba(234,226,211,.62)" stroke-width="1.3" stroke-linejoin="round">' +
-        '<circle cx="0" cy="14" r="13" vector-effect="non-scaling-stroke"/>' +
-        '<path vector-effect="non-scaling-stroke" d="M-9 31Q-24 33-27 46L-32 104Q-32 110-27 110Q-23 110-22 104L-19 60L-17 118L-17 204Q-17 210-10.5 210Q-4 210-3.5 204L-1.5 124L1.5 124L3.5 204Q4 210 10.5 210Q17 210 17 204L17 118L19 60L22 104Q23 110 27 110Q32 110 32 104L27 46Q24 33 9 31Z"/></g>';
+      // a person 1.6 m tall as a plain silhouette, drawn to the same scale (800 units = 1.6 m)
+      var s = PH / 800;
+      h += '<g transform="translate(' + px + ' ' + top + ') scale(' + s.toFixed(4) + ')" fill="#6E6457"><ellipse cx="0" cy="54" rx="37" ry="50"/><path d="' + personPath() + '"/></g>';
       h += '<text x="' + px + '" y="' + (top - 10) + '" font-family="DM Mono, monospace" font-size="' + fs + '" fill="rgba(234,226,211,.68)" text-anchor="middle">1.6 m</text>';
+      // species markers: the two short ones sit close together, so each gets its own height and name
       D.lengths.forEach(function (L) {
-        var lx = X0 + L.m * PPM, up = Math.min(PH * 0.5, 54);
-        h += '<g data-tick="' + L.id + '" opacity=".45"><line x1="' + lx + '" y1="' + (G - up) + '" x2="' + lx + '" y2="' + G + '" stroke="#D9A441" stroke-width="1" stroke-dasharray="2 4"/><circle cx="' + lx + '" cy="' + (G - up - 4) + '" r="' + (small ? 3 : 4) + '" fill="#D9A441"/></g>';
+        var lx = X0 + L.m * PPM, up = PH * (L.id === 'gtp' ? 0.62 : L.id === 'ball' ? 0.36 : 0.5), left = L.id === 'ball';
+        h += '<g data-tick="' + L.id + '" opacity=".6"><line x1="' + lx + '" y1="' + (G - up) + '" x2="' + lx + '" y2="' + G + '" stroke="#D9A441" stroke-width="1" stroke-dasharray="2 4"/><circle cx="' + lx + '" cy="' + (G - up - 4) + '" r="' + (small ? 3 : 4) + '" fill="#D9A441"/>' +
+          (W < 760 ? '' : '<text x="' + (lx + (left ? -12 : 12)) + '" y="' + (G - up + 1) + '" text-anchor="' + (left ? 'end' : 'start') + '" font-family="Instrument Sans, sans-serif" font-size="14" fill="#EAE2D3">' + esc(L.label) + '</text>') + '</g>';
       });
-      var bw = small ? 7 : 11;
-      h += '<path id="toyBody" fill="none" stroke="#EAE2D3" stroke-width="' + bw + '" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<g id="toyHead"><ellipse rx="' + (bw * 1.35) + '" ry="' + (bw * 0.86) + '" fill="#EAE2D3"/><circle cx="' + (bw * 0.55) + '" cy="' + (-bw * 0.27) + '" r="' + (bw * 0.16) + '" fill="#171513"/></g>';
+      h += '<path id="toyBody" fill="#EAE2D3"/>';
       svg.innerHTML = h;
-      body = svg.querySelector('#toyBody'); headG = svg.querySelector('#toyHead');
-      body.bw = bw;
+      body = svg.querySelector('#toyBody');
     }
     build();
     marks.innerHTML = D.lengths.map(function (L) { return '<button type="button" class="mark-btn" data-m="' + L.m + '" data-id="' + L.id + '">' + esc(L.label) + '<span>' + esc(L.note) + '</span></button>'; }).join('');
 
     var shown = { v: 0 }, target = 1.5;
     function draw(v) {
-      var len = v * PPM, n = Math.max(2, Math.round(len / 6)), d = '', i, x, y, bw = body.bw, yy = G - bw / 2 - 1.5, wl = bw * 3.2, amp = bw * 0.42;
-      function wave(dx) { return yy - Math.sin(dx / wl) * amp * Math.min(1, dx / (wl * 1.2)) - amp * Math.min(1, dx / (wl * 1.2)); }
+      // one filled outline, tail to snout: thickness follows the length, as it does on a real snake
+      if (v < 0.05) { body.setAttribute('opacity', 0); return; }
+      var len = v * PPM, n = Math.max(24, Math.min(90, Math.round(len / 7))), dia = Math.max(5, len * 0.03), amp = dia * 0.42, wl = Math.max(38, len * 0.17), headL = dia * 2.1, up = [], lo = [], i, x, t, w, y;
       for (i = 0; i <= n; i++) {
-        x = X0 + len * i / n; y = wave(x - X0);
-        d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+        x = len * i / n; t = x / len;
+        var fromSnout = (len - x) / headL;
+        w = dia / 2 * Math.min(1, Math.pow(t / 0.5, 0.75)) * (1 - 0.38 * clamp((t - 0.66) / 0.24, 0, 1));
+        // head: widest at the jaw, narrowing to a blunt snout
+        if (fromSnout < 1) w = dia / 2 * (fromSnout > 0.6 ? 0.62 + 0.4 * (0.5 + 0.5 * Math.cos(Math.PI * (fromSnout - 0.6) / 0.4)) : 0.42 + 0.6 * Math.sin(Math.PI / 2 * fromSnout / 0.6));
+        y = G - dia * 0.5 - amp - 1 + Math.sin((len - x) / wl * Math.PI + 0.6) * amp * Math.min(1, t * 4);
+        up.push([X0 + x, y - w]); lo.unshift([X0 + x, y + w]);
       }
-      body.setAttribute('d', d);
-      headG.setAttribute('transform', 'translate(' + (X0 + len).toFixed(1) + ' ' + wave(len).toFixed(1) + ')');
-      headG.setAttribute('opacity', v < 0.05 ? 0 : 1);
-      body.setAttribute('opacity', v < 0.05 ? 0 : 1);
+      body.setAttribute('opacity', 1);
+      body.setAttribute('d', smooth(up.concat(lo)));
     }
     function describe(v) {
       var t;
@@ -274,9 +301,9 @@
         var near = D.lengths.filter(function (L) { return Math.abs(L.m - v) < 0.16; })[0];
         var below = D.lengths.filter(function (L) { return L.m < v - 0.15; }).pop();
         var above = D.lengths.filter(function (L) { return L.m > v + 0.15; })[0];
-        if (v > 6.15) t = 'Reticulated python territory. Adults over 6 m are rare, and the longest measured reliably was 6.95 m.';
+        if (v > 6.15) t = 'Reticulated python territory. Adults over 6 m are rare, and the longest wild one formally measured was 7.22 m.';
         else if (near) t = 'About the length of a ' + near.label.toLowerCase() + ' (' + near.note + ').';
-        else if (below && above) t = 'Longer than a ' + below.label.toLowerCase() + ', shorter than a ' + (above.id === 'king' ? 'big king cobra' : above.id === 'retic' ? 'record-class reticulated python' : above.label.toLowerCase()) + '.';
+        else if (below && above) t = 'Longer than ' + (below.id === 'king' ? 'an average ' : 'a ') + below.label.toLowerCase() + ', shorter than ' + (above.id === 'king' ? 'an average king cobra' : above.id === 'retic' ? 'a very large reticulated python' : 'a ' + above.label.toLowerCase()) + '.';
         else t = 'Shorter than an adult ball python.';
         t += ' That is ' + (v / 1.6).toFixed(1) + ' times the height of a 1.6 m person.';
       }
@@ -291,7 +318,7 @@
       $$('.mark-btn', marks).forEach(function (b) { b.classList.toggle('is-on', Math.abs(+b.getAttribute('data-m') - target) < 0.05); });
       $$('[data-tick]', svg).forEach(function (g) {
         var L = D.lengths.filter(function (q) { return q.id === g.getAttribute('data-tick'); })[0];
-        g.setAttribute('opacity', target + 0.05 >= L.m ? 1 : 0.45);
+        g.setAttribute('opacity', target + 0.05 >= L.m ? 1 : 0.6);
       });
       if (hasGsap && !reduced && !instant) gsap.to(shown, { v: target, duration: 0.6, ease: 'power3.out', overwrite: true, onUpdate: function () { draw(shown.v); } });
       else { shown.v = target; draw(target); }
@@ -406,18 +433,31 @@
     aRows.innerHTML = D.addons.map(function (a) { return rowHtml(a, peso(a.price) + ' each', a.hint); }).join('');
 
     function radio(group, key) {
-      group.addEventListener('click', function (e) { var b = e.target.closest('[role=radio]'); if (b) { st[key] = +b.getAttribute('data-k'); update(); } });
+      group.addEventListener('click', function (e) { var b = e.target.closest('[role=radio]'); if (b) { st[key] = +b.getAttribute('data-k'); checkSeat(); update(); } });
       group.addEventListener('keydown', function (e) {
         var items = $$('[role=radio]', group), cur = st[key], n = cur;
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (cur + 1) % items.length;
         else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (cur - 1 + items.length) % items.length;
         else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = items.length - 1; else return;
-        e.preventDefault(); st[key] = n; update(); items[n].focus();
+        e.preventDefault(); st[key] = n; checkSeat(); update(); items[n].focus();
       });
     }
     radio(datesEl, 'date'); radio(slotsEl, 'slot');
 
+    // the touch session has a fixed time, so a seat only goes with an entry before it
+    function toMin(t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; }
+    function session() { var w = days[st.date].getDay(), s = D.schedule.filter(function (q) { return q.id === 'meet'; })[0]; return w === 0 || w === 6 ? s.we : s.wd; }
+    function seatOk() { return toMin(D.slots[st.slot]) < toMin(session()); }
+    function seatHint() {
+      if (seatOk()) return 'Touch session at ' + session() + ' that day';
+      return 'The session is at ' + session() + '. Pick ' + D.slots.filter(function (s) { return toMin(s) < toMin(session()); }).join(' or ') + ' entry to join';
+    }
+    function maxFor(id) { return id === 'seat' && !seatOk() ? 0 : id === 'tour' || id === 'seat' ? visitors() : 12; }
     function visitors() { return st.n.adult + st.n.child + st.n.conc; }
+    function checkSeat() {
+      st.note = '';
+      if (st.n.seat && !seatOk()) { st.n.seat = 0; st.note = 'The python seat was taken off: that session is over before a ' + D.slots[st.slot] + ' entry.'; if (D.slots[st.slot] === session()) st.note = 'The python seat was taken off: that session starts right at ' + session() + '.'; }
+    }
     function calc() {
       var t = 0;
       D.tickets.forEach(function (x) { t += st.n[x.id] * x.price; });
@@ -433,7 +473,7 @@
       var b = e.target.closest('[data-step]'); if (!b) return;
       var id = b.closest('.row').getAttribute('data-id'), step = +b.getAttribute('data-step');
       var isAddon = id === 'tour' || id === 'seat';
-      var max = isAddon ? visitors() : 12;
+      var max = maxFor(id);
       st.n[id] = clamp(st.n[id] + step, 0, max);
       st.note = '';
       if (!isAddon) ['tour', 'seat'].forEach(function (a) { if (st.n[a] > visitors()) { st.n[a] = visitors(); st.note = 'Add-ons were reduced to match the number of paying visitors.'; } });
@@ -444,10 +484,11 @@
       $$('[role=radio]', datesEl).forEach(function (b, k) { b.setAttribute('aria-checked', k === st.date); b.tabIndex = k === st.date ? 0 : -1; });
       $$('[role=radio]', slotsEl).forEach(function (b, k) { b.setAttribute('aria-checked', k === st.slot); b.tabIndex = k === st.slot ? 0 : -1; });
       $$('.row', form).forEach(function (r) {
-        var id = r.getAttribute('data-id'), isAddon = id === 'tour' || id === 'seat';
+        var id = r.getAttribute('data-id');
         $('output', r).textContent = st.n[id];
         $('[data-step="-1"]', r).disabled = st.n[id] <= 0;
-        $('[data-step="1"]', r).disabled = st.n[id] >= (isAddon ? visitors() : 12);
+        $('[data-step="1"]', r).disabled = st.n[id] >= maxFor(id);
+        if (id === 'seat') $('em', r).textContent = seatHint();
       });
       sumWhen.textContent = whenText();
       var lines = [];
@@ -465,8 +506,11 @@
       for (var k = 0; k < 4; k++) s += abc[Math.floor(Math.random() * abc.length)];
       return 'SAMPLE-' + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '-' + s;
     }
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
+    // plain buttons, not a submit: a sandboxed frame without allow-forms never fires submit
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    holdBtn.addEventListener('click', hold);
+    $('#payHold').addEventListener('click', hold);
+    function hold() {
       var p = problem();
       if (p) {
         sumMsg.textContent = p;
@@ -475,9 +519,9 @@
         return;
       }
       var parts = [];
-      D.tickets.concat(D.addons).forEach(function (x) { if (st.n[x.id] > 0) parts.push(st.n[x.id] + ' \u00d7 ' + x.label.toLowerCase()); });
+      D.tickets.concat(D.addons).forEach(function (x) { if (st.n[x.id] > 0) parts.push('<li>' + st.n[x.id] + ' \u00d7 ' + esc(x.label) + '</li>'); });
       $('#passWhen').textContent = whenText();
-      $('#passWho').textContent = parts.join(', ');
+      $('#passWho').innerHTML = parts.join('');
       $('#passRef').textContent = ref();
       $('#passTotal').textContent = peso(calc());
       held = true; sumCard.hidden = true; pass.hidden = false; syncBar();
@@ -486,7 +530,7 @@
       var r = pass.getBoundingClientRect();
       if (r.top < 90 || r.bottom > window.innerHeight) window.scrollTo({ top: window.scrollY + r.top - 120, behavior: reduced ? 'auto' : 'smooth' });
       if (hasSnake) Snake.flick();
-    });
+    }
     $('#passEdit').addEventListener('click', function () { held = false; pass.hidden = true; sumCard.hidden = false; syncBar(); holdBtn.focus({ preventScroll: true }); });
     $('#copyRef').addEventListener('click', function () {
       var code = $('#passRef').textContent, done = function () { toast('Reference copied'); }, fail = function () { toast('Copy is not available here. Select the code instead.'); };
@@ -496,16 +540,22 @@
       } catch (err) { fail(); }
     });
     // phone: total in a sticky bar while the section is on screen
-    var inView = false;
-    function syncBar() { payBar.hidden = false; payBar.classList.toggle('is-on', inView && !held); }
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { inView = en[0].isIntersecting; syncBar(); }, { rootMargin: '-25% 0px -25% 0px' }).observe(form);
+    // and it leaves as soon as the summary card shows its own total and button
+    var inView = false, sumAhead = true;
+    function syncBar() { payBar.hidden = false; payBar.classList.toggle('is-on', inView && sumAhead && !held); }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { inView = en[en.length - 1].isIntersecting; syncBar(); }, { rootMargin: '-25% 0px -25% 0px' }).observe(form);
+      new IntersectionObserver(function (en) { var q = en[en.length - 1]; sumAhead = !q.isIntersecting && q.boundingClientRect.top > 0; syncBar(); }).observe(sumLines);
+    }
     update();
     window.PS_tickets = { state: st, total: calc };
   })();
 
   /* ------------------------------------------------------ credits and sources */
   $('#creditList').innerHTML = D.credits.map(function (c) {
-    return '<li><b>' + esc(c.shows) + '</b><br>Photo by ' + esc(c.author) + ', <a href="' + esc(c.licence_url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.licence) + '</a>, via <a href="' + esc(c.source) + '" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>. ' + esc(c.changes.charAt(0).toUpperCase() + c.changes.slice(1)) + '.</li>';
+    return '<li><b>' + esc(c.shows) + '</b><br>Photo by ' + esc(c.author) + '. ' + esc(c.changes.charAt(0).toUpperCase() + c.changes.slice(1)) + '.<span class="credit-links">' +
+      (c.licence_url ? '<a href="' + esc(c.licence_url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.licence) + '</a>' : '<span>' + esc(c.licence) + '</span>') +
+      '<a href="' + esc(c.source) + '" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></span></li>';
   }).join('');
   $('#sourceList').innerHTML = D.sources.map(function (s) {
     return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.label) + '</a></li>';
@@ -594,11 +644,13 @@
       defaults: { ease: 'power2.out' },
       scrollTrigger: {
         trigger: '#intro', start: 'top top', end: '+=270%', pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true,
-        onUpdate: function (self) { setIdle(self.progress > 0.05 && self.progress < 0.995); setTongue(self.progress > 0.66 && self.progress < 0.995); },
+        onUpdate: function (self) { setIdle(self.progress > 0.24); setTongue(self.progress > 0.66 && self.progress < 0.995); },
         onRefresh: function () { fitSnake(); drawLines(lp); }
       },
       onUpdate: function () { drawLines(lp); }
     });
+    function dots() { if (idle && placeAnchors()) drawLines(lp); }
+    if (hasSnake) gsap.ticker.add(dots);
     tl.to('.h1-l', { xPercent: -24, autoAlpha: 0, duration: 0.9, ease: 'power2.in' }, 0)
       .to('.h1-r', { xPercent: 24, autoAlpha: 0, duration: 0.9, ease: 'power2.in' }, 0)
       .to('.hero-sub, .hero-cta', { y: 50, autoAlpha: 0, duration: 0.8, ease: 'power2.in' }, 0)
@@ -613,7 +665,7 @@
     tl.fromTo('.anatomy-hint', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 5.6)
       .to({}, { duration: 0.7 });
     return function () {
-      clearInterval(flickT); setIdle(false);
+      clearInterval(flickT); setIdle(false); gsap.ticker.remove(dots);
       root.classList.remove('pin-on');
       gsap.set('.h1-l, .h1-r, .hero-sub, .hero-cta, #snakeRig, .anatomy-head, .callout, .anchor, .anatomy-hint', { clearProps: 'all' });
       fitSnake();
@@ -640,7 +692,7 @@
       });
     });
     // eyebrows, ledes and other small items
-    gsap.utils.toArray('.eyebrow, .sec-lede, .num-line, .today-open, .seg, .next-chip, .today-note, .filters, .aid-foot, .foot-note').forEach(function (el) {
+    gsap.utils.toArray('.eyebrow, .sec-lede, .num-line, .today-open, .seg, .next-chip, .today-note, .filters, .aid-foot').forEach(function (el) {
       if (el.closest('.hero') || el.closest('.anatomy')) return;
       gsap.from(el, { y: 20, autoAlpha: 0, duration: 0.7, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
     });
@@ -658,9 +710,8 @@
     // toy
     gsap.from('#lengthToy', { y: 50, autoAlpha: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '#lengthToy', start: 'top 84%', once: true, onEnter: function () { if (window.PS_toy) window.PS_toy.grow(); } }, clearProps: 'transform,opacity,visibility' });
     // first aid panel and footer word
-    gsap.from('.aid', { y: 60, autoAlpha: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '.aid', start: 'top 86%', once: true }, clearProps: 'transform,opacity,visibility' });
-    gsap.fromTo('.foot-big', { xPercent: -6 }, { xPercent: 2, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } });
-    gsap.fromTo('.step-n', { yPercent: 18 }, { yPercent: -6, ease: 'none', stagger: 0.05, scrollTrigger: { trigger: '.steps', start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
+    gsap.from('.aid', { y: 60, autoAlpha: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '.aid', start: 'top 98%', once: true }, clearProps: 'transform,opacity,visibility' });
+    gsap.fromTo('.foot-big', { xPercent: 4 }, { xPercent: 0, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } });
   });
 
   // below desktop: the anatomy block is a normal section

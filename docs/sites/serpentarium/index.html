@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Phoebe's Serpentarium | Meet them eye to eye</title>
@@ -11,9 +10,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <link rel="preload" href="frames/poster.jpg" as="image">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <a class="skip" href="#meet">Skip to the residents</a>
@@ -58,12 +57,12 @@
       <h1 class="hero-h1"><span class="h1-l"><span>Meet</span> <span>them</span></span> <span class="h1-r"><span>eye to</span> <span>eye.</span></span></h1>
       <div class="hero-sub">
         <p>A snake and reptile house where you learn to read the animals, not fear them.</p>
-        <p class="mono hero-label"><i class="dot" aria-hidden="true"></i>Morelia viridis, green tree python. Non-venomous.</p>
+        <p class="hero-label"><i class="dot" aria-hidden="true"></i><span>Morelia viridis, green tree python. <b>Non-venomous.</b></span></p>
       </div>
       <div class="hero-cta">
         <a class="btn btn-heat" href="#tickets" data-look data-magnetic>Get tickets</a>
         <a class="btn btn-line" href="#meet" data-look data-magnetic>Meet the residents</a>
-        <p class="chip chip-dark hero-chip" id="heroChip"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 3.6Q10.6 8 8 12.4Q5.4 8 8 3.6Z" fill="currentColor"/></svg><span>Move, tap, swipe</span></p>
+        <p class="chip chip-dark hero-chip" id="heroChip"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 3.6Q10.6 8 8 12.4Q5.4 8 8 3.6Z" fill="currentColor"/></svg><span>Move your pointer</span></p>
       </div>
     </div>
   </section>
@@ -77,7 +76,7 @@
     </div>
     <figure class="anatomy-photo reveal-img">
       <img src="img/scales-macro.jpg" alt="Green tree python scales in close view with water droplets, the head at the right edge." loading="lazy" width="1920" height="1322">
-      <figcaption class="mono">Green tree python, Morelia viridis. Photo: Holger Krisp, CC BY 3.0</figcaption>
+      <figcaption>Green tree python, Morelia viridis. Photo: Holger Krisp, CC BY 3.0</figcaption>
     </figure>
     <ol class="callouts">
       <li class="callout" data-callout="pit"><span class="mono callout-n">01</span><h3>Heat pits</h3><p>Pits along the lips sense warmth from prey, even in the dark.</p></li>
@@ -93,9 +92,9 @@
     <p class="eyebrow">Some perspective</p>
     <h2 id="numbersTitle" class="split">Thousands of species. One rule covers them all: give them space.</h2>
     <div class="num-grid">
-      <div class="num"><p class="num-v mono"><span data-count="4000" data-suffix="+">4,000+</span></p><p class="num-l">snake species are known to science</p><p class="num-s mono">Natural History Museum, London</p></div>
-      <div class="num"><p class="num-v mono"><span data-count="5.4" data-decimals="1">5.4</span> <small>million</small></p><p class="num-l">people are bitten by a snake each year</p><p class="num-s mono">World Health Organization estimate</p></div>
-      <div class="num"><p class="num-v mono"><span data-count="2.7" data-decimals="1">2.7</span> <small>million</small></p><p class="num-l">of those bites, at most, inject venom</p><p class="num-s mono">WHO: 1.8 to 2.7 million a year</p></div>
+      <div class="num"><p class="num-v mono"><span data-count="4000" data-suffix="+">4,000+</span></p><p class="num-l">snake species are known to science</p><p class="num-s">Natural History Museum, London</p></div>
+      <div class="num"><p class="num-v mono"><span data-count="5.4" data-decimals="1">5.4</span> <small>million</small></p><p class="num-l">people are bitten by a snake each year</p><p class="num-s">World Health Organization estimate</p></div>
+      <div class="num"><p class="num-v mono"><span data-count="2.7" data-decimals="1">2.7</span> <small>million</small></p><p class="num-l">of those bites, at most, inject venom</p><p class="num-s">WHO: 1.8 to 2.7 million a year</p></div>
     </div>
     <p class="num-line">A bite still always means a hospital. The rest of this page is about never needing one.</p>
   </div>
@@ -127,7 +126,7 @@
         <p class="toy-read"><output class="mono" id="toyVal" for="toyRange">1.5 m</output><span id="toyText"></span></p>
       </div>
       <div class="toy-stage" id="toyStage">
-        <svg id="toySvg" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A snake drawn to scale beside a person 1.6 metres tall"></svg>
+        <svg id="toySvg" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A snake silhouette drawn to scale beside a person 1.6 metres tall"></svg>
       </div>
       <label class="sr-only" for="toyRange">Snake length in metres</label>
       <input class="range" id="toyRange" type="range" min="0" max="7" step="0.1" value="1.5" aria-describedby="toyText">
@@ -215,7 +214,8 @@
           </ul>
         </div>
       </div>
-      <p class="aid-foot">This is general information, not medical advice. Read the <a href="https://www.who.int/news-room/fact-sheets/detail/snakebite-envenoming" target="_blank" rel="noopener noreferrer">WHO snakebite fact sheet<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+      <p class="aid-foot">This is general information, not medical advice. It follows the first aid advice of the World Health Organization.</p>
+      <p class="aid-link"><a class="btn btn-line btn-sm" href="https://www.who.int/teams/control-of-neglected-tropical-diseases/snakebite-envenoming/treatment" target="_blank" rel="noopener noreferrer">Read the WHO advice<span class="sr-only"> on snakebite treatment and first aid (opens in a new tab)</span></a></p>
     </div>
   </div>
 </section>
@@ -258,7 +258,7 @@
           <ul class="sum-lines" id="sumLines"></ul>
           <div class="sum-total"><span>Total</span><output class="mono" id="sumTotal" aria-live="polite">₱0</output></div>
           <p class="sum-msg" id="sumMsg" role="status"></p>
-          <button class="btn btn-heat btn-block" type="submit" id="holdBtn" data-magnetic>Hold my tickets</button>
+          <button class="btn btn-heat btn-block" type="button" id="holdBtn" data-magnetic>Hold my tickets</button>
           <p class="hint center">Sample booking. Nothing is charged.</p>
         </div>
         <div class="pass" id="pass" hidden tabindex="-1" aria-labelledby="passTitle">
@@ -267,7 +267,7 @@
             <h3 id="passTitle">Tickets held</h3>
           </div>
           <p class="pass-when mono" id="passWhen"></p>
-          <p class="pass-who" id="passWho"></p>
+          <ul class="pass-who" id="passWho"></ul>
           <div class="pass-ref"><span class="mono" id="passRef"></span><button type="button" class="btn btn-line btn-sm" id="copyRef">Copy</button></div>
           <p class="pass-total"><span>Pay at the door</span><b class="mono" id="passTotal"></b></p>
           <p class="hint">Sample booking. Nothing is charged, and this reference is not real.</p>
@@ -278,7 +278,7 @@
   </div>
   <div class="paybar" id="payBar" hidden>
     <div><span>Total</span><b class="mono" id="payTotal">₱0</b></div>
-    <button class="btn btn-heat" type="submit" form="bookForm">Hold my tickets</button>
+    <button class="btn btn-heat" type="button" id="payHold">Hold my tickets</button>
   </div>
 </section>
 </main>
@@ -315,8 +315,8 @@
 
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
-<script src="data.js"></script>
-<script src="snake.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=2"></script>
+<script src="snake.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
