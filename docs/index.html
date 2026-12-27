@@ -9,42 +9,103 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="curtain" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="currentColor"/><circle cx="27" cy="15" r="14" fill="#783cf1"/></svg><span>Lunatik</span></div>
+<div class="progress" aria-hidden="true"></div>
+<div class="cursor-ring" aria-hidden="true"></div>
+
 <header class="top" id="top">
-  <a class="logo" href="#home" aria-label="Lunatik Marketing, home"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="currentColor"/><circle cx="27" cy="15" r="14" fill="var(--bg)"/></svg><span>Lunatik</span></a>
-  <nav aria-label="Sections"><a href="#work">Work</a><a href="#craft">What we build</a><a href="#process">How we work</a></nav>
-  <a class="btn" href="#brief">Start a project</a>
+  <a class="logo" href="#home" aria-label="Lunatik Marketing, home"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="currentColor"/><circle cx="27" cy="15" r="14" fill="var(--logo-cut,#faf7f4)"/></svg><span>Lunatik</span></a>
+  <nav aria-label="Sections"><a href="#work">Work</a><a href="#craft">What we build</a><a href="#process">How we work</a><a href="#brief">Brief</a></nav>
+  <a class="btn small" href="#brief">Start a project <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
 </header>
 
 <section class="hero" id="home">
-  <div class="moon" aria-hidden="true"><i></i></div>
-  <p class="eyebrow">Lunatik Marketing, web design studio</p>
-  <h1><span>Websites people</span> <span>want to <em>play</em> with.</span></h1>
-  <p class="lede">We design and build interactive websites for hotels, restaurants, clinics, shops and whole provinces. Every site below is live on this page. Go on, click things.</p>
-  <div class="row"><a class="btn big" href="#work">See the work</a><a class="link" href="#brief">Write your brief in two minutes</a></div>
-  <ul class="ticker" id="ticker" aria-label="Sites on this page"></ul>
+  <svg class="ribbons" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="r-a" x1="0" y1="0" x2="1" y2=".4"><stop stop-color="#efe7f9"/><stop offset=".54" stop-color="#d7bbed"/><stop offset=".8" stop-color="#ede1f4"/><stop offset="1" stop-color="#fffaf5"/></linearGradient>
+      <linearGradient id="r-b" x1="0" y1=".4" x2="1" y2=".55"><stop stop-color="#fdf9f3"/><stop offset=".4" stop-color="#fffdf7"/><stop offset=".72" stop-color="#ead8f2"/><stop offset="1" stop-color="#c9a1e7"/></linearGradient>
+      <linearGradient id="r-c" x1="0" y1=".1" x2=".9" y2=".7"><stop stop-color="#bfa0dd"/><stop offset=".4" stop-color="#e9d8f4"/><stop offset=".7" stop-color="#fffaf3"/><stop offset="1" stop-color="#f2e6f2"/></linearGradient>
+      <linearGradient id="r-d" x1="0" y1="0" x2="1" y2=".1"><stop stop-color="#fffaf5"/><stop offset=".4" stop-color="#ece1f4"/><stop offset=".72" stop-color="#d3b7e9"/><stop offset="1" stop-color="#f8eef6"/></linearGradient>
+      <linearGradient id="r-e" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#fdf9f2"/><stop offset=".38" stop-color="#fffaf3"/><stop offset=".62" stop-color="#eadbf3"/><stop offset=".88" stop-color="#d8b8eb"/><stop offset="1" stop-color="#fdf7f2"/></linearGradient>
+    </defs>
+    <g class="rib-l">
+      <path fill="url(#r-a)" d="M0 0H198C303 39 367 111 307 195C242 284 17 306 0 389Z"/>
+      <path fill="url(#r-b)" d="M177 0H343C388 67 392 135 343 203C268 305 107 331 150 429C184 507 381 557 428 678C497 857 180 887 0 1000V863C215 773 347 722 271 649C206 587 60 562 0 491V369C39 279 252 281 313 184C354 118 305 61 177 0Z"/>
+      <path fill="url(#r-c)" d="M0 491C60 562 206 587 271 649C347 722 215 773 0 863Z"/>
+      <path d="M343 0C388 67 392 135 343 203C268 305 107 331 150 429C184 507 381 557 428 678C497 857 180 887 0 1000" fill="none" stroke="#fffdf9" stroke-width="3"/>
+    </g>
+    <g class="rib-r">
+      <path fill="url(#r-d)" d="M1269 0H1600V636C1460 579 1412 471 1455 386C1517 263 1278 188 1269 0Z"/>
+      <path fill="url(#r-e)" d="M1248 0H1332C1345 138 1458 182 1544 292C1647 424 1571 461 1438 487C1334 508 1247 539 1278 615C1321 722 1530 736 1600 751V890C1467 850 1317 820 1254 730C1182 627 1268 546 1341 480C1418 410 1434 366 1377 307C1300 225 1231 133 1248 0Z"/>
+      <path fill="url(#r-d)" d="M1278 615C1321 722 1530 736 1600 751V1000H1437C1476 915 1422 859 1350 810C1238 734 1229 667 1278 615Z"/>
+      <path d="M1248 0C1231 133 1300 225 1377 307C1434 366 1418 410 1341 480C1268 546 1182 627 1254 730C1317 820 1467 850 1600 890" fill="none" stroke="#fffdf9" stroke-width="3"/>
+    </g>
+  </svg>
+  <div class="hero-in">
+    <p class="eyebrow">Lunatik Marketing, web design studio</p>
+    <h1><span class="hl">Websites people</span> <span class="hl purple">want to <em>play</em> with.</span></h1>
+    <div class="hero-desc">
+      <p class="sub">Interactive websites, designed and built by hand.</p>
+      <p class="note">For hotels, restaurants, clinics, shops and whole provinces. Every site in this stack is live further down the page. Go on, click things.</p>
+    </div>
+    <div class="deck-wrap"><div class="deck closed" id="deck" aria-label="The five sites"></div></div>
+    <div class="hero-act">
+      <a class="btn" href="#work">See the work <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      <ul class="trust"><li>Five live sites</li><li>No templates</li><li>Works on phones</li></ul>
+    </div>
+    <ul class="ticker" id="ticker" aria-label="Sites on this page"></ul>
+  </div>
 </section>
 
-<main>
-  <section id="work" class="work"></section>
+<div class="marq" aria-hidden="true">
+  <div class="r1"><span>Hotels</span><span>Restaurants</span><span>Clinics</span><span>Shops</span><span>Provinces</span><span>Hotels</span><span>Restaurants</span><span>Clinics</span><span>Shops</span><span>Provinces</span></div>
+  <div class="r2"><span>Book</span><span>Order</span><span>Explore</span><span>Try on</span><span>Play</span><span>Book</span><span>Order</span><span>Explore</span><span>Try on</span><span>Play</span></div>
+</div>
 
-  <section id="craft" class="craft wrap">
-    <h2>What goes into a <em>Lunatik site</em></h2>
-    <div class="grid4" id="craftGrid"></div>
+<main>
+  <section id="work" class="work">
+    <div class="wrap work-head">
+      <div><p class="eyebrow">Selected work</p><h2 data-split>Five sites.<br>All of them <em>live</em>.</h2></div>
+      <p class="reveal">These are not screenshots. Each frame holds the real website. Press play, then book a room, stack a burger or drag the clothes line.</p>
+    </div>
+    <div id="projects"></div>
   </section>
 
-  <section id="process" class="process wrap">
-    <h2>How we work</h2>
-    <ol class="steps" id="steps"></ol>
+  <section class="facts">
+    <div class="wrap facts-in">
+      <div><b data-count="5">5</b><span>live sites you can use on this page</span></div>
+      <div><b data-count="18">18</b><span>towns on one interactive map</span></div>
+      <div><b data-count="590">590</b><span>barangays drawn from official boundaries</span></div>
+      <div><b data-count="0">0</b><span>templates. Every site is written by hand</span></div>
+    </div>
+  </section>
+
+  <section id="craft" class="craft">
+    <div class="wrap">
+      <div class="split-title"><div><p class="eyebrow">Built to earn its place</p><h2 data-split>What goes into<br>a <em>Lunatik site</em>.</h2></div><p class="reveal">Thoughtful design, things to play with, and a clear path for your customer to say yes.</p></div>
+      <div class="bento" id="craftGrid"></div>
+    </div>
+  </section>
+
+  <section id="process" class="process">
+    <div class="wrap process-layout">
+      <div class="process-heading">
+        <p class="eyebrow">From idea to online</p>
+        <h2 data-split>A little input.<br>A big upgrade.<br><span>Four easy steps.</span></h2>
+        <p class="reveal">You talk, we build. You see a working screen within days, not a slideshow about one.</p>
+        <a class="btn reveal" href="#brief">Write your brief <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      </div>
+      <div class="process-panels" id="steps"></div>
+    </div>
   </section>
 
   <section id="brief" class="brief">
     <div class="wrap">
-      <h2>Start with <em>a brief</em></h2>
-      <p class="lede">Tick what fits. We write the brief for you, ready to send.</p>
+      <div class="brief-head"><p class="eyebrow">Your next chapter starts here</p><h2 data-split>Start with <em>a brief</em>.</h2><p class="lede reveal">Tick what fits. We write the brief for you, ready to send.</p></div>
       <div class="builder">
         <form id="form">
           <fieldset><legend>What kind of business?</legend><div class="chips" id="kinds"></div></fieldset>
@@ -52,20 +113,20 @@
           <fieldset><legend>Which ideas from this page do you like?</legend><div class="chips multi" id="likes"></div></fieldset>
           <div class="two"><label>Your business name<input id="f-biz" autocomplete="organization"></label><label>When do you need it?<select id="f-when"><option>In a month</option><option>In two to three months</option><option>No rush</option></select></label></div>
         </form>
-        <aside class="letter"><p id="letter" aria-live="polite"></p><button class="btn big" id="copy" type="button">Copy the brief</button></aside>
+        <aside class="letter"><div class="window-chrome"><i></i><i></i><i></i><span>Your brief</span></div><p id="letter" aria-live="polite"></p><button class="btn light" id="copy" type="button">Copy the brief</button></aside>
       </div>
     </div>
   </section>
 </main>
 
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Live site" hidden>
-  <div class="vbar"><strong id="vName"></strong><div class="seg" role="group" aria-label="Screen size"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div><button class="btn" id="vClose">Close</button></div>
+  <div class="vbar"><strong id="vName"></strong><div class="seg" role="group" aria-label="Screen size"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div><button class="btn light small" id="vClose">Close</button></div>
   <div class="vstage"><iframe id="vFrame" title="Live site"></iframe></div>
 </div>
 
 <footer>
   <div class="wrap">
-    <a class="logo big" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="currentColor"/><circle cx="27" cy="15" r="14" fill="var(--ink)"/></svg><span>Lunatik Marketing</span></a>
+    <a class="logo big" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="currentColor"/><circle cx="27" cy="15" r="14" fill="#21182d"/></svg><span>Lunatik Marketing</span></a>
     <p class="fine">The sites on this page are concepts made by Lunatik Marketing to show what we can build. The businesses are invented, apart from the province of Antique, whose site is a concept and not its official tourism website. Details in each site are samples unless it says otherwise.</p>
   </div>
 </footer>
