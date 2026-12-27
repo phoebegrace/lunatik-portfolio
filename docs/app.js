@@ -20,7 +20,7 @@ $('#projects').innerHTML = SITES.map((s, i) => `<span class="anchor" id="p-${s.i
 const deck = $('#deck'); let front = 0, deckT, deckHover = false, deckSeen = true;
 deck.innerHTML = SITES.map((s, i) => `<button class="card" type="button" data-i="${i}"><span class="cbar"><i></i><i></i><i></i><b>${s.name}</b></span><img src="shots/${s.id}.jpg" alt="" draggable="false"><span class="ctag" style="--c:${s.dot}">${s.kind}</span></button>`).join('');
 const cards = [...deck.children], ticks = $$('#ticker a');
-function lay() { cards.forEach((c, i) => { let k = ((i - front) % N + N) % N; if (k > N / 2) k -= N; c.style.setProperty('--k', k); c.style.setProperty('--a', Math.abs(k)); c.style.zIndex = 10 - Math.abs(k); c.classList.toggle('front', !k);
+function lay() { cards.forEach((c, i) => { let k = ((i - front) % N + N) % N; if (k > N / 2) k -= N; c.style.setProperty('--k', k); c.style.setProperty('--a', Math.abs(k)); c.style.zIndex = 10 - Math.abs(k); c.classList.toggle('front', !k); c.classList.toggle('back', Math.abs(k) > 2);
     c.setAttribute('aria-label', k ? `Bring ${SITES[i].name} to the front` : `${SITES[i].name}, ${SITES[i].kind}. Go to this site`); }); ticks.forEach((t, i) => t.classList.toggle('on', i === front)); }
 function turn(i) { front = (i % N + N) % N; lay(); auto(); }
 function auto() { clearTimeout(deckT); if (!calm && deckSeen && !deckHover && !document.hidden) deckT = setTimeout(() => turn(front + 1), 3200); }   // the stack deals itself a new card every few seconds while you watch
@@ -81,7 +81,7 @@ viewer.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-
 
 /* ---------- what we build, how we work ---------- */
 const ico = d => `<div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg></div>`;
-$('#craftGrid').innerHTML = `<article class="feature feature-main reveal"><h3>Looks right.<br>Everywhere.</h3><p>Every site is built for the phone first, then stretched to tablets and big screens.</p><div class="device" aria-hidden="true"><div>${SITES.map(s => `<img src="shots/${s.id}.jpg" alt="" loading="lazy">`).join('')}</div></div></article>` + [
+$('#craftGrid').innerHTML = `<article class="feature feature-main reveal"><h3>Looks right.<br>Everywhere.</h3><p>Every site is built for the phone first, then stretched to tablets and big screens.</p><div class="device" aria-hidden="true"><div>${SITES.slice(0, 5).map(s => `<img src="shots/${s.id}.jpg" alt="" loading="lazy">`).join('')}</div></div></article>` + [
   ['<path d="M5 19L19 5M5 5h14v14"/>', 'Things to play with', 'A tower you can enter, a burger you can stack, a rope you can drag. People stay on a site that answers back.', 'Play before you buy.'],
   ['<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', 'Pictures made for you', 'Rooms, food and products rendered in 3D from code, or your own photographs, graded to match.', 'No stock clichés.'],
   ['<path d="M3 13c3-9 5 9 9 0s6 9 9-2"/>', 'Motion with manners', 'Animation that guides the eye, runs smoothly on a phone and steps aside for people who prefer less.', 'Smooth, never dizzy.'],
@@ -100,7 +100,7 @@ const chips = (id, list, multi) => { const box = $(id); box.innerHTML = list.map
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (multi) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); else [...box.children].forEach(x => x.setAttribute('aria-pressed', x === b)); letter(); }; };
 chips('#kinds', ['Hotel or resort', 'Restaurant or café', 'Clinic', 'Shop or brand', 'Tourism or events', 'Something else']);
 chips('#goals', ['Take bookings', 'Take orders', 'Show prices clearly', 'Tell our story', 'Collect inquiries', 'Work well on phones'], true);
-chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line' }[s.id])), true);
+chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line', plumbing: 'The problem finder' }[s.id])), true);
 const picked = id => [...$(id).querySelectorAll('[aria-pressed=true]')].map(b => b.textContent);
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '';
 function letter() {

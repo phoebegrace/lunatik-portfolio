@@ -1,0 +1,101 @@
+[
+  {
+    "file": "img/hero.jpg",
+    "title": "Berlin, Waschbecken im Hotel NIK 4388.jpg",
+    "author": "Nightflyer",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Berlin,_Waschbecken_im_Hotel_NIK_4388.jpg",
+    "changes": "resized",
+    "width": 1920,
+    "height": 1280
+  },
+  {
+    "file": "img/bathroom.jpg",
+    "title": "Hotel Room Bathroom - Sheraton Amsterdam Airport Hotel and Conference Center (53929000470).jpg",
+    "author": "Tony Webster",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hotel_Room_Bathroom_-_Sheraton_Amsterdam_Airport_Hotel_and_Conference_Center_(53929000470).jpg",
+    "changes": "resized",
+    "width": 1600,
+    "height": 1200
+  },
+  {
+    "file": "img/kitchen.jpg",
+    "title": "High End Kitchen Sink 2a.jpg",
+    "author": "Stilfehler",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:High_End_Kitchen_Sink_2a.jpg",
+    "changes": "cropped and resized",
+    "width": 1090,
+    "height": 817
+  },
+  {
+    "file": "img/meter.jpg",
+    "title": "15mm Metal Valve and 15mm A Class, Krishna Water Meter-IMG 1064.jpg",
+    "author": "Bijay Chaurasia",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:15mm_Metal_Valve_and_15mm_A_Class,_Krishna_Water_Meter-IMG_1064.jpg",
+    "changes": "cropped and resized",
+    "width": 2000,
+    "height": 1784
+  },
+  {
+    "file": "img/tap-drip.jpg",
+    "title": "Dripping faucet 1.jpg",
+    "author": "Dschwen",
+    "licence": "CC BY-SA 2.5",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Dripping_faucet_1.jpg",
+    "changes": "resized",
+    "width": 1280,
+    "height": 1707
+  },
+  {
+    "file": "img/tools.jpg",
+    "title": "Schraubenschlüssel-026 hg.jpg",
+    "author": "Hannes Grobe",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Schraubenschl%C3%BCssel-026_hg.jpg",
+    "changes": "resized",
+    "width": 1920,
+    "height": 1439
+  },
+  {
+    "file": "img/plumber.jpg",
+    "title": "Plumber at work 2010 USA.jpg",
+    "author": "ocean yamaha",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Plumber_at_work_2010_USA.jpg",
+    "changes": "resized",
+    "width": 1920,
+    "height": 1280
+  },
+  {
+    "file": "img/copper.jpg",
+    "title": "Copper Water Pipes and Water Line Shutoff.jpg",
+    "author": "Tony Webster",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Copper_Water_Pipes_and_Water_Line_Shutoff.jpg",
+    "changes": "resized",
+    "width": 1920,
+    "height": 1440
+  },
+  {
+    "file": "img/tap-running.jpg",
+    "title": "Person fills a glass with water at a kitchen sink closeup.jpg",
+    "author": "Shixart1985",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Person_fills_a_glass_with_water_at_a_kitchen_sink_closeup.jpg",
+    "changes": "resized",
+    "width": 1920,
+    "height": 1280
+  }
+]

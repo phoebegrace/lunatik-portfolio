@@ -1,6 +1,6 @@
 :root{--bg:#faf7f4;--ink:#191921;--purple:#783cf1;--lilac:#c6a1ff;--mute:#736d7d;--line:#e4dfe8;--ring:#783cf1;--pad:clamp(1.25rem,4.4vw,4.5rem);--spring:cubic-bezier(.34,1.56,.64,1);--out:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;margin:0;min-width:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;overflow-x:clip}
 body{font:400 1.02rem/1.6 "DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:600;line-height:1.04;letter-spacing:-.055em}
 h2{font-size:clamp(2.4rem,5vw,5rem)}
@@ -64,6 +64,7 @@ h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:-.02em;heigh
 .card{--k:0;--a:0;position:absolute;left:50%;top:50%;width:70%;padding:0;border:1px solid #d9cbe7;border-radius:18px;background:#fdfbf8;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:var(--ink);box-shadow:0 24px 50px #30203b26;transform:translate(calc(-50% + var(--k)*24%),calc(-50% + var(--a)*18px)) rotate(calc(var(--k)*7deg)) scale(calc(1 - var(--a)*.11));transition:transform .85s var(--spring),box-shadow .4s,filter .4s;filter:saturate(calc(1 - var(--a)*.22)) brightness(calc(1 - var(--a)*.05))}
 .deck.closed .card{transform:translate(-50%,-30%) rotate(0) scale(.7);opacity:0}
 .card{transition:transform .85s var(--spring),box-shadow .4s,filter .4s,opacity .5s}
+.card.back{opacity:0;pointer-events:none}
 .card.front{box-shadow:0 34px 80px #30203b40}
 .card.front:hover{transform:translate(-50%,calc(-50% - 10px)) scale(1.03)}
 .cbar{display:flex;align-items:center;gap:5px;padding:8px 12px;border-bottom:1px solid #e5dfe7;font-size:.7rem}

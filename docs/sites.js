@@ -15,4 +15,7 @@ const SITES = [
   { id: 'atelier', name: 'Phoebe Atelier', kind: 'Apparel', repo: 'phoebe-atelier', tint: '#e7e0d2', on: '#141414', dot: '#ff5a1f',
     line: 'Clothes on a line. Slide it along, then pick a piece off its hanger.',
     feats: ['A rope of garments that swings as you drag it', 'Colours and prints that change on the garment itself', 'Sizes, a bag and a checkout, all without leaving the page'] },
+  { id: 'plumbing', name: "Phoebe's Plumbing", kind: 'Home services', repo: 'phoebe-plumbing', tint: '#23282b', on: '#f3f5f4', dot: '#b5562b',
+    line: 'Point to where it leaks and find out what to do before anyone arrives.',
+    feats: ['A problem finder: tap the tap, the toilet or the drain on a photo', 'A leak meter that counts litres and pesos as you change the drip', 'A quote that adds up as you tick, then books an ordinary or emergency visit'] },
 ];

@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phoebe's Plumbing | Plumbing, explained before it is fixed</title>
+<meta name="description" content="Find out what the plumbing problem probably is, what to do right now and what it should cost. A concept website for a plumber in San Jose de Buenavista, Antique.">
+<meta name="theme-color" content="#F3F5F4">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="spine" id="spine" aria-hidden="true">
+  <svg id="spine-svg" width="100%" height="100%" fill="none">
+    <path id="spine-bg" class="spine-bg"/>
+    <path id="spine-line" class="spine-line"/>
+    <g id="spine-fits"></g>
+    <g id="spine-valve" class="spine-valve"><path class="sv-body" d="M-11 -14H11L0 0ZM-11 14H11L0 0Z"/><path class="sv-stem" d="M0 0H22"/><path class="sv-wheel" d="M22 -11V11"/></g>
+    <circle id="spine-dot" class="spine-dot" r="4"/>
+  </svg>
+</div>
+
+<header class="bar" id="bar">
+  <a class="logo" href="#top" aria-label="Phoebe's Plumbing, back to top">
+    <svg class="logo-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#B5562B"/><path d="M14 31V11h8a6.5 6.5 0 0 1 0 13h-1.5" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="21" cy="31.5" r="2.6" fill="#A9DCE6"/></svg>
+    <span class="logo-word">Phoebe's Plumbing</span>
+  </a>
+  <nav class="bar-links" aria-label="Sections">
+    <a href="#finder">Find the problem</a>
+    <a href="#meter">Leak meter</a>
+    <a href="#prices">Prices</a>
+    <a href="#book">Book</a>
+  </nav>
+  <div class="bar-cta">
+    <button type="button" class="btn btn-line" data-emergency>Emergency</button>
+    <a class="btn btn-copper" href="#book">Book a visit</a>
+  </div>
+  <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="sheet">
+    <span class="menu-ico" aria-hidden="true"><i></i><i></i></span><span>Menu</span>
+  </button>
+</header>
+<div class="sheet" id="sheet" hidden>
+  <nav aria-label="Sections, phone menu">
+    <a href="#finder"><span>03</span>Find the problem</a>
+    <a href="#meter"><span>04</span>Leak meter</a>
+    <a href="#prices"><span>05</span>Prices and quote</a>
+    <a href="#visit"><span>06</span>How a visit goes</a>
+    <a href="#book"><span>07</span>Book a visit</a>
+    <a href="#area"><span>08</span>Area and questions</a>
+  </nav>
+</div>
+
+<main id="main">
+
+<!-- 01 hero -->
+<section class="sec hero" id="top" data-n="01">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow"><span class="num">01</span>Plumber in San Jose de Buenavista, Antique</p>
+      <h1 data-rise>Plumbing, explained before it is fixed.</h1>
+      <p class="lede" data-hero-fade>Find out what the problem probably is, what to do right now and what it should cost. Repairs, drains, heaters and pumps in San Jose de Buenavista and nearby towns, Antique.</p>
+      <div class="ask" data-hero-fade>
+        <p class="ask-title" id="ask-title">What is happening?</p>
+        <div class="ask-chips" role="group" aria-labelledby="ask-title">
+          <button type="button" class="chip chip-go" data-go-filter="leaking"><span>Something is leaking</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+          <button type="button" class="chip chip-go" data-go-filter="blocked"><span>Something is blocked</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+          <button type="button" class="chip chip-go" data-go-filter="heat"><span>No hot water or low pressure</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+        </div>
+      </div>
+      <ul class="facts" data-hero-fade>
+        <li><strong>Inspection ₱350</strong>credited to the job</li>
+        <li><strong>Price range</strong>before work starts</li>
+        <li><strong>Emergency visits</strong>next available today</li>
+      </ul>
+    </div>
+    <figure class="hero-photo photo" data-photo>
+      <img src="img/hero.jpg" width="1920" height="1280" alt="The underside of a white wall-hung basin: a chrome bottle trap, an angle valve and braided steel supply hoses against beige tiles.">
+    </figure>
+  </div>
+</section>
+
+<!-- 02 first aid -->
+<section class="sec" id="first" data-n="02">
+  <div class="wrap">
+    <div class="band">
+      <div class="band-text">
+        <p class="eyebrow on-dark"><span class="num">02</span>First aid</p>
+        <h2 data-rise>Leaking right now? Stop the water first.</h2>
+        <p class="band-lede" data-reveal>Four steps, in this order. Tick them off as you go.</p>
+        <ul class="steps" id="steps" data-stagger>
+          <li><label class="step"><input type="checkbox" name="aid"><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span><span class="step-body"><b>Close the main valve at the water meter</b><span>Turn it clockwise until it stops. If you have a tank or a pump, switch off the pump and close the tank outlet valve too.</span></span></label></li>
+          <li><label class="step"><input type="checkbox" name="aid"><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span><span class="step-body"><b>Open the lowest tap</b><span>It drains what is left in the pipes.</span></span></label></li>
+          <li><label class="step"><input type="checkbox" name="aid"><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span><span class="step-body"><b>Switch off the breaker</b><span>If water is near outlets or the heater. Do not touch wet switches.</span></span></label></li>
+          <li><label class="step"><input type="checkbox" name="aid"><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span><span class="step-body"><b>Catch and mop, take a photo, then book</b><span>The photo helps us bring the right parts.</span></span></label></li>
+        </ul>
+        <div class="band-foot" data-reveal>
+          <div class="progress" aria-hidden="true"><i id="aid-bar"></i></div>
+          <p class="progress-text" id="aid-text" aria-live="polite">0 of 4 done</p>
+          <button type="button" class="btn btn-copper" data-emergency>Request an emergency visit</button>
+        </div>
+      </div>
+      <figure class="band-photo photo" data-photo>
+        <img src="img/meter.jpg" width="2000" height="1784" loading="lazy" alt="A household water meter with a blue body and brass dial, in line with a brass gate valve that has a red handwheel.">
+        <figcaption class="pin pin-valve"><i></i>Main valve</figcaption>
+        <figcaption class="pin pin-meter"><i></i>Water meter</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 03 finder -->
+<section class="sec" id="finder" data-n="03">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span class="num">03</span>Problem finder</p>
+      <h2 data-rise>Point to where it hurts.</h2>
+      <p class="sec-lede" data-reveal>Tap a numbered spot on the photo, or pick from the list. You get what it probably is, what to do right now and a sample price range.</p>
+    </div>
+    <div class="finder" id="finder-app">
+      <div class="finder-tabs" role="group" aria-label="Room" data-reveal>
+        <button type="button" class="tab" data-room="bathroom" aria-pressed="true">Bathroom</button>
+        <button type="button" class="tab" data-room="kitchen" aria-pressed="false">Kitchen</button>
+      </div>
+      <div class="stage photo" id="stage" data-reveal>
+        <div class="stage-inner" id="stage-inner">
+          <img id="stage-bathroom" class="stage-img is-on" src="img/bathroom.jpg" width="1600" height="1200" loading="lazy" alt="A bathroom with a wall-hung toilet and a flush plate on the left, a walk-in shower with a terrazzo floor in the middle and a basin with a chrome mixer tap on the right.">
+          <img id="stage-kitchen" class="stage-img" src="img/kitchen.jpg" width="1090" height="817" loading="lazy" alt="A copper-coloured apron-front kitchen sink set in a white counter, with a matt black bridge tap, a small filter tap and white cabinet fronts below.">
+          <div class="spots" id="spots"></div>
+        </div>
+      </div>
+      <div class="finder-list" data-reveal>
+        <div class="filters" role="group" aria-label="Filter problems" id="filters">
+          <button type="button" class="chip chip-filter" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="chip chip-filter" data-filter="leaking" aria-pressed="false">Leaking</button>
+          <button type="button" class="chip chip-filter" data-filter="blocked" aria-pressed="false">Blocked</button>
+          <button type="button" class="chip chip-filter" data-filter="heat" aria-pressed="false">Heat and pressure</button>
+        </div>
+        <ul class="problems" id="problems"></ul>
+      </div>
+      <aside class="fpanel" id="fpanel" aria-label="Problem details" data-reveal></aside>
+    </div>
+  </div>
+</section>
+
+<!-- 04 leak meter -->
+<section class="sec" id="meter" data-n="04">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span class="num">04</span>Leak meter</p>
+      <h2 data-rise>A drip you can count.</h2>
+      <p class="sec-lede" data-reveal>Set how fast it drips. See what goes down the drain in a day and what it adds to the water bill in a month.</p>
+    </div>
+    <div class="meter card-xl" data-reveal>
+      <figure class="meter-photo photo" id="meter-photo">
+        <img src="img/tap-drip.jpg" width="1280" height="1707" loading="lazy" alt="Close view of the end of a tap spout with a thread of water and a round drop about to fall.">
+        <span class="stream" id="stream" aria-hidden="true"></span>
+        <span class="drop" id="drop" aria-hidden="true"></span>
+        <figcaption class="meter-rate" id="meter-rate-pill">30 drips a minute</figcaption>
+      </figure>
+      <div class="meter-ui">
+        <div class="field">
+          <div class="field-top"><label for="dpm" id="dpm-l">Drip rate</label><output id="dpm-out" for="dpm">30 drips a minute</output></div>
+          <input type="range" id="dpm" min="1" max="120" step="1" value="30" aria-valuetext="30 drips a minute">
+          <div class="range-ends" aria-hidden="true"><span>1</span><span>120</span></div>
+        </div>
+        <div class="presets" role="group" aria-label="Presets">
+          <button type="button" class="chip chip-filter" data-preset="slow" aria-pressed="false">Slow drip</button>
+          <button type="button" class="chip chip-filter" data-preset="fast" aria-pressed="false">Fast drip</button>
+          <button type="button" class="chip chip-filter" data-preset="stream" aria-pressed="false">Thin stream</button>
+          <button type="button" class="chip chip-filter" data-preset="toilet" aria-pressed="false">Running toilet</button>
+        </div>
+        <div class="field field-inline">
+          <label for="rate">Water rate, pesos per cubic metre</label>
+          <div class="money"><span aria-hidden="true">₱</span><input type="number" id="rate" inputmode="decimal" min="1" max="500" step="1" value="35"></div>
+        </div>
+        <div class="readouts" aria-live="off">
+          <div class="ro"><span class="ro-n water" id="ro-day">10.8</span><span class="ro-l">litres a day</span></div>
+          <div class="ro"><span class="ro-n water" id="ro-month">324</span><span class="ro-l">litres a month</span></div>
+          <div class="ro ro-cost"><span class="ro-n" id="ro-cost">₱11</span><span class="ro-l">pesos a month</span></div>
+        </div>
+        <div class="pails-wrap">
+          <p class="pails-label"><span id="pails-n">0.7</span> pails a day, 16 litres each</p>
+          <div class="pails" id="pails" aria-hidden="true"></div>
+          <p class="pails-more" id="pails-more" hidden></p>
+        </div>
+        <p class="sr" id="meter-sr" aria-live="polite"></p>
+        <div class="meter-foot">
+          <p class="note">Estimate. Real drips vary. Based on 4,000 drips to a litre and a 30-day month.</p>
+          <button type="button" class="btn btn-copper" id="fix-drip">Fix this drip</button>
+        </div>
+      </div>
+    </div>
+    <div class="hidden-test" data-reveal>
+      <div class="ht-head">
+        <h3>The hidden leak test</h3>
+        <p>For leaks you cannot see or hear. It takes 30 minutes and no tools.</p>
+      </div>
+      <ol class="ht-steps" data-stagger>
+        <li><span class="ht-n">1</span><b>Close every tap</b><span>Stop the washing machine and anything else that uses water. If you have a tank, wait until it is full and the pump is off.</span></li>
+        <li><span class="ht-n">2</span><b>Read the meter</b><span>Write down the number, or take a photo of the dial.</span></li>
+        <li><span class="ht-n">3</span><b>Wait 30 minutes</b><span>Nobody flushes, nobody washes.</span></li>
+        <li><span class="ht-n">4</span><b>Read it again</b><span>If the number moved while nothing was filling, water is leaving the pipes somewhere.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 05 prices -->
+<section class="sec" id="prices" data-n="05">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span class="num">05</span>Prices and quote</p>
+      <h2 data-rise>Sample prices, added up as you tick.</h2>
+      <p class="sec-lede" data-reveal>Tick what you need. The receipt keeps a low to high total, and you can carry the list straight into a booking.</p>
+    </div>
+    <div class="prices-grid">
+      <div class="services" id="services"></div>
+      <aside class="receipt" id="receipt" aria-label="Your quote">
+        <button type="button" class="receipt-bar" id="receipt-bar" aria-expanded="false" aria-controls="receipt-body">
+          <span id="receipt-sum">Nothing ticked yet</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12l5-5 5 5"/></svg>
+        </button>
+        <div class="receipt-body" id="receipt-body">
+          <h3>Your quote</h3>
+          <ul class="lines" id="lines"></ul>
+          <p class="empty" id="lines-empty">Nothing ticked yet.</p>
+          <label class="switch">
+            <input type="checkbox" role="switch" data-emergency-toggle>
+            <span class="switch-track" aria-hidden="true"><i></i></span>
+            <span class="switch-text"><b>Emergency visit</b><span>Next available today, adds ₱800</span></span>
+          </label>
+          <div class="total">
+            <span class="total-l">Estimated total</span>
+            <span class="total-n" id="total"><span id="tot-lo">₱0</span><span class="to" id="tot-to"> to </span><span id="tot-hi">₱0</span></span>
+          </div>
+          <ul class="fine">
+            <li>Inspection ₱350, credited when you go ahead</li>
+            <li>Parts are quoted on site. The price is confirmed before work starts.</li>
+          </ul>
+          <button type="button" class="btn btn-copper btn-wide" id="book-list">Book with this list</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- 06 visit -->
+<section class="sec" id="visit" data-n="06">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span class="num">06</span>The visit</p>
+      <h2 data-rise>How a visit goes.</h2>
+    </div>
+    <ol class="visit" data-stagger>
+      <li class="vcard"><figure class="photo" data-photo><img src="img/tools.jpg" width="1920" height="1439" loading="lazy" alt="Five adjustable spanners and a small pipe wrench laid out on a plain off-white surface."></figure><span class="vn">1</span><h3>You book a day and time</h3><p>Pick a two-hour slot. You get a reference and a short list of what to do while you wait.</p></li>
+      <li class="vcard"><figure class="photo" data-photo><img class="pos-left" src="img/plumber.jpg" width="1920" height="1280" loading="lazy" alt="A plumber reaching under a wall-hung basin to work on the waste pipe, lit by a work lamp, with a bucket underneath."></figure><span class="vn">2</span><h3>We find the fault and say the price before work starts</h3><p>The inspection is ₱350 and is credited to the job if you go ahead.</p></li>
+      <li class="vcard"><figure class="photo" data-photo><img src="img/copper.jpg" width="1920" height="1440" loading="lazy" alt="Copper water pipes with soldered joints and a brass shut-off valve with a green lever handle."></figure><span class="vn">3</span><h3>The fix, with the old part shown to you</h3><p>You see what failed and why, and what was fitted in its place.</p></li>
+      <li class="vcard"><figure class="photo" data-photo><img class="pos-left" src="img/tap-running.jpg" width="1920" height="1280" loading="lazy" alt="A person filling a clear glass under a running chrome kitchen tap."></figure><span class="vn">4</span><h3>We test, clean up and leave a written summary</h3><p>Taps run, joints are checked dry and the work area is wiped down.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 07 booking -->
+<section class="sec" id="book" data-n="07">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span class="num">07</span>Booking</p>
+      <h2 data-rise>Pick a day and a time.</h2>
+    </div>
+    <div class="book-grid" id="book-grid">
+    <div class="booking card-xl" id="booking" data-reveal>
+      <form id="book-form" novalidate>
+        <ol class="bsteps" id="bsteps" aria-label="Booking steps">
+          <li data-s="1"><span class="bs-n">1</span><span class="bs-t">Jobs</span></li>
+          <li data-s="2"><span class="bs-n">2</span><span class="bs-t">When</span></li>
+          <li data-s="3"><span class="bs-n">3</span><span class="bs-t">You</span></li>
+          <li data-s="4"><span class="bs-n">4</span><span class="bs-t">Review</span></li>
+        </ol>
+        <p class="sr" id="book-sr" aria-live="polite"></p>
+
+        <fieldset class="bpanel" data-step="1">
+          <legend tabindex="-1">What needs doing?</legend>
+          <ul class="bjobs" id="bjobs"></ul>
+          <p class="empty" id="bjobs-empty">No jobs yet. Pick one below, or tick them in the price list.</p>
+          <div class="field">
+            <label for="job-add">Add a job</label>
+            <div class="select"><select id="job-add"></select></div>
+          </div>
+          <p class="err" id="err-jobs" role="alert" hidden>Pick at least one job. Not sure what it is? Choose "Not sure, inspect first".</p>
+        </fieldset>
+
+        <fieldset class="bpanel" data-step="2" hidden>
+          <legend tabindex="-1">When should we come?</legend>
+          <label class="switch switch-box">
+            <input type="checkbox" role="switch" data-emergency-toggle>
+            <span class="switch-track" aria-hidden="true"><i></i></span>
+            <span class="switch-text"><b>This is an emergency</b><span>Water you cannot stop. Next available today, adds ₱800.</span></span>
+          </label>
+          <div id="when-normal">
+            <p class="group-l" id="day-l">Day</p>
+            <div class="days" id="days" role="radiogroup" aria-labelledby="day-l"></div>
+            <p class="err" id="err-day" role="alert" hidden>Pick a day.</p>
+            <p class="group-l" id="slot-l">Time</p>
+            <div class="slots" id="slots" role="radiogroup" aria-labelledby="slot-l"></div>
+            <p class="err" id="err-slot" role="alert" hidden>Pick a time slot.</p>
+          </div>
+          <div class="when-emergency" id="when-emergency" hidden>
+            <p class="we-big">Next available today</p>
+            <p>We come as soon as a plumber is free. Until then, close the main valve at the water meter and keep water away from outlets. If you have a tank or a pump, switch off the pump and close the tank outlet valve.</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="bpanel" data-step="3" hidden>
+          <legend tabindex="-1">Where are you?</legend>
+          <div class="fgrid">
+            <div class="field">
+              <label for="f-name">First name</label>
+              <input type="text" id="f-name" autocomplete="given-name" maxlength="40" aria-describedby="err-name">
+              <p class="err" id="err-name" role="alert" hidden>Enter your first name.</p>
+            </div>
+            <div class="field">
+              <label for="f-brgy">Barangay</label>
+              <input type="text" id="f-brgy" maxlength="60" autocomplete="off" aria-describedby="err-brgy">
+              <p class="err" id="err-brgy" role="alert" hidden>Enter your barangay.</p>
+            </div>
+            <div class="field">
+              <label for="f-town">Town</label>
+              <div class="select"><select id="f-town" aria-describedby="err-town">
+                <option value="">Choose a town</option>
+                <option>San Jose de Buenavista</option>
+                <option>Sibalom</option>
+                <option>Hamtic</option>
+                <option>Belison</option>
+                <option>Patnongon</option>
+              </select></div>
+              <p class="err" id="err-town" role="alert" hidden>Choose your town.</p>
+            </div>
+          </div>
+          <p class="note">No phone number or email is asked for. This is a demonstration and nothing is sent.</p>
+        </fieldset>
+
+        <fieldset class="bpanel" data-step="4" hidden>
+          <legend tabindex="-1">Check the details</legend>
+          <dl class="review" id="review"></dl>
+        </fieldset>
+
+        <div class="bnav">
+          <button type="button" class="btn btn-ghost" id="b-back">Back</button>
+          <button type="button" class="btn btn-copper" id="b-next">Next</button>
+        </div>
+      </form>
+      <div class="ticket-wrap" id="ticket-wrap" hidden></div>
+    </div>
+    <aside class="bsum" id="bsum" aria-label="Your visit so far" data-reveal>
+      <h3>Your visit so far</h3>
+      <dl id="bsum-rows"></dl>
+      <p>Inspection ₱350, credited when you go ahead. Parts are quoted on site.</p>
+    </aside>
+    </div>
+  </div>
+</section>
+
+<!-- 08 area and questions -->
+<section class="sec" id="area" data-n="08">
+  <div class="wrap area-grid">
+    <div class="area-left">
+      <p class="eyebrow"><span class="num">08</span>Area and questions</p>
+      <h2 data-rise>Where we work, and what people ask.</h2>
+      <p class="sec-lede" data-reveal>San Jose de Buenavista and nearby towns, Antique. Tap your town to set it for the booking.</p>
+      <ul class="towns" id="towns" data-stagger>
+        <li><button type="button" class="chip chip-filter" data-town="San Jose de Buenavista" aria-pressed="false">San Jose de Buenavista</button></li>
+        <li><button type="button" class="chip chip-filter" data-town="Sibalom" aria-pressed="false">Sibalom</button></li>
+        <li><button type="button" class="chip chip-filter" data-town="Hamtic" aria-pressed="false">Hamtic</button></li>
+        <li><button type="button" class="chip chip-filter" data-town="Belison" aria-pressed="false">Belison</button></li>
+        <li><button type="button" class="chip chip-filter" data-town="Patnongon" aria-pressed="false">Patnongon</button></li>
+      </ul>
+    </div>
+    <div class="faq" id="faq" data-stagger>
+      <div class="q"><h3><button type="button" aria-expanded="false" aria-controls="a1" id="q1"><span>Are parts included in the price?</span><i aria-hidden="true"></i></button></h3><div class="a" id="a1" role="region" aria-labelledby="q1" hidden><p>The sample ranges cover labour and small consumables such as thread tape and sealant. Parts such as cartridges, fill valves, hoses and fixtures are quoted on site before work starts. You can also supply your own.</p></div></div>
+      <div class="q"><h3><button type="button" aria-expanded="false" aria-controls="a2" id="q2"><span>How do I pay?</span><i aria-hidden="true"></i></button></h3><div class="a" id="a2" role="region" aria-labelledby="q2" hidden><p>Cash or GCash once the work is done and tested in front of you. For bigger jobs where parts have to be ordered, parts are paid first and labour on completion.</p></div></div>
+      <div class="q"><h3><button type="button" aria-expanded="false" aria-controls="a3" id="q3"><span>Where do I find my main valve?</span><i aria-hidden="true"></i></button></h3><div class="a" id="a3" role="region" aria-labelledby="q3" hidden><p>Usually beside the water meter, near the gate or the front wall. It is a small valve in line with the meter. Turn a wheel handle clockwise until it stops, or turn a lever a quarter turn so it sits across the pipe. If the house is fed from a roof tank or a pressure pump, closing the meter valve is not enough: switch off the pump and close the valve at the tank outlet as well.</p></div></div>
+      <div class="q"><h3><button type="button" aria-expanded="false" aria-controls="a4" id="q4"><span>What changes in the rainy season?</span><i aria-hidden="true"></i></button></h3><div class="a" id="a4" role="region" aria-labelledby="q4" hidden><p>Floor drains and outside lines carry more water and silt, so a slow drain gets worse quickly. Clear the grates before heavy rain, check that the tank cover is on, and book drain clearing early. A visit can be moved when roads flood.</p></div></div>
+      <div class="q"><h3><button type="button" aria-expanded="false" aria-controls="a5" id="q5"><span>How do quotes work?</span><i aria-hidden="true"></i></button></h3><div class="a" id="a5" role="region" aria-labelledby="q5" hidden><p>The prices on this page are sample ranges. On site we find the fault first, then give you one price for labour and parts. Work starts only after you say yes. The ₱350 inspection is credited to the job when you go ahead.</p></div></div>
+      <div class="q"><h3><button type="button" aria-expanded="false" aria-controls="a6" id="q6"><span>What counts as an emergency?</span><i aria-hidden="true"></i></button></h3><div class="a" id="a6" role="region" aria-labelledby="q6" hidden><p>Water you cannot stop, a burst or spraying pipe, a toilet overflowing onto the floor, or water close to outlets. Close the main valve first, and the tank outlet valve if you have a tank, then request an emergency visit. It adds ₱800 to the job and takes the next available slot today.</p></div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot" id="foot">
+  <div class="wrap foot-in">
+    <div class="foot-top">
+      <a class="logo logo-dark" href="#top" aria-label="Phoebe's Plumbing, back to top">
+        <svg class="logo-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#B5562B"/><path d="M14 31V11h8a6.5 6.5 0 0 1 0 13h-1.5" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="21" cy="31.5" r="2.6" fill="#A9DCE6"/></svg>
+        <span class="logo-word">Phoebe's Plumbing</span>
+      </a>
+      <p class="foot-line">Repairs, drains, heaters and pumps in San Jose de Buenavista and nearby towns, Antique.</p>
+      <a class="btn btn-copper" href="#book">Book a visit</a>
+    </div>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="#first">Stop the water first</a>
+      <a href="#finder">Find the problem</a>
+      <a href="#meter">Leak meter</a>
+      <a href="#prices">Prices and quote</a>
+      <a href="#visit">How a visit goes</a>
+      <a href="#area">Area and questions</a>
+    </nav>
+    <details class="credits" id="credits">
+      <summary>Photo credits</summary>
+      <ul>
+        <li><b>Top of the page</b><a href="https://commons.wikimedia.org/wiki/File:Berlin,_Waschbecken_im_Hotel_NIK_4388.jpg" target="_blank" rel="noopener noreferrer">Berlin, Waschbecken im Hotel NIK 4388</a><span>by Nightflyer. Resized.</span><a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></li>
+        <li><b>Problem finder, bathroom</b><a href="https://commons.wikimedia.org/wiki/File:Hotel_Room_Bathroom_-_Sheraton_Amsterdam_Airport_Hotel_and_Conference_Center_(53929000470).jpg" target="_blank" rel="noopener noreferrer">Hotel Room Bathroom - Sheraton Amsterdam Airport Hotel and Conference Center (53929000470)</a><span>by Tony Webster. Resized.</span><a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></li>
+        <li><b>Problem finder, kitchen</b><a href="https://commons.wikimedia.org/wiki/File:High_End_Kitchen_Sink_2a.jpg" target="_blank" rel="noopener noreferrer">High End Kitchen Sink 2a</a><span>by Stilfehler. Cropped and resized.</span><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></li>
+        <li><b>Stop the water first</b><a href="https://commons.wikimedia.org/wiki/File:15mm_Metal_Valve_and_15mm_A_Class,_Krishna_Water_Meter-IMG_1064.jpg" target="_blank" rel="noopener noreferrer">15mm Metal Valve and 15mm A Class, Krishna Water Meter-IMG 1064</a><span>by Bijay Chaurasia. Cropped and resized.</span><a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></li>
+        <li><b>Leak meter</b><a href="https://commons.wikimedia.org/wiki/File:Dripping_faucet_1.jpg" target="_blank" rel="noopener noreferrer">Dripping faucet 1</a><span>by Dschwen. Resized.</span><a href="https://creativecommons.org/licenses/by-sa/2.5" target="_blank" rel="noopener noreferrer">CC BY-SA 2.5</a></li>
+        <li><b>How a visit goes, step 1</b><a href="https://commons.wikimedia.org/wiki/File:Schraubenschl%C3%BCssel-026_hg.jpg" target="_blank" rel="noopener noreferrer">Schraubenschlüssel-026 hg</a><span>by Hannes Grobe. Resized.</span><a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></li>
+        <li><b>How a visit goes, step 2</b><a href="https://commons.wikimedia.org/wiki/File:Plumber_at_work_2010_USA.jpg" target="_blank" rel="noopener noreferrer">Plumber at work 2010 USA</a><span>by ocean yamaha. Resized.</span><a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></li>
+        <li><b>How a visit goes, step 3</b><a href="https://commons.wikimedia.org/wiki/File:Copper_Water_Pipes_and_Water_Line_Shutoff.jpg" target="_blank" rel="noopener noreferrer">Copper Water Pipes and Water Line Shutoff</a><span>by Tony Webster. Resized.</span><a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></li>
+        <li><b>How a visit goes, step 4</b><a href="https://commons.wikimedia.org/wiki/File:Person_fills_a_glass_with_water_at_a_kitchen_sink_closeup.jpg" target="_blank" rel="noopener noreferrer">Person fills a glass with water at a kitchen sink closeup</a><span>by Shixart1985. Resized.</span><a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></li>
+      </ul>
+    </details>
+    <p class="concept">Phoebe's Plumbing is a concept website. Prices and details are samples.</p>
+  </div>
+</footer>
+
+<div class="dock" id="dock">
+  <button type="button" class="btn btn-dark" data-emergency>Emergency</button>
+  <a class="btn btn-copper" href="#book">Book a visit</a>
+</div>
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
