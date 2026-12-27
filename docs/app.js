@@ -146,8 +146,8 @@ if (window.gsap && window.ScrollTrigger && !calm) {
     const x = gsap.quickTo(ring, 'x', { duration: .3, ease: 'power3.out' }), y = gsap.quickTo(ring, 'y', { duration: .3, ease: 'power3.out' }), tilt = gsap.quickTo(ring, 'rotation', { duration: .6, ease: 'power3.out' });
     const gx = gsap.quickTo(glow, 'x', { duration: .9, ease: 'power3.out' }), gy = gsap.quickTo(glow, 'y', { duration: .9, ease: 'power3.out' }); let px = 0, still;
     const move = e => { ring.style.opacity = 1; glow.style.opacity = 1; x(e.clientX); y(e.clientY); gx(e.clientX); gy(e.clientY);
-      const t = e.target.closest ? e.target : null, word = !t ? '' : t.closest('.deck') ? 'DRAG' : t.closest('.screen:not(.live)') ? 'PLAY' : t.closest('.letter') ? 'COPY' : '', hot = !word && t && t.closest('a,button,summary,input,select');
-      ring.classList.toggle('active', !!word); ring.classList.toggle('hot', !!hot); ring.textContent = word; tilt(word ? 0 : Math.max(-55, Math.min(55, (e.clientX - px) * 3))); px = e.clientX; clearTimeout(still); still = setTimeout(() => tilt(0), 140); };
+      const t = e.target.closest ? e.target : null, word = !!t && !!(t.closest('.deck') || t.closest('.screen:not(.live)')), hot = !word && t && t.closest('a,button,summary,input,select');
+      ring.classList.toggle('active', word); ring.classList.toggle('hot', !!hot); tilt(word ? 0 : Math.max(-55, Math.min(55, (e.clientX - px) * 3))); px = e.clientX; clearTimeout(still); still = setTimeout(() => tilt(0), 140); };
     const leave = () => { ring.style.opacity = 0; glow.style.opacity = 0; };
     const down = e => { for (let i = 0; i < 2; i++) { const r = document.createElement('span'); r.className = 'ripple'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; document.body.append(r);
         gsap.fromTo(r, { scale: .2, opacity: .7 }, { scale: 1, opacity: 0, duration: .75 + i * .3, delay: i * .09, ease: 'power2.out', onComplete: () => r.remove() }); }
