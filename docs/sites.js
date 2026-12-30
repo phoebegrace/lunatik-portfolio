@@ -21,7 +21,7 @@ const SITES = [
   { id: 'plumbing', name: "Phoebe's Plumbing", kind: 'Home services', repo: 'phoebe-plumbing', tint: '#23282b', on: '#f3f5f4', dot: '#b5562b',
     line: 'Point to where it leaks and find out what to do before anyone arrives.',
     feats: ['A problem finder: tap the tap, the toilet or the drain on a photo', 'A leak meter that counts litres and pesos as you change the drip', 'A quote that adds up as you tick, then books an ordinary or emergency visit'] },
-  { id: 'ging', real: true, name: 'Ging', kind: 'Home massage', repo: 'ging-massage', tint: '#e2ecea', on: '#17353f', dot: '#2a5f6d',
+  { id: 'ging', real: true, film: 'films/ging', name: 'Ging', kind: 'Home massage', repo: 'ging-massage', tint: '#e2ecea', on: '#17353f', dot: '#2a5f6d',
     line: 'Everything you need to know before you call. This one is a real business.',
     feats: ['Each massage explained, with a table that helps you choose', 'What to do before, during and after, and when to ask a doctor first', 'Pick the massage, day and time, and the text to send is written for you'] },
 ];

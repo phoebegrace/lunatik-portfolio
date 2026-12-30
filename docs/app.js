@@ -10,11 +10,18 @@ $('#projects').innerHTML = SITES.map((s, i) => `<span class="anchor" id="p-${s.i
   <div class="proj-in"><span class="num" aria-hidden="true">0${i + 1}</span>
     <div class="info"><p class="kind"><b>0${i + 1} / 0${N}</b>${s.kind}</p><h3 data-split>${s.name}</h3><p class="line">${s.line}</p>
       <ul class="feats">${s.feats.map(f => `<li>${f}</li>`).join('')}</ul>
-      <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="sites/${s.id}/index.html" target="_blank" rel="noopener">Open on its own</a></div></div>
+      <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="sites/${s.id}/index.html" target="_blank" rel="noopener">Open on its own</a>${s.film ? `<button class="btn line watch" data-film="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch the video</button>` : ''}</div></div>
     <div class="frame-wrap"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>${s.real ? "Real business" : "Concept site"} · ${s.name}</span>
         <div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div></div>
       <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg?v=10" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div></div>
   </div></article>`).join('');
+
+/* ---------- a site's promo video: tall on a phone, wide elsewhere ---------- */
+{ const dlg = $('#film'), v = dlg.querySelector('video');
+  $('#projects').addEventListener('click', e => { const b = e.target.closest('[data-film]'); if (!b) return; const s = SITES[b.dataset.film], shape = innerWidth < innerHeight ? 'tall' : 'wide';
+    stop(); dlg.className = shape; v.poster = `${s.film}-${shape}.jpg`; v.src = `${s.film}-${shape}.mp4`; v.setAttribute('aria-label', `${s.name}, promo video`); dlg.showModal(); v.play().catch(() => {}); });
+  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.film-x')) dlg.close(); });
+  dlg.addEventListener('close', () => { v.pause(); v.removeAttribute('src'); v.load(); }); }
 
 /* ---------- the stack of cards in the hero ---------- */
 const deck = $('#deck'); let front = 0, deckT, deckHover = false, deckSeen = true;
