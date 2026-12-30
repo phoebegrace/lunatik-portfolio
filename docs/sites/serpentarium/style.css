@@ -89,6 +89,10 @@ h3{font-size:clamp(22px,2vw,28px);letter-spacing:-.02em;line-height:1.12}
 .hero{position:relative;height:100svh;min-height:600px;overflow:hidden;background:var(--basalt)}
 .snake-rig{position:absolute;inset:0;transform-origin:50% 32%}
 .hero-snake{position:absolute;inset:0;background:var(--basalt)}
+.jungle-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .7s ease}
+.jungle-live .jungle-canvas{opacity:1}
+.jungle-on .site-head:not(.is-stuck) .head-nav a{color:var(--sand)}
+.jungle-poster{position:absolute;max-width:none;mix-blend-mode:screen;pointer-events:none;transition:opacity .7s ease}
 .anchor{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:1.5px solid var(--iris);opacity:0;pointer-events:none}
 .anchor::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--iris)}
 .hero-copy{position:absolute;inset:0;z-index:2;pointer-events:none}

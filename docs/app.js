@@ -13,12 +13,12 @@ $('#projects').innerHTML = SITES.map((s, i) => `<span class="anchor" id="p-${s.i
       <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="sites/${s.id}/index.html" target="_blank" rel="noopener">Open on its own</a></div></div>
     <div class="frame-wrap"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>Concept site · ${s.name}</span>
         <div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div></div>
-      <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div></div>
+      <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg?v=9" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div></div>
   </div></article>`).join('');
 
 /* ---------- the stack of cards in the hero ---------- */
 const deck = $('#deck'); let front = 0, deckT, deckHover = false, deckSeen = true;
-deck.innerHTML = SITES.map((s, i) => `<button class="card" type="button" data-i="${i}"><span class="cbar"><i></i><i></i><i></i><b>${s.name}</b></span><img src="shots/${s.id}.jpg" alt="" draggable="false"><span class="ctag" style="--c:${s.dot}">${s.kind}</span></button>`).join('');
+deck.innerHTML = SITES.map((s, i) => `<button class="card" type="button" data-i="${i}"><span class="cbar"><i></i><i></i><i></i><b>${s.name}</b></span><img src="shots/${s.id}.jpg?v=9" alt="" draggable="false"><span class="ctag" style="--c:${s.dot}">${s.kind}</span></button>`).join('');
 const cards = [...deck.children], ticks = $$('#ticker a');
 function lay() { cards.forEach((c, i) => { let k = ((i - front) % N + N) % N; if (k > N / 2) k -= N; c.style.setProperty('--k', k); c.style.setProperty('--a', Math.abs(k)); c.style.zIndex = 10 - Math.abs(k); c.classList.toggle('front', !k); c.classList.toggle('back', Math.abs(k) > 2);
     c.setAttribute('aria-label', k ? `Bring ${SITES[i].name} to the front` : `${SITES[i].name}, ${SITES[i].kind}. Go to this site`); }); ticks.forEach((t, i) => t.classList.toggle('on', i === front)); }
@@ -81,7 +81,7 @@ viewer.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-
 
 /* ---------- what we build, how we work ---------- */
 const ico = d => `<div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg></div>`;
-$('#craftGrid').innerHTML = `<article class="feature feature-main reveal"><h3>Looks right.<br>Everywhere.</h3><p>Every site is built for the phone first, then stretched to tablets and big screens.</p><div class="device" aria-hidden="true"><div>${SITES.slice(0, 5).map(s => `<img src="shots/${s.id}.jpg" alt="" loading="lazy">`).join('')}</div></div></article>` + [
+$('#craftGrid').innerHTML = `<article class="feature feature-main reveal"><h3>Looks right.<br>Everywhere.</h3><p>Every site is built for the phone first, then stretched to tablets and big screens.</p><div class="device" aria-hidden="true"><div>${SITES.slice(0, 5).map(s => `<img src="shots/${s.id}.jpg?v=9" alt="" loading="lazy">`).join('')}</div></div></article>` + [
   ['<path d="M5 19L19 5M5 5h14v14"/>', 'Things to play with', 'A tower you can enter, a burger you can stack, a rope you can drag. People stay on a site that answers back.', 'Play before you buy.'],
   ['<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', 'Pictures made for you', 'Rooms, food and products rendered in 3D from code, or your own photographs, graded to match.', 'No stock clichés.'],
   ['<path d="M3 13c3-9 5 9 9 0s6 9 9-2"/>', 'Motion with manners', 'Animation that guides the eye, runs smoothly on a phone and steps aside for people who prefer less.', 'Smooth, never dizzy.'],

@@ -17,7 +17,7 @@ const SITES = [
     feats: ['A rope of garments that swings as you drag it', 'Colours and prints that change on the garment itself', 'Sizes, a bag and a checkout, all without leaving the page'] },
   { id: 'serpentarium', name: "Phoebe's Serpentarium", kind: 'Attraction', repo: 'phoebe-serpentarium', tint: '#171513', on: '#ece4d4', dot: '#e2702a',
     line: 'A reptile house where the python watches your every move.',
-    feats: ['A realistic python that turns its head to wherever your mouse is', 'Eight animals to open, a length slider and six myths to turn over', 'A ticket planner with days, times, visitors and add-ons'] },
+    feats: ['A realistic python in a living rainforest that turns its head to wherever your mouse is', 'Eight animals to open, a length slider and six myths to turn over', 'A ticket planner with days, times, visitors and add-ons'] },
   { id: 'plumbing', name: "Phoebe's Plumbing", kind: 'Home services', repo: 'phoebe-plumbing', tint: '#23282b', on: '#f3f5f4', dot: '#b5562b',
     line: 'Point to where it leaks and find out what to do before anyone arrives.',
     feats: ['A problem finder: tap the tap, the toilet or the drain on a photo', 'A leak meter that counts litres and pesos as you change the drip', 'A quote that adds up as you tick, then books an ordinary or emergency visit'] },

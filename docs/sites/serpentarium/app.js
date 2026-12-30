@@ -32,9 +32,30 @@
 
   // how far the head drifts during the tongue flick, frame by frame, in px of the 1200 x 640 picture:
   // the callout dots move along with it
+  // the live forest: null until it runs, and it stays null on the plain page
+  var forest = null, jungleOn = false, view = { k: 0 };
+  // where the filmed picture lies in the forest: scale (page px per picture px) and the place of picture px (628, 336).
+  // view.k goes from 0 (hero) to 1 (close on the face)
+  function fitForest(W, H, v) {
+    var k = v.k, s, x, y;
+    if (window.innerWidth < 1024) {
+      s = Math.min(W / (1200 * 0.665), Math.min(1.25, (0.56 * window.innerHeight) / 640));
+      return { s: s, x: W / 2 + 10 * s, y: (W < 720 ? 40 : 56) + 336 * s };
+    }
+    s = Math.min(W / 1.8, H / 1.125) * 1.34 / 1200;
+    y = H * 0.40; x = W / 2;
+    if (k) { var s1 = s * 1.57; s = s + (s1 - s) * k; x += 27 * s1 * k; y += (H * 0.40 + 163 * s1 - y) * k; }
+    return { s: s, x: x, y: y };
+  }
+
   var FLICK = [[-2, 1], [-5, 1], [-8, 2], [-13, 4], [-14, 5], [-12, 6], [-11, 6], [-9, 7]], dotKey = '';
+  function pictureRect() {
+    if (!jungleOn) return Snake.rect();
+    var W = snakeEl.clientWidth, H = snakeEl.clientHeight, f = fitForest(W, H, view);
+    return { x: f.x - 628 * f.s, y: f.y - 336 * f.s, w: 1200 * f.s, h: 640 * f.s };
+  }
   function placeAnchors() {
-    var r = Snake.rect(), q = Snake.state(), d = FLICK[q.index - q.ringFrames - (q.frames - q.ringFrames - FLICK.length)] || [0, 0];
+    var r = pictureRect(), q = Snake.state(), d = FLICK[q.index - q.ringFrames - (q.frames - q.ringFrames - FLICK.length)] || [0, 0];
     var key = [d[0], d[1], r.x, r.y, r.w].join();
     if (key === dotKey) return false;
     dotKey = key;
@@ -61,13 +82,74 @@
       C.alignTop = null;
     }
     Snake.layout();
-    var r = Snake.rect();
+    var r = pictureRect();
     placeAnchors();
+    if (jungleOn) { placePoster(r); return; }
     rig.style.transformOrigin = (r.x + HEAD[0] * r.w) + 'px ' + (r.y + HEAD[1] * r.h) + 'px';
   }
 
+  /* the forest: first the snake as a still picture, then the live snake, then the trees fade in around it */
+  var poster = null, query = {};
+  try { location.search.slice(1).split('&').forEach(function (p) { var q = p.split('='); query[q[0]] = q[1] || '1'; }); } catch (e) { /* no query */ }
+  function placePoster(r) { if (poster) poster.style.cssText += ';left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px'; }
+  function dropPoster() { if (poster && poster.parentNode) poster.parentNode.removeChild(poster); poster = null; }
+  function webglOk() {
+    try {
+      var c = document.createElement('canvas'), g = c.getContext('webgl2');
+      if (!g || !g.getExtension('EXT_color_buffer_float') && !g.getExtension('EXT_color_buffer_half_float')) return false;
+      var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      return true;
+    } catch (e) { return false; }
+  }
+  // back to the plain page: before the scene has started, or for good when it cannot go on
+  function plainHero() {
+    if (forest) { try { forest.stop(); } catch (e) { /* gone already */ } forest = null; }
+    jungleOn = false; root.classList.remove('jungle-on', 'jungle-live', 'jungle-grown', 'jungle-bare');
+    if (Snake.texture) Snake.toPage(); else Snake.mount(snakeEl);
+    dotKey = ''; view.k = 0; fitSnake(); dropPoster();
+    if (hasGsap) ScrollTrigger.refresh();
+  }
+  function firstTier() {
+    if (query.tier) return query.tier;
+    var phone = Math.min(screen.width, screen.height) < 600 || window.innerWidth < 640;
+    if (phone) return 'phone';
+    if (!mqFine.matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) return 'mid';
+    return 'high';
+  }
+  // the smaller files on weak desktops and when the visitor saves data
+  function smallFiles() { var c = navigator.connection; return query.small === '1' || (navigator.deviceMemory || 8) <= 4 || query.tier === 'held' || !!(c && c.saveData); }
+  // WebGL may only use pictures that the host lets this page read; a sandboxed page on a strict host may not
+  function mayRead() { try { return fetch('frames/manifest.json?v=4').then(function (r) { return r.ok; }, function () { return false; }); } catch (e) { return Promise.resolve(false); } }
+  function growForest() {
+    jungleOn = true; root.classList.add('jungle-on');
+    poster = document.createElement('img'); poster.src = 'frames/poster.jpg'; poster.alt = ''; poster.className = 'jungle-poster';
+    snakeEl.appendChild(poster); fitSnake();
+    var script = new Promise(function (res) {
+      var sc = document.createElement('script'); sc.src = 'jungle/scene.js?v=2';
+      sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+      document.body.appendChild(sc);
+    });
+    Promise.all([mayRead(), script]).then(function (ok) {
+      if (!ok[0] || !ok[1] || !window.PSJungle) { plainHero(); return; }
+      var f;
+      try {
+        f = forest = window.PSJungle.start({
+          host: snakeEl, view: view, fit: fitForest, tier: firstTier(), small: smallFiles(), lock: !!query.tier, still: !!query.still, reduced: reduced,
+          onLost: function () { if (forest) plainHero(); }
+        });
+      } catch (e) { plainHero(); var dead = $('.jungle-canvas', snakeEl); if (dead) dead.parentNode.removeChild(dead); return; }
+      window.PS_FOREST = f;
+      f.snakeReady.then(function () {
+        if (forest !== f) return;
+        if (!Snake.texture || !Snake.texture.ready) { plainHero(); return; }          // nothing was drawn: do not leave an empty stage
+        root.classList.add('jungle-live'); setTimeout(dropPoster, 900);
+      });
+      f.ready.then(function () { if (forest === f) root.classList.add('jungle-grown'); }, function () { if (forest === f) root.classList.add('jungle-bare'); });   // no forest files: the snake stays, on the plain ground
+    });
+  }
+
   if (hasSnake) {
-    Snake.mount(snakeEl);
+    if (!query.flat && webglOk()) growForest(); else Snake.mount(snakeEl);
     snakeEl.setAttribute('aria-label', 'A green tree python coiled on a branch. Its head turns to follow your pointer or your finger.');
     fitSnake();
     Snake.ready.then(function (info) {
@@ -577,7 +659,8 @@
     return '<li><b>' + esc(c.shows) + '</b><br>Photo by ' + esc(c.author) + '. ' + esc(c.changes.charAt(0).toUpperCase() + c.changes.slice(1)) + '.<span class="credit-links">' +
       (c.licence_url ? '<a href="' + esc(c.licence_url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.licence) + '</a>' : '<span>' + esc(c.licence) + '</span>') +
       '<a href="' + esc(c.source) + '" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></span></li>';
-  }).join('');
+  }).join('') + '<li><b>The forest in the hero: scanned plants, rocks, bark and ground, and the light</b><br>Made for this page from CC0 files.<span class="credit-links">' + D.forest.map(function (f) {
+    return '<a href="' + esc(f[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(f[0]) + '</a>'; }).join('') + '</span></li>';
   $('#sourceList').innerHTML = D.sources.map(function (s) {
     return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.label) + '</a></li>';
   }).join('') + '<li>Facts were checked in December 2026. IUCN categories are as listed on each species page at that time.</li>';
@@ -668,14 +751,15 @@
         onUpdate: function (self) { setIdle(self.progress > 0.24); setTongue(self.progress > 0.66 && self.progress < 0.995); },
         onRefresh: function () { fitSnake(); drawLines(lp); }
       },
-      onUpdate: function () { drawLines(lp); }
+      onUpdate: function () { if (jungleOn) placeAnchors(); drawLines(lp); }
     });
     function dots() { if (idle && placeAnchors()) drawLines(lp); }
     if (hasSnake) gsap.ticker.add(dots);
     tl.to('.h1-l', { xPercent: -24, autoAlpha: 0, duration: 0.9, ease: 'power2.in' }, 0)
       .to('.h1-r', { xPercent: 24, autoAlpha: 0, duration: 0.9, ease: 'power2.in' }, 0)
       .to('.hero-sub, .hero-cta', { y: 50, autoAlpha: 0, duration: 0.8, ease: 'power2.in' }, 0)
-      .to('#snakeRig', { scale: 1.3, y: function () { return window.innerHeight * 0.07; }, duration: 1.8, ease: 'power2.inOut' }, 0.2)
+      .to('#snakeRig', { scale: function () { return jungleOn ? 1 : 1.3; }, y: function () { return jungleOn ? 0 : window.innerHeight * 0.07; }, duration: 1.8, ease: 'power2.inOut' }, 0.2)
+      .to(view, { k: 1, duration: 1.8, ease: 'power2.inOut' }, 0.2)
       .fromTo('.anatomy-head', { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.8 }, 1.2);
     ['pit', 'eye', 'tongue'].forEach(function (k, i) {
       var at = 2 + i * 1.3, card = '.callout[data-callout="' + k + '"]', dot = '.anchor[data-anchor="' + k + '"]';
@@ -686,7 +770,7 @@
     tl.fromTo('.anatomy-hint', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 5.6)
       .to({}, { duration: 0.7 });
     return function () {
-      clearInterval(flickT); setIdle(false); gsap.ticker.remove(dots);
+      clearInterval(flickT); setIdle(false); view.k = 0; gsap.ticker.remove(dots);
       root.classList.remove('pin-on');
       gsap.set('.h1-l, .h1-r, .hero-sub, .hero-cta, #snakeRig, .anatomy-head, .callout, .anchor, .anatomy-hint', { clearProps: 'all' });
       fitSnake();

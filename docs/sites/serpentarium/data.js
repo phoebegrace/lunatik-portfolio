@@ -224,3 +224,22 @@ window.PS_DATA = {
     }
   ]
 };
+
+/* CC0 sources of the forest round the hero python. */
+window.PS_DATA.forest = [
+    ['Fern 02, Poly Haven', 'https://polyhaven.com/a/fern_02'],
+    ['Anthurium Botany 01, Poly Haven', 'https://polyhaven.com/a/anthurium_botany_01'],
+    ['Calathea Orbifolia 01, Poly Haven', 'https://polyhaven.com/a/calathea_orbifolia_01'],
+    ['Potted Plant 02, Poly Haven', 'https://polyhaven.com/a/potted_plant_02'],
+    ['Pachira Aquatica 01, Poly Haven', 'https://polyhaven.com/a/pachira_aquatica_01'],
+    ['Weed Plant 02, Poly Haven', 'https://polyhaven.com/a/weed_plant_02'],
+    ['Jacaranda Tree, Poly Haven', 'https://polyhaven.com/a/jacaranda_tree'],
+    ['Rock Moss Set 02, Poly Haven', 'https://polyhaven.com/a/rock_moss_set_02'],
+    ['Dead Tree Trunk 02, Poly Haven', 'https://polyhaven.com/a/dead_tree_trunk_02'],
+    ['Root Cluster 01, Poly Haven', 'https://polyhaven.com/a/root_cluster_01'],
+    ['Japanese Camphor Bark, Poly Haven', 'https://polyhaven.com/a/japanese_camphor_bark'],
+    ['Forest Leaves 03, Poly Haven', 'https://polyhaven.com/a/forest_leaves_03'],
+    ['Brown Mud 03, Poly Haven', 'https://polyhaven.com/a/brown_mud_03'],
+    ['Mossy Forest, Poly Haven', 'https://polyhaven.com/a/mossy_forest'],
+    ['Moss002, ambientCG', 'https://ambientcg.com/view?id=Moss002']
+];

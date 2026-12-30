@@ -9,6 +9,13 @@
  *   Snake.setIdle(true);          // face the camera; false: follow the pointer again
  *   Snake.flick();  Snake.pause();  Snake.resume();  Snake.state();
  *
+ * In a 3D scene (see snake-layer.js, which does all of this for three.js):
+ *
+ *   Snake.mountTexture(sceneElement, { head: function () { return { x, y, w, right, down }; } });
+ *   each frame:  Snake.update(dt);  if (Snake.texture.dirty) { upload Snake.texture.canvas; Snake.texture.dirty = false; }
+ *
+ * The frames are cut out (WebP with alpha): snake only. The filmed branch is one picture of its own.
+ *
  * How it moves. The frames lie on a closed ring, ordered by the compass direction the snout
  * points in. The pointer's angle around the resting head picks the place on the ring, and a
  * critically damped spring carries the playhead there through the frames in between, the
@@ -36,7 +43,10 @@
     holdRadius: 0.05,       // closer than this to the resting head (in picture widths) the direction is held
     wanderAfterTouch: 10,   // seconds after the last touch before it looks around by itself
     breath: 0.0035,         // size of the breathing motion
-    interactive: true       // listen to pointer and touch by itself
+    interactive: true,      // listen to pointer and touch by itself
+    lite: null,             // the smaller frames (606x438 in place of 808x584); null = on phones
+    head: null,             // texture mode: returns the resting head on screen, see mountTexture
+    autoplay: false         // texture mode: true = run on its own clock, false = the scene calls update(dt)
   };
 
   // ---- state -----------------------------------------------------------------
@@ -61,6 +71,7 @@
   var flick = { on: false, t: 0, last: -1e9, want: -1e9 };
   var wander = { next: 0 };
   var frameNow = -1, lastDraw = -1, lastKey = '', dirty = true;
+  var tex = null, lite = false, FW = 808, FH = 584, plate = null, plateImg = null, pin = null;
   var stats = { draws: 0, near: 0, maxStep: 0 };
 
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -69,7 +80,8 @@
   // ---- the ring -----------------------------------------------------------------
   function setup(m) {
     var i;
-    M = m; R = m.ring.count; F = m.front.count; K = m.front.flick; N = R + F + K;
+    M = m; FW = lite ? m.lite[0] : m.crop[2]; FH = lite ? m.lite[1] : m.crop[3];
+    R = m.ring.count; F = m.front.count; K = m.front.flick; N = R + F + K;
     ringAt = [0]; ang = [];
     for (i = 0; i < R; i++) ringAt.push(ringAt[i] + Math.max(1, m.ring.px[i]));
     L = ringAt[R];
@@ -119,7 +131,7 @@
     }
   }
   function fetchFrame(i) {
-    var url = CFG.base + nameOf(i);
+    var url = CFG.base + (lite ? 'lite/' : '') + nameOf(i);
     if (!useImg && root.fetch) {
       return fetch(url, { priority: got < 20 ? 'high' : 'auto' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.blob(); })
         .catch(function (e) { if (/^http/.test(e.message)) throw e; useImg = true; return imgFrame(url); });
@@ -128,7 +140,9 @@
   }
   function imgFrame(url) {
     return new Promise(function (res, rej) {
-      var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('img')); }; im.src = url;
+      var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('img')); };
+      if (tex && !/^blob:/.test(url)) im.crossOrigin = 'anonymous';   // a canvas that feeds WebGL must stay clean
+      im.src = url;
     });
   }
   function loadAll() {
@@ -149,7 +163,7 @@
       fetchFrame(i).then(function (b) { items[i] = b; got++; renear(); dirty = true; }, function () { failed++; }).then(function () {
         active--;
         if (mode === 'loading') {
-          if (got >= first) { mode = 'frames'; kick(); root.setTimeout(function () { if (!shown && running()) toStill(); }, 8000); }
+          if (got >= first) { mode = 'frames'; kick(); root.setTimeout(function () { if (!tex && !shown && running()) toStill(); }, 8000); }
           else if (failed > 6) { toStill(); return; }
         }
         next();
@@ -168,8 +182,8 @@
     var e = { bmp: null, used: now, pending: true, epoch: epoch }, it = items[i], p;
     cache.set(i, e); inflight++;
     if (root.createImageBitmap) {
-      p = decodeW && decodeW < M.width
-        ? root.createImageBitmap(it, { resizeWidth: decodeW, resizeHeight: Math.round(decodeW * M.height / M.width), resizeQuality: 'high' }).catch(function () { return root.createImageBitmap(it); })
+      p = decodeW && decodeW < FW
+        ? root.createImageBitmap(it, { resizeWidth: decodeW, resizeHeight: Math.round(decodeW * FH / FW), resizeQuality: 'high' }).catch(function () { return root.createImageBitmap(it); })
         : root.createImageBitmap(it);
     } else if (it instanceof Image) p = Promise.resolve(it);
     else p = (function () { var url = URL.createObjectURL(it); return imgFrame(url).then(function (im) { URL.revokeObjectURL(url); return im; }); })();
@@ -217,6 +231,14 @@
     if (!el) return;
     // client size, so a CSS transform on the element (the page zooms it) does not change the layout
     var w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
+    var mem = root.navigator && root.navigator.deviceMemory, low = !!(mem && mem <= 4);
+    if (tex) {                                   // the canvas is the shipped crop, pixel for pixel
+      geom.w = w; geom.h = h; geom.dx = 0; geom.dy = 0; geom.dw = w; geom.dh = h;
+      if (M && (canvas.width !== FW || canvas.height !== FH)) { canvas.width = tex.width = FW; canvas.height = tex.height = FH; lastKey = ''; }
+      decodeW = 0; cacheCap = low ? 20 : hoverDevice ? 44 : 28; pinStep = low ? 6 : hoverDevice ? 3 : 4;
+      dirty = true;
+      return;
+    }
     var fw = M ? M.width : 1200, fh = M ? M.height : 640;
     var k = Math.min(w / (fw * CFG.keepX), h / fh, CFG.maxScale), dw = fw * k, dh = fh * k;
     geom.w = w; geom.h = h; geom.dw = dw; geom.dh = dh;
@@ -232,10 +254,8 @@
     if (canvas) {
       var cw = Math.round(w * geom.pr), ch = Math.round(h * geom.pr);
       if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-      var mem = root.navigator && root.navigator.deviceMemory, low = !!(mem && mem <= 4);
-      var need = Math.max(640, Math.min(fw, Math.ceil(dw * geom.pr / 64) * 64));
-      if (need > fw * 0.9) need = fw;
-      if (low && !hoverDevice) need = Math.min(need, 832);
+      var need = Math.max(416, Math.min(FW, Math.ceil(dw * geom.pr * (M ? M.crop[2] / fw : 1) / 64) * 64));
+      if (need > FW * 0.9) need = FW;
       if (need !== decodeW) { decodeW = need; clearCache(); }
       cacheCap = low ? 20 : hoverDevice ? 44 : 28;
       pinStep = low ? 6 : hoverDevice ? 3 : 4;
@@ -269,6 +289,11 @@
 
   function takeAim() {
     var r, x, y, ax, ay, b, a;
+    if (pin !== null) {                          // held for a still picture
+      aim.front = pin === 'front'; v = 0;
+      if (aim.front) { u = 0; s = SF; } else { aim.angle = mod(pin, 360); aim.u = u = angleToU(aim.angle); s = 0; }
+      return CFG.follow;
+    }
     if (forcedIdle) { aim.front = true; return CFG.follow * 0.6; }
     aim.front = false;
     if (!pt.has && !virt && !lockEl || (pt.touch && !pt.down && !virt && !lockEl && now - pt.t > CFG.wanderAfterTouch)) {
@@ -278,8 +303,10 @@
     }
     wander.next = now + 3;
     r = el.getBoundingClientRect();
-    var k = r.width / (geom.w || 1);
-    ax = r.left + (geom.dx + M.anchor[0] * geom.dw) * k; ay = r.top + (geom.dy + M.anchor[1] * geom.dh) * k;
+    var k = r.width / (geom.w || 1), hd = CFG.head ? CFG.head() : null, wide = geom.dw * k;
+    if (tex && !hd) return CFG.follow;           // the scene is not ready to say where the head is
+    if (hd) { ax = hd.x; ay = hd.y; wide = hd.w || 1; }
+    else { ax = r.left + (geom.dx + M.anchor[0] * geom.dw) * k; ay = r.top + (geom.dy + M.anchor[1] * geom.dh) * k; }
     if (lockEl) {
       b = lockEl.getBoundingClientRect();
       if (!b.width && !b.height) { lockEl = null; return CFG.follow; }
@@ -287,7 +314,14 @@
     } else if (virt) { x = r.left + virt[0] * r.width; y = r.top + virt[1] * r.height; }
     else { x = pt.x; y = pt.y; }
     x -= ax; y -= ay;
-    if (Math.sqrt(x * x + y * y) < CFG.holdRadius * geom.dw * k) return CFG.follow;   // on the head itself: keep looking where it looks
+    if (hd && hd.right && hd.down) {             // undo the tilt of the picture: screen offset to picture offset
+      var p = hd.right, q = hd.down, det = p[0] * q[1] - p[1] * q[0];
+      if (Math.abs(det) > 1e-6) {
+        a = (x * q[1] - y * q[0]) / det; b = (y * p[0] - x * p[1]) / det;
+        x = a * M.width; y = b * M.height; wide = M.width;
+      }
+    }
+    if (Math.sqrt(x * x + y * y) < CFG.holdRadius * wide) return CFG.follow;   // on the head itself: keep looking where it looks
     a = mod(Math.atan2(y, x) * 180 / Math.PI, 360);
     aim.angle = a; aim.u = angleToU(a);
     return CFG.follow;
@@ -361,6 +395,14 @@
     if (!p) return false;
     if (p.i !== i) stats.near++;
     breath = CFG.breath * (0.5 - 0.5 * Math.cos(now * 1.45));
+    if (tex) {
+      tex.breath = breath;                       // the scene swells the plane; the picture is only redrawn when the frame changes
+      if (p.i === tex.frame && !dirty) return true;
+      dirty = false;
+      if (p.i === tex.frame) return true;
+      paintTexture(p.b, p.i);
+      return true;
+    }
     key = p.i + ':' + Math.round(breath * 1e5 / 4);
     if (key === lastKey && !dirty) return true;
     if (still_ && !dirty && now - lastDraw < 0.03) return true;       // breathing alone needs no more than 30 pictures a second
@@ -372,11 +414,9 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(p.b, X - gx * 0.5, Y - gy * 0.55, W + gx, H + gy);  // swells from the branch, which stays where it is
-    if (bgColor) {                                                    // footage black becomes the page colour
-      ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = bgColor;
-      ctx.fillRect(Math.floor(X) - 3, Math.floor(Y) - 3, Math.ceil(W) + 6, Math.ceil(H) + 6);
-    }
+    if (plate) ctx.drawImage(plate, X, Y, W, H);
+    var c = M.crop, fx = (W + gx) / M.width, fy = (H + gy) / M.height;   // swells from the branch, which stays where it is
+    ctx.drawImage(p.b, X - gx * 0.5 + c[0] * fx, Y - gy * 0.55 + c[1] * fy, c[2] * fx, c[3] * fy);
     if (X < 0) {                                                      // narrow screens: ease the branch out at the edge
       var cw = canvas.width, ch = canvas.height, fw = Math.round(Math.min(cw * 0.05, 18 * pr)), gr;
       ctx.globalCompositeOperation = 'destination-out';
@@ -390,6 +430,26 @@
     return true;
   }
 
+  function paintTexture(b, i) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(b, 0, 0, canvas.width, canvas.height);
+    tex.frame = i; tex.dirty = true; tex.version++; tex.ready = true; stats.draws++;
+  }
+  // The filmed branch for the flat page, faded out at both sides of the picture.
+  function makePlate() {
+    imgFrame(CFG.base + M.branch.file).then(function (im) {
+      var c = doc.createElement('canvas'), x, g, r = M.branch.rect, W = M.width;
+      c.width = W; c.height = M.height; x = c.getContext('2d');
+      x.drawImage(im, r[0], r[1], r[2], r[3]);
+      x.globalCompositeOperation = 'destination-in';
+      g = x.createLinearGradient(0, 0, W, 0);
+      [[0.005, 0], [0.06, 0.06], [0.11, 0.32], [0.16, 0.72], [0.213, 1], [0.841, 1], [0.88, 0.72], [0.918, 0.32], [0.956, 0.06], [0.995, 0]].forEach(function (q) { g.addColorStop(q[0], 'rgba(0,0,0,' + q[1] + ')'); });
+      x.fillStyle = g; x.fillRect(0, 0, W, M.height);
+      plate = c; dirty = true;
+    }, function () {});
+  }
+
   // ---- loop ---------------------------------------------------------------------------
   function running() { return mode === 'frames' && visible && onScreen && !userPaused && mounted && !reduced; }
   function tick(t) {
@@ -398,28 +458,38 @@
     var ts = t / 1000, dt = lastT ? Math.min(0.1, Math.max(0.001, ts - lastT)) : 0.016;
     lastT = ts; now += dt;
     behave(dt);
-    if (draw() && !shown) reveal();
+    if (draw() && !shown && (tex || plate || now > 4)) reveal();
     rafId = root.requestAnimationFrame(tick);
   }
-  function kick() { if (!rafId && running()) { lastT = 0; dirty = true; rafId = root.requestAnimationFrame(tick); } }
+  function kick() { if (tex && !CFG.autoplay) { lastT = 0; return; } if (!rafId && running()) { lastT = 0; dirty = true; rafId = root.requestAnimationFrame(tick); } }
   function done(m) { if (!readyDone) { readyDone = true; readyResolve({ mode: m }); } }
   function reveal() {                            // the poster is the same frame, so this change is not visible
-    shown = true; canvas.style.opacity = '1';
+    shown = true; if (!tex) canvas.style.opacity = '1';
     if (stillWrap) stillWrap.style.visibility = 'hidden';
     done('frames');
   }
   function toStill() {
     mode = 'still';
+    if (tex) { stillTexture(); return; }
     if (canvas) canvas.style.display = 'none';
     if (stillWrap) stillWrap.style.visibility = 'visible';
     clearCache(); done('still');
   }
+  function stillTexture() {                      // reduced motion, or the frames would not load: one good frame
+    var fin = function () { done('still'); };
+    clearCache();
+    (M ? Promise.resolve(M) : manifest()).then(function (m) {
+      if (!M) setup(m);
+      layout();
+      return imgFrame(CFG.base + (lite ? 'lite/' : '') + nameOf(M.poster)).then(function (im) { if (!shown) { frameNow = M.poster; paintTexture(im, M.poster); } });
+    }).then(fin, fin);
+  }
   function manifest() {
     // a sandboxed page may not fetch; the same data is there as a script
-    return fetch(CFG.base + 'manifest.json').then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }).catch(function () {
+    return fetch(CFG.base + 'manifest.json?v=4').then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }).catch(function () {
       useImg = true;
       return new Promise(function (res, rej) {
-        var sc = doc.createElement('script'); sc.src = CFG.base + 'manifest.js';
+        var sc = doc.createElement('script'); sc.src = CFG.base + 'manifest.js?v=4';
         sc.onload = function () { if (root.SnakeFrames) res(root.SnakeFrames); else rej(new Error('manifest')); };
         sc.onerror = rej; doc.head.appendChild(sc);
       });
@@ -428,7 +498,28 @@
   function boot() {
     if (booted) return;
     booted = true;
-    manifest().then(function (m) { setup(m); layout(); loadAll(); }).catch(function () { if (mode === 'loading') toStill(); });
+    manifest().then(function (m) { setup(m); layout(); if (!tex) makePlate(); loadAll(); }).catch(function () { if (mode === 'loading') toStill(); });
+  }
+
+  // what the flat page needs: the still picture and, over it, the canvas
+  function flatParts() {
+    if (root.getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.style.overflow = 'hidden';
+
+    still = doc.createElement('img');
+    still.alt = ''; still.decoding = 'async'; still.draggable = false; still.setAttribute('aria-hidden', 'true');
+    // the still sits in its own box painted with the page colour and is screened onto it,
+    // so its black background takes the page colour too
+    stillWrap = doc.createElement('div');
+    stillWrap.style.cssText = 'position:absolute;isolation:isolate;pointer-events:none;';
+    still.style.cssText = 'display:block;width:100%;height:100%;max-width:none;user-select:none;opacity:0;transition:opacity .5s ease;mix-blend-mode:screen;';
+    still.onload = function () { still.style.opacity = '1'; };
+    still.src = CFG.base + 'poster.jpg';
+    stillWrap.appendChild(still); el.appendChild(stillWrap);
+
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;';
+    el.appendChild(canvas);
   }
 
   // ---- public ---------------------------------------------------------------------------
@@ -441,25 +532,12 @@
       var k;
       if (options) for (k in options) if (Object.prototype.hasOwnProperty.call(options, k)) CFG[k] = options[k];
       el = element; mounted = true;
-      if (root.getComputedStyle(el).position === 'static') el.style.position = 'relative';
-      el.style.overflow = 'hidden';
-
-      still = doc.createElement('img');
-      still.alt = ''; still.decoding = 'async'; still.draggable = false; still.setAttribute('aria-hidden', 'true');
-      // the still sits in its own box painted with the page colour and is screened onto it,
-      // so its black background takes the page colour too
-      stillWrap = doc.createElement('div');
-      stillWrap.style.cssText = 'position:absolute;isolation:isolate;pointer-events:none;';
-      still.style.cssText = 'display:block;width:100%;height:100%;max-width:none;user-select:none;opacity:0;transition:opacity .5s ease;mix-blend-mode:screen;';
-      still.onload = function () { still.style.opacity = '1'; };
-      still.src = CFG.base + 'poster.jpg';
-      stillWrap.appendChild(still); el.appendChild(stillWrap);
-
+      var scr = root.screen, short = scr ? Math.min(scr.width, scr.height) : 1000;
+      lite = CFG.lite == null ? short < 600 : !!CFG.lite; if (lite) { FW = 606; FH = 438; }
       canvas = doc.createElement('canvas');
-      canvas.setAttribute('aria-hidden', 'true');
-      canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;';
+      if (!tex) flatParts();
       try { ctx = canvas.getContext('2d', { alpha: true }); } catch (e) { ctx = null; }
-      el.appendChild(canvas);
+      if (tex) { tex.canvas = canvas; canvas.width = tex.width = FW; canvas.height = tex.height = FH; }
       if (!el.getAttribute('role') && !el.getAttribute('aria-label')) {
         el.setAttribute('role', 'img');
         el.setAttribute('aria-label', 'A green tree python coiled on a branch. Its head turns to follow your pointer.');
@@ -482,10 +560,67 @@
         ['touchend', 'touchcancel'].forEach(function (n) { root.addEventListener(n, onTouchEnd, o); });
       }
       if (!ctx || !root.fetch) { toStill(); return api; }
-      if (reduced) done('still'); else boot();      // reduced motion: the photograph, nothing else is loaded
+      if (reduced) { if (tex) stillTexture(); else done('still'); } else boot();      // reduced motion: the photograph, nothing else is loaded
       if (mq && mq.addEventListener) mq.addEventListener('change', function () { reduced = mq.matches; if (!reduced) { boot(); kick(); } });
       return api;
     },
+
+    /** For a 3D scene. Nothing is put on the page: the snake, cut out, is drawn on Snake.texture.canvas.
+     *  `element` is the scene's own canvas or its box (used to pause off screen and for lookAt fractions).
+     *  options.head: function returning where the resting head is, in window px, measured each time:
+     *    { x, y        the picture's anchor point projected to the screen
+     *      w           width of the whole 1200 px picture on screen
+     *      right, down optional [dx, dy]: the picture's full width and height as screen vectors, for a tilted plane }
+     *    or null while it is not known. */
+    mountTexture: function (element, options) {
+      if (mounted) return api;
+      tex = api.texture = { canvas: null, width: FW, height: FH, dirty: false, version: 0, ready: false, frame: -1, breath: 0 };
+      return api.mount(element, options);
+    },
+
+    /** Leave texture mode: the snake goes on as a flat picture in the mounted element, with the frames it already has.
+     *  For a scene that cannot go on (lost graphics context). */
+    toPage: function () {
+      if (!tex) return api;
+      tex = api.texture = null; CFG.head = null; clearCache();
+      canvas = doc.createElement('canvas'); flatParts();
+      try { ctx = canvas.getContext('2d', { alpha: true }); } catch (e) { ctx = null; }
+      decodeW = 0; lastKey = ''; dirty = true; shown = false; frameNow = -1;
+      layout(); if (M) makePlate();
+      if (!ctx) toStill(); else if (mode === 'frames') kick();
+      return api;
+    },
+
+    /** null, or in texture mode { canvas, width, height, dirty, version, ready, breath }. Set dirty to false after an upload. */
+    texture: null,
+
+    /** Texture mode: advance by dt seconds. Call once a frame. Returns true when the picture must be uploaded. */
+    update: function (dt) {
+      if (!tex) return false;
+      if (running()) {
+        dt = clamp(dt || 0, 0, 0.1); now += dt;
+        if (dt) behave(dt); else takeAim();
+        if (draw() && !shown) reveal();
+      }
+      return tex.dirty;
+    },
+
+    /** Picture geometry in picture px (1200x640): anchor, crop, branch, body, contact. null until the manifest is in. */
+    picture: function () {
+      return M ? { width: M.width, height: M.height, anchor: [M.anchor[0] * M.width, M.anchor[1] * M.height], crop: M.crop.slice(), branch: M.branch, body: M.body, contact: M.contact, base: CFG.base } : null;
+    },
+
+    /** Where the snout is now, in picture px, within about 15 px. angle is null when it faces the camera. */
+    head: function () {
+      if (!M) return null;
+      var f, i, a, b, w, q;
+      if (s > 0) { q = M.snout.front; f = clamp(seek(sideAt, s), 0, F); i = Math.floor(f); a = i < 1 ? M.snout.ring[0] : q[i - 1]; b = q[Math.min(i, F - 1)]; w = f - i; }
+      else { q = M.snout.ring; f = seek(ringAt, u); i = Math.floor(f); a = q[i % R]; b = q[(i + 1) % R]; w = f - i; }
+      return { x: a[0] + (b[0] - a[0]) * w, y: a[1] + (b[1] - a[1]) * w, angle: s > 0 ? null : uToAngle(u) };
+    },
+
+    /** Hold one direction at once, for still pictures: degrees, 'front', or null to let go. */
+    hold: function (a) { pin = a == null ? null : a; },
 
     /** Look toward a point given as fractions of the mounted element (0,0 top left; 1,1 bottom right). */
     lookAt: function (xf, yf) { virt = [xf, yf == null ? 0.5 : yf]; lockEl = null; },
@@ -518,7 +653,7 @@
         angle: M && s <= 0 ? +uToAngle(u).toFixed(1) : null, target: aim.front ? 'front' : +aim.angle.toFixed(1),
         frame: frameNow < 0 ? null : nameOf(frameNow).replace('.webp', ''), index: frameNow, ringFrames: R,
         speed: +v.toFixed(1), front: M ? +(s / SF).toFixed(3) : 0, flick: flick.on,
-        loaded: got, frames: N, cache: cache.size, decodeW: decodeW, draws: stats.draws, substituted: stats.near,
+        loaded: got, frames: N, lite: lite, steady: !!M && frameNow >= 0 && near[frameNow] === frameNow && !!cache.get(frameNow) && !!cache.get(frameNow).bmp, cache: cache.size, decodeW: decodeW, draws: stats.draws, substituted: stats.near,
         background: bgColor, canvas: canvas ? [canvas.width, canvas.height] : null
       };
     },
