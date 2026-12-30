@@ -17,7 +17,7 @@ const picks = () => S.picks[S.show], picked = q => picks().some(p => same(p, q))
 const stateOf = q => mine(q) ? 'mine' : isFree(q, S.show) ? 'free' : 'taken', pr = q => price(q.sec, q.row, S.show), portrait = () => body.classList.contains('portrait');
 const url = q => `#${S.show}/${q.sec}/${q.row}-${q.n}`, name = q => `${q.row} ${q.n}`, long = q => `Row ${q.row}, seat ${q.n}`;
 const viewed = new Set(), shots = new Map();
-let views = {}; const viewsP = fetch('views/index.json?v=1').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
+let views = {}; const viewsP = fetch('views/index.json?v=2').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
 function photoOf(sec, show = S.show, q) {
   let v = views[show]?.[sec]; if (!v) return null; const L = Array.isArray(v) ? v : [v]; v = (q && L.find(a => a.row === q.row && +a.n === +q.n)) || L[0]; if (!v?.file) return null;
   return { sec, row: v.row, n: +v.n, yaw: v.yaw, pitch: v.pitch, src: /^views\//.test(v.file) ? v.file : 'views/' + (v.file.includes('/') ? v.file : show + '/' + v.file) };
