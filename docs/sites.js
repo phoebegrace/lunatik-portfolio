@@ -2,7 +2,7 @@
 const SITES = [
   { id: 'hotel', name: "Phoebe's Hotel", kind: 'Hotel', repo: 'phoebes-hotel', tint: '#0b1730', on: '#f3eee4', dot: '#d9b56a',
     line: 'Choose a floor on a glowing tower, then fly in through the glass.',
-    feats: ['A floor picker on a rendered tower, with real camera fly-ins', 'Rooms by morning or evening light, and a cutaway floor plan', 'A reservation that adds up nights and extras as you type'] },
+    feats: ['A tower at dusk or night, with moving water, clouds and light', 'Point at a floor, then fly in to see the room', 'A reservation that adds up nights and extras as you type'] },
   { id: 'antique', name: 'Antique', kind: 'Province tourism', repo: 'antique-tourism', tint: '#10382f', on: '#f4efe2', dot: '#1f7a5c',
     line: 'Where the mountains meet the sea: a whole province on one map.',
     feats: ['An interactive map of all 18 towns, from official boundaries', 'A trip planner that measures the road for you', 'Real credited photographs, researched history, language cards and a blog'] },
