@@ -85,6 +85,27 @@
   var head = $('#siteHead'), menuBtn = $('#menuBtn'), sheet = $('#menuSheet');
   function onScroll() { head.classList.toggle('is-stuck', window.scrollY > 80); }
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  // one soft pill slides under the link you point at and rests on the section you are in
+  (function () {
+    var nav = $('.head-nav'), pill = document.createElement('span'), over = null;
+    pill.className = 'nav-pill'; pill.setAttribute('aria-hidden', 'true'); nav.insertBefore(pill, nav.firstChild);
+    function place() {
+      var t = over || $('a.is-here', nav);
+      if (!t || !t.offsetWidth) { pill.classList.remove('is-on'); return; }
+      if (!pill.classList.contains('is-on')) { pill.style.transition = 'opacity .2s'; }
+      pill.style.width = t.offsetWidth + 'px'; pill.style.transform = 'translateX(' + t.offsetLeft + 'px)';
+      pill.offsetWidth; pill.style.transition = ''; pill.classList.add('is-on');
+    }
+    $$('a', nav).forEach(function (l) {
+      l.addEventListener('pointerenter', function () { over = l; place(); });
+      l.addEventListener('focus', function () { over = l; place(); });
+      l.addEventListener('blur', function () { over = null; place(); });
+      new MutationObserver(place).observe(l, { attributes: true, attributeFilter: ['class'] });
+    });
+    nav.addEventListener('pointerleave', function () { over = null; place(); });
+    window.addEventListener('resize', place);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+  })();
   function setMenu(open) {
     sheet.hidden = !open;
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -267,7 +288,7 @@
       // species markers: the two short ones sit close together, so each gets its own height and name
       D.lengths.forEach(function (L) {
         var lx = X0 + L.m * PPM, up = PH * (L.id === 'gtp' ? 0.62 : L.id === 'ball' ? 0.36 : 0.5), left = L.id === 'ball';
-        h += '<g data-tick="' + L.id + '" opacity=".6"><line x1="' + lx + '" y1="' + (G - up) + '" x2="' + lx + '" y2="' + G + '" stroke="#D9A441" stroke-width="1" stroke-dasharray="2 4"/><circle cx="' + lx + '" cy="' + (G - up - 4) + '" r="' + (small ? 3 : 4) + '" fill="#D9A441"/>' +
+        h += '<g data-tick="' + L.id + '" opacity=".6"><line x1="' + lx + '" y1="' + (G - up) + '" x2="' + lx + '" y2="' + G + '" stroke="#D8CFBF" stroke-width="1" stroke-dasharray="2 4"/><circle cx="' + lx + '" cy="' + (G - up - 4) + '" r="' + (small ? 3 : 4) + '" fill="#D8CFBF"/>' +
           (W < 760 ? '' : '<text x="' + (lx + (left ? -12 : 12)) + '" y="' + (G - up + 1) + '" text-anchor="' + (left ? 'end' : 'start') + '" font-family="Instrument Sans, sans-serif" font-size="14" fill="#EAE2D3">' + esc(L.label) + '</text>') + '</g>';
       });
       h += '<path id="toyBody" fill="#EAE2D3"/>';
@@ -677,8 +698,19 @@
   mm.add('(prefers-reduced-motion: no-preference)', function () {
     reduced = false;
     // hero entrance
-    gsap.from('.h1-l > span, .h1-r > span', { yPercent: 55, autoAlpha: 0, duration: 1.1, ease: 'power3.out', stagger: 0.09, delay: 0.25 });
-    gsap.from('.hero-sub > *, .hero-cta > *', { y: 22, autoAlpha: 0, duration: 0.8, ease: 'power2.out', stagger: 0.07, delay: 0.7 });
+    // the headline arrives letter by letter once; the plain markup is put back afterwards
+    var h1 = $('.hero-h1');
+    if (!h1.hasAttribute('aria-label')) {
+      h1.setAttribute('aria-label', h1.textContent.replace(/\s+/g, ' ').trim());
+      $$('.h1-l, .h1-r', h1).forEach(function (part) { part.setAttribute('aria-hidden', 'true');
+        $$(':scope > span', part).forEach(function (s) { s.innerHTML = s.textContent.split(' ').map(function (w) { return '<span class="wd">' + w.split('').map(function (c) { return '<span class="lt">' + esc(c) + '</span>'; }).join('') + '</span>'; }).join(' '); }); });
+      gsap.fromTo('.hero-h1 .lt', { y: 26, opacity: 0, filter: 'blur(8px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out', stagger: 0.03, delay: 0.1, onComplete: function () {
+        $$('.h1-l > span, .h1-r > span', h1).forEach(function (s) { s.textContent = s.textContent; });
+        $$('.h1-l, .h1-r', h1).forEach(function (p) { p.removeAttribute('aria-hidden'); });
+      } });
+    }
+    gsap.from('.hero-sub > *', { y: 18, autoAlpha: 0, duration: 0.55, ease: 'power2.out', stagger: 0.06, delay: 0.55 });
+    gsap.from('.hero-cta > *', { y: 18, autoAlpha: 0, duration: 0.5, ease: 'power2.out', stagger: 0.06, delay: 0.7 });
     gsap.from('.head-bar', { y: -24, autoAlpha: 0, duration: 0.8, ease: 'power2.out', delay: 0.15 });
 
     // headings

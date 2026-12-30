@@ -10,9 +10,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <link rel="preload" href="frames/poster.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="premium.css?v=1">
 </head>
 <body>
 <a class="skip" href="#meet">Skip to the residents</a>
@@ -31,7 +32,7 @@
       <a href="#tickets">Visit</a>
     </nav>
     <div class="head-end">
-      <a class="btn btn-heat btn-sm" href="#tickets" data-look>Get tickets</a>
+      <a class="btn btn-heat btn-sm" href="#tickets" data-look>Get tickets<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10.5M8.8 3.8 13 8l-4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuSheet" aria-label="Open menu"><span></span><span></span></button>
     </div>
   </div>
@@ -60,8 +61,8 @@
         <p class="hero-label"><i class="dot" aria-hidden="true"></i><span>Morelia viridis, green tree python. <b>Non-venomous.</b></span></p>
       </div>
       <div class="hero-cta">
-        <a class="btn btn-heat" href="#tickets" data-look data-magnetic>Get tickets</a>
-        <a class="btn btn-line" href="#meet" data-look data-magnetic>Meet the residents</a>
+        <a class="btn btn-heat" href="#tickets" data-look data-magnetic>Get tickets<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10.5M8.8 3.8 13 8l-4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn-text" href="#meet" data-look>Meet the residents<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10.5M8.8 3.8 13 8l-4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <p class="chip chip-dark hero-chip" id="heroChip"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 3.6Q10.6 8 8 12.4Q5.4 8 8 3.6Z" fill="currentColor"/></svg><span>Move your pointer</span></p>
       </div>
     </div>
@@ -79,9 +80,9 @@
       <figcaption>Green tree python, Morelia viridis. Photo: Holger Krisp, CC BY 3.0</figcaption>
     </figure>
     <ol class="callouts">
-      <li class="callout" data-callout="pit"><span class="mono callout-n">01</span><h3>Heat pits</h3><p>Pits along the lips sense warmth from prey, even in the dark.</p></li>
-      <li class="callout" data-callout="eye"><span class="mono callout-n">02</span><h3>Vertical pupil</h3><p>A slit by day that opens wide in low light.</p></li>
-      <li class="callout" data-callout="tongue"><span class="mono callout-n">03</span><h3>Forked tongue</h3><p>Carries scent to an organ in the roof of the mouth.</p></li>
+      <li class="callout" data-callout="pit"><img class="callout-pic" src="img/look-pit.jpg" alt="" width="312" height="312"><div class="callout-t"><h3>Heat pits</h3><p>Pits along the lips sense warmth from prey, even in the dark.</p></div></li>
+      <li class="callout" data-callout="eye"><img class="callout-pic" src="img/look-eye.jpg" alt="" width="312" height="312"><div class="callout-t"><h3>Vertical pupil</h3><p>A slit by day that opens wide in low light.</p></div></li>
+      <li class="callout" data-callout="tongue"><img class="callout-pic" src="img/look-tongue.jpg" alt="" width="312" height="312"><div class="callout-t"><h3>Forked tongue</h3><p>Carries scent to an organ in the roof of the mouth.</p></div></li>
     </ol>
     <p class="mono anatomy-hint" aria-hidden="true">Keep scrolling</p>
   </section>
@@ -317,6 +318,6 @@
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="data.js?v=3"></script>
 <script src="snake.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
