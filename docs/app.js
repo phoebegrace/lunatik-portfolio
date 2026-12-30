@@ -4,14 +4,14 @@ const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-mo
 const wide = () => innerWidth > 900;
 
 /* ---------- the work ---------- */
-const $$ = s => [...document.querySelectorAll(s)], N = SITES.length;
+const $$ = s => [...document.querySelectorAll(s)], N = SITES.length, two = n => String(n).padStart(2, '0');
 $('#ticker').innerHTML = SITES.map(s => `<li><a href="#p-${s.id}" style="--c:${s.dot}"><i></i>${s.name}</a></li>`).join('');
 $('#projects').innerHTML = SITES.map((s, i) => `<span class="anchor" id="p-${s.id}"></span><article class="proj" style="--tint:${s.tint};--on:${s.on}">
-  <div class="proj-in"><span class="num" aria-hidden="true">0${i + 1}</span>
-    <div class="info"><p class="kind"><b>0${i + 1} / 0${N}</b>${s.kind}</p><h3 data-split>${s.name}</h3><p class="line">${s.line}</p>
+  <div class="proj-in"><span class="num" aria-hidden="true">${two(i + 1)}</span>
+    <div class="info"><p class="kind"><b>${two(i + 1)} / ${two(N)}</b>${s.kind}</p><h3 data-split>${s.name}</h3><p class="line">${s.line}</p>
       <ul class="feats">${s.feats.map(f => `<li>${f}</li>`).join('')}</ul>
-      <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="sites/${s.id}/index.html" target="_blank" rel="noopener">Open on its own</a>${s.film ? `<button class="btn line watch" data-film="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch the video</button>` : ''}</div></div>
-    <div class="frame-wrap"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>${s.real ? "Real business" : "Concept site"} · ${s.name}</span>
+      <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="${siteUrl(s)}" target="_blank" rel="noopener">Open on its own</a>${s.film ? `<button class="btn line watch" data-film="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch the video</button>` : ''}</div></div>
+    <div class="frame-wrap"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>${s.url ? "Live website" : s.real ? "Real business" : "Concept site"} · ${s.name}</span>
         <div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div></div>
       <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg?v=10" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div></div>
   </div></article>`).join('');
@@ -58,7 +58,7 @@ const tame = f => { try { const w = f.contentWindow; w.document.addEventListener
 // while a site is on its way its Play button says so and cannot be pressed again
 const busy = (i, on) => { const b = screens[i].querySelector('.play'); b.textContent = on ? 'Loading…' : 'Play it live'; on ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'); };
 function play(i, hands) {                            // only one site runs at a time, to keep the page light
-  if (live !== i) { stop(); const sc = screens[i], f = sc.querySelector('iframe'), b = sc.querySelector('.play'); busy(i, true); f.src = `sites/${SITES[i].id}/index.html`; live = i;
+  if (live !== i) { stop(); const sc = screens[i], f = sc.querySelector('iframe'), b = sc.querySelector('.play'); busy(i, true); f.src = siteUrl(SITES[i]); live = i;
     f.onload = () => { tame(f); const had = document.activeElement === b; sc.classList.add('live'); busy(i, false); if (had) f.focus({ preventScroll: true }); }; }   // the button hides now, so keyboard focus moves into the site
   if (hands) screens[i].classList.add('hands');      // a site that started by itself leaves the wheel to the page until it is clicked
 }
@@ -81,7 +81,7 @@ $('#projects').addEventListener('click', e => {
 const viewer = $('#viewer'); let back = null, vt;
 const behind = on => ['#top', '#home', 'main', 'footer'].forEach(s => $(s).inert = on);   // nothing behind the viewer can take focus
 const loaded = yes => { clearTimeout(vt); viewer.classList.toggle('loading', !yes); if (!yes) vt = setTimeout(loaded, 8000, true); };   // the viewer says Loading until its site has arrived, eight seconds at most
-function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; loaded(false); $('#vFrame').onload = () => { tame($('#vFrame')); loaded(true); }; $('#vFrame').src = `sites/${SITES[i].id}/index.html`; viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
+function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; loaded(false); $('#vFrame').onload = () => { tame($('#vFrame')); loaded(true); }; $('#vFrame').src = siteUrl(SITES[i]); viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
 function closeViewer() { viewer.hidden = true; loaded(true); fresh($('#vFrame')); document.body.style.overflow = ''; behind(false); back?.focus(); }
 $('#vClose').onclick = closeViewer; addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
 viewer.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; [...b.parentElement.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('.vstage').classList.toggle('phone', b.dataset.size === 'phone'); };
@@ -107,7 +107,7 @@ const chips = (id, list, multi) => { const box = $(id); box.innerHTML = list.map
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (multi) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); else [...box.children].forEach(x => x.setAttribute('aria-pressed', x === b)); letter(); }; };
 chips('#kinds', ['Hotel or resort', 'Restaurant or café', 'Clinic', 'Shop or brand', 'Tourism or events', 'Something else']);
 chips('#goals', ['Take bookings', 'Take orders', 'Show prices clearly', 'Tell our story', 'Collect inquiries', 'Work well on phones'], true);
-chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line', plumbing: 'The problem finder', serpentarium: 'The snake that follows the mouse', ging: 'The puffy word you can press' }[s.id])), true);
+chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line', plumbing: 'The problem finder', serpentarium: 'The snake that follows the mouse', ging: 'The puffy word you can press', gehjemon: 'The fan community', hallyuscope: 'The concert tracker' }[s.id])), true);
 const picked = id => [...$(id).querySelectorAll('[aria-pressed=true]')].map(b => b.textContent);
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '';
 function letter() {

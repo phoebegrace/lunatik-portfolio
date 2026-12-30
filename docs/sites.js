@@ -1,4 +1,4 @@
-// The sites shown on this page. Each one is a full website kept in sites/<id>/ and also in its own repository.
+// The sites shown on this page. Each one is a full website kept in sites/<id>/ and also in its own repository, except those with a url, which run on their own domain.
 const SITES = [
   { id: 'hotel', name: "Phoebe's Hotel", kind: 'Hotel', repo: 'phoebes-hotel', tint: '#0b1730', on: '#f3eee4', dot: '#d9b56a',
     line: 'Choose a floor on a glowing tower, then fly in through the glass.',
@@ -24,4 +24,12 @@ const SITES = [
   { id: 'ging', real: true, film: 'films/ging', name: 'Ging', kind: 'Home massage', repo: 'ging-massage', tint: '#e2ecea', on: '#17353f', dot: '#2a5f6d',
     line: 'Everything you need to know before you call. This one is a real business.',
     feats: ['Each massage explained, with a table that helps you choose', 'What to do before, during and after, and when to ask a doctor first', 'Pick the massage, day and time, and the text to send is written for you'] },
+  { id: 'gehjemon', url: 'https://gehjemon.com/', name: 'GehJeMoN', kind: 'Fan community', tint: '#17131a', on: '#fff5fa', dot: '#ff4fa3',
+    line: 'A fan-made home for Gehlee, Jeo, Primo and Nathan.',
+    feats: ['Profiles, moments and updates that credit and link the original source', 'A community with accounts, discussion boards, replies and fan creations', 'Light and dark modes, partners and collectibles'] },
+  { id: 'hallyuscope', url: 'https://hallyuscope.com/', name: 'HallyuScope', kind: 'K-pop concert tracker', tint: '#eaeffb', on: '#0a1f6b', dot: '#ff0a5b',
+    line: 'Philippine concert dates, ticket links and K-pop comebacks in one calendar.',
+    feats: ['Concert dates in the Philippines, with venues and official ticket links', 'Upcoming comebacks and albums, with sources checked automatically', 'Artist profiles, news, and guides for first-time concertgoers'] },
 ];
+// where a site opens from: its own domain, or the copy kept here
+const siteUrl = s => s.url || `sites/${s.id}/index.html`;
