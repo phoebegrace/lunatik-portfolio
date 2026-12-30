@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Phoebe’s Arena: pick your seat from above</title>
+<meta name="description" content="A concept for booking arena seats. See the whole bowl from above, open a section, tap a seat and look at the stage from it.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Phoebe’s Arena">
+<meta property="og:description" content="See the whole bowl from above, tap a seat and look at the stage from it. A concept site.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="img/og.jpg?v=1">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="preload" href="fonts/hg-500.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/hg-400.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<script defer src="vendor/gsap.min.js?v=1"></script>
+<script defer src="vendor/ScrollTrigger.min.js?v=1"></script>
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body class="afterlight noplate" data-mode="aerial">
+<a class="skip" href="#afterlight" data-act="finder" data-tab="list">Choose a section from a list</a>
+<main>
+<section id="stage" aria-label="Booking">
+  <div id="scene" aria-hidden="true">
+    <div id="layer"><canvas id="world"></canvas><img id="plateA" class="plate" alt="" decoding="async"><img id="plateB" class="plate" alt="" decoding="async"></div>
+    <div id="planHost"></div>
+    <canvas id="drawn"></canvas>
+    <img id="photo" alt="">
+    <canvas id="marks"></canvas>
+    <svg id="map"></svg>
+    <div class="shade"></div>
+    <div id="veil"></div>
+  </div>
+  <header class="top">
+    <a class="brand" href="#afterlight" data-home aria-label="Phoebe’s Arena, whole arena"><svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><path fill-rule="evenodd" d="M9 1h12l8 7v10l-8 7H9l-8-7V8zM11.5 7l-4 3.6v5l4 3.6h7l4-3.6v-5l-4-3.6z" fill="#f3f5f8"/></svg><span>Phoebe’s Arena</span></a>
+    <div class="topr">
+      <a class="btn q s" id="mine" href="#tickets" hidden>My tickets</a>
+      <a class="btn q s" id="back" href="#afterlight" hidden></a>
+      <div class="sw" id="swTop" role="group" aria-label="Show"></div>
+    </div>
+  </header>
+  <div id="ui"></div>
+  <div id="tip" class="glass" hidden></div>
+  <div id="load" class="glass" hidden><span></span><i><b></b></i></div>
+</section>
+<div id="below"></div>
+</main>
+<footer id="foot"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="nos">Phoebe’s Arena needs JavaScript to show the seats. This is a concept site, and nothing can be bought here.</p></noscript>
+</body>
+</html>

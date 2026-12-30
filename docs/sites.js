@@ -30,6 +30,9 @@ const SITES = [
   { id: 'hallyuscope', url: 'https://hallyuscope.com/', name: 'HallyuScope', kind: 'K-pop concert tracker', tint: '#eaeffb', on: '#0a1f6b', dot: '#ff0a5b',
     line: 'Philippine concert dates, ticket links and K-pop comebacks in one calendar.',
     feats: ['Concert dates in the Philippines, with venues and official ticket links', 'Upcoming comebacks and albums, with sources checked automatically', 'Artist profiles, news, and guides for first-time concertgoers'] },
+  { id: 'arena', name: 'Phoebe’s Arena', kind: 'Concert seat booking', repo: 'phoebe-arena', tint: '#0a0c12', on: '#f3f5f8', dot: '#8ccbff',
+    line: 'Pick a seat from above, then fly down and see the stage from it.',
+    feats: ['A whole arena in live 3D, with 11,544 seats and two shows', 'Tap any seat to fly into it and look around before you choose', 'Compare seats, find the best ones, then keep a ticket with your own view on it'] },
 ];
 // where a site opens from: its own domain, or the copy kept here
 const siteUrl = s => s.url || `sites/${s.id}/index.html`;
