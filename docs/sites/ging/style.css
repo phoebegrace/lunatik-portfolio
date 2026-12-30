@@ -99,5 +99,5 @@ fieldset{min-width:0}.porch h1{margin-bottom:clamp(18px,3svh,34px)}.frame-d{heig
 @media(max-width:1000px){.rest,.hero-b{width:auto;background:#fff}.rest{border-radius:40px 40px 0 0;padding-top:26px}.me{height:auto}}
 @media(min-width:621px) and (max-width:1000px){.me{height:calc(1.28*max(430px,50vw))}}
 @media(min-width:821px) and (max-width:1100px){.arch b{border-radius:24px;padding:11px 6px;font-size:14px;letter-spacing:-.02em}}
-.logo{gap:0;font-size:35px;font-weight:760;letter-spacing:-.05em;color:var(--teal);line-height:1}.logo img{margin:0 0 0 -8px;transform:translateY(5px);transition:transform .9s var(--spring)}.logo:active img{transform:translateY(5px) scale(.9)}.bar{padding-left:26px}
-@media(max-width:440px){.bar{padding-left:12px}.logo img{margin:0;transform:translateY(0)}}
+.logo{padding:0 8px}.logo img{width:auto;height:54px;transition:transform .9s var(--spring)}.logo:active img{transform:scale(.9)}.bar{padding-left:22px}
+@media(max-width:440px){.bar{padding-left:12px}.logo img{height:46px}}
