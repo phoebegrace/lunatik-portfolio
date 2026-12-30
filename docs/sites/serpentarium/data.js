@@ -92,12 +92,12 @@ window.PS_DATA = {
       img: 'img/shed-skin.jpg', alt: 'A complete shed snake skin laid out on a white surface.', cap: 'Shed skin of a grass snake, Natrix natrix' }
   ],
   myths: [
-    { myth: 'Snakes are slimy.', fact: 'Snake skin is dry. It is covered in scales made of keratin, the same material as your fingernails.' },
-    { myth: 'Snakes chase people.', fact: 'A snake that moves toward you is usually heading for cover. Bites are mostly defensive, which is why stepping back works.' },
-    { myth: 'Snakes unhinge their jaws to eat.', fact: 'Nothing dislocates. The lower jaw is two halves joined at the front by a stretchy ligament, so the mouth opens very wide.' },
-    { myth: 'The forked tongue is a sting.', fact: 'The tongue is harmless. It collects scent from the air and carries it to an organ in the roof of the mouth.' },
-    { myth: 'Snakes are deaf.', fact: 'They have no outer ears, but they sense ground vibration and can hear low sounds carried through the air.' },
-    { myth: 'You can tell a venomous snake by its head shape.', fact: 'Head shape is not a reliable guide. Treat any snake you cannot identify as venomous and keep your distance.' }
+    { myth: 'Snakes are slimy.', img: 'img/myth-1.jpg', pos: '70% 30%', fact: 'Snake skin is dry. It is covered in scales made of keratin, the same material as your fingernails.' },
+    { myth: 'Snakes chase people.', img: 'img/myth-2.jpg', pos: '50% 20%', fact: 'A snake that moves toward you is usually heading for cover. Bites are mostly defensive, which is why stepping back works.' },
+    { myth: 'Snakes unhinge their jaws to eat.', img: 'img/myth-3.jpg', pos: '75% 40%', fact: 'Nothing dislocates. The lower jaw is two halves joined at the front by a stretchy ligament, so the mouth opens very wide.' },
+    { myth: 'The forked tongue is a sting.', img: 'img/myth-4.jpg', pos: '80% 40%', fact: 'The tongue is harmless. It collects scent from the air and carries it to an organ in the roof of the mouth.' },
+    { myth: 'Snakes are deaf.', img: 'img/myth-5.jpg', pos: '50% 30%', fact: 'They have no outer ears, but they sense ground vibration and can hear low sounds carried through the air.' },
+    { myth: 'You can tell a venomous snake by its head shape.', img: 'img/myth-6.jpg', pos: '70% 40%', fact: 'Head shape is not a reliable guide. Treat any snake you cannot identify as venomous and keep your distance.' }
   ],
   tickets: [
     { id: 'adult', label: 'Adult', price: 450, paying: true, adult: true },
@@ -202,7 +202,7 @@ window.PS_DATA = {
       "licence": "CC BY 3.0",
       "licence_url": "https://creativecommons.org/licenses/by/3.0",
       "source": "https://commons.wikimedia.org/wiki/File:Morelia-viridis-baumpython.jpg",
-      "changes": "resized"
+      "changes": "resized, and cropped for the myth card"
     },
     {
       "file": "img/shed-skin.jpg",
@@ -220,7 +220,7 @@ window.PS_DATA = {
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:AD2009Aug07_Natrix_helvetica_01.jpg",
-      "changes": "resized"
+      "changes": "resized, and cropped for the myth card"
     }
   ]
 };

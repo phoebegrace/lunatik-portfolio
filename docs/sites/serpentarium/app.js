@@ -383,7 +383,7 @@
       var n = ('0' + (i + 1)).slice(-2);
       return '<button type="button" class="myth" aria-pressed="false" data-i="' + i + '">' +
         '<span class="myth-in">' +
-        '<span class="myth-face myth-front"><span class="myth-kind"><span>Myth ' + n + '</span></span><span class="myth-q">' + esc(m.myth) + '</span><span class="myth-turn">' + TURN + 'Turn for the fact</span></span>' +
+        '<span class="myth-face myth-front"><img class="myth-img" src="' + m.img + '" alt="" loading="lazy" decoding="async" style="object-position:' + m.pos + '"><span class="myth-kind"><span>Myth ' + n + '</span></span><span class="myth-q">' + esc(m.myth) + '</span><span class="myth-turn">' + TURN + 'Turn for the fact</span></span>' +
         '<span class="myth-face myth-back" aria-hidden="true"><span class="myth-kind"><span>Fact ' + n + '</span></span><span class="myth-strike">' + esc(m.myth) + '</span><span class="myth-a">' + esc(m.fact) + '</span><span class="myth-turn">' + TURN + 'Turn back</span></span>' +
         '</span></button>';
     }).join('');
