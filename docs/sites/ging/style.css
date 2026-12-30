@@ -49,3 +49,4 @@ footer{overflow:clip}
 @media(max-width:820px){.knots{border-radius:34px;margin-inline:0;height:min(780px,92svh);min-height:600px}.k{width:140px;height:140px;margin:-70px 0 0 -70px;font-size:17px}.k-h{padding-top:96px}.k-r{left:12px;right:12px;bottom:12px;padding:16px}.k-r p{flex:1 0 100%;margin:0 4px 4px}.k-r .btn{flex:1}.who::before{width:120vw;right:-20vw;top:62%}}
 @media(prefers-reduced-motion:reduce){.mass-p img.on{animation:none!important}}
 @media(max-width:820px){.fx,.fx.wide{flex:none}.free h2{flex:none}}
+@media(min-width:621px) and (max-width:1000px){.hero{min-height:0}.me{flex:none;height:calc(1.28*max(430px,50vw))}}
