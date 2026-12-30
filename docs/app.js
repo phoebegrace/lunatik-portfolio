@@ -11,7 +11,7 @@ $('#projects').innerHTML = SITES.map((s, i) => `<span class="anchor" id="p-${s.i
     <div class="info"><p class="kind"><b>0${i + 1} / 0${N}</b>${s.kind}</p><h3 data-split>${s.name}</h3><p class="line">${s.line}</p>
       <ul class="feats">${s.feats.map(f => `<li>${f}</li>`).join('')}</ul>
       <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="sites/${s.id}/index.html" target="_blank" rel="noopener">Open on its own</a></div></div>
-    <div class="frame-wrap"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>Concept site · ${s.name}</span>
+    <div class="frame-wrap"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>${s.real ? "Real business" : "Concept site"} · ${s.name}</span>
         <div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div></div>
       <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg?v=10" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div></div>
   </div></article>`).join('');
@@ -100,7 +100,7 @@ const chips = (id, list, multi) => { const box = $(id); box.innerHTML = list.map
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (multi) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); else [...box.children].forEach(x => x.setAttribute('aria-pressed', x === b)); letter(); }; };
 chips('#kinds', ['Hotel or resort', 'Restaurant or café', 'Clinic', 'Shop or brand', 'Tourism or events', 'Something else']);
 chips('#goals', ['Take bookings', 'Take orders', 'Show prices clearly', 'Tell our story', 'Collect inquiries', 'Work well on phones'], true);
-chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line', plumbing: 'The problem finder', serpentarium: 'The snake that follows the mouse' }[s.id])), true);
+chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line', plumbing: 'The problem finder', serpentarium: 'The snake that follows the mouse', ging: 'The muscle word you can rub' }[s.id])), true);
 const picked = id => [...$(id).querySelectorAll('[aria-pressed=true]')].map(b => b.textContent);
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '';
 function letter() {
