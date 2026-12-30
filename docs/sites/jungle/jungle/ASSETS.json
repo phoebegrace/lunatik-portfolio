@@ -1,0 +1,3468 @@
+{
+ "licence": "Everything here comes from CC0 sources (Poly Haven, ambientCG) or was made for this project. Credit is optional.",
+ "units": "metres, +Y up",
+ "conventions": {
+  "models": "GLB with EXT_meshopt_compression and EXT_texture_webp. Set GLTFLoader.setMeshoptDecoder(MeshoptDecoder), decoder in vendor/meshopt_decoder.module.js. One named node per variant and level: <id>_<variant>_LOD0 (near), LOD1, LOD2 (far). Phone files drop LOD0, except broadleaf and mosstuft. Nodes have identity transforms, so geometries can go straight into InstancedMesh.",
+  "pivot": "Origin at the stem base or ground contact, +Y up. Rocks, log and branches sit slightly below y=0 on purpose.",
+  "plants_attributes": "COLOR_0 is baked ambient occlusion (needs vertexColors, GLTFLoader turns it on). TEXCOORD_1 (geometry.attributes.uv1) is for wind: x is how far the point may bend (0 at the base, 1 at the tips), y is a random phase per leaf.",
+  "solids_orm": "R ambient occlusion, G roughness, B unused. Wired to aoMap and roughnessMap.",
+  "tiles_orh": "R ambient occlusion, G roughness, B height for blending and displacement. Data maps are linear, only _color is sRGB. Normal maps are OpenGL style (+Y).",
+  "plates_and_sprites": "Already lit and tone mapped (AgX). Show with toneMapped=false, colorSpace sRGB, depthWrite=false.",
+  "leaf_look": "Under plain MeshStandardMaterial leaves look grey because light does not pass through them. Lower envMapIntensity to about 0.5 and add a backlight term, sun colour times albedo times saturate(dot(-N,L)), about 0.5."
+ },
+ "models": [
+  {
+   "id": "anthurium",
+   "realism": "truly real",
+   "files": {
+    "desktop": {
+     "file": "models/anthurium.glb",
+     "kb": 386,
+     "textures": [
+      "anthurium_orm 1024x1024",
+      "anthurium_color 1024x1024",
+      "anthurium_normal 1024x1024"
+     ],
+     "nodes": {
+      "anthurium_a_LOD0": {
+       "tris": 3952,
+       "size_m": [
+        0.9,
+        0.5,
+        1.14
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_a_LOD1": {
+       "tris": 980,
+       "size_m": [
+        0.91,
+        0.5,
+        1.15
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_a_LOD2": {
+       "tris": 379,
+       "size_m": [
+        0.91,
+        0.5,
+        1.15
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_b_LOD0": {
+       "tris": 3886,
+       "size_m": [
+        0.76,
+        0.47,
+        0.57
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_b_LOD1": {
+       "tris": 959,
+       "size_m": [
+        0.76,
+        0.48,
+        0.58
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_b_LOD2": {
+       "tris": 379,
+       "size_m": [
+        0.76,
+        0.47,
+        0.58
+       ],
+       "min_y": 0
+      },
+      "anthurium_c_LOD0": {
+       "tris": 2268,
+       "size_m": [
+        0.6,
+        0.35,
+        0.66
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_c_LOD1": {
+       "tris": 558,
+       "size_m": [
+        0.61,
+        0.36,
+        0.67
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_c_LOD2": {
+       "tris": 240,
+       "size_m": [
+        0.61,
+        0.36,
+        0.67
+       ],
+       "min_y": -0.01
+      }
+     }
+    },
+    "phone": {
+     "file": "models/anthurium-m.glb",
+     "kb": 124.6,
+     "textures": [
+      "anthurium_orm 512x512",
+      "anthurium_color 512x512",
+      "anthurium_normal 512x512"
+     ],
+     "nodes": {
+      "anthurium_a_LOD1": {
+       "tris": 980,
+       "size_m": [
+        0.91,
+        0.5,
+        1.15
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_a_LOD2": {
+       "tris": 379,
+       "size_m": [
+        0.91,
+        0.5,
+        1.15
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_b_LOD1": {
+       "tris": 959,
+       "size_m": [
+        0.76,
+        0.48,
+        0.58
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_b_LOD2": {
+       "tris": 379,
+       "size_m": [
+        0.76,
+        0.47,
+        0.58
+       ],
+       "min_y": 0
+      },
+      "anthurium_c_LOD1": {
+       "tris": 558,
+       "size_m": [
+        0.61,
+        0.36,
+        0.67
+       ],
+       "min_y": -0.01
+      },
+      "anthurium_c_LOD2": {
+       "tris": 240,
+       "size_m": [
+        0.61,
+        0.36,
+        0.67
+       ],
+       "min_y": -0.01
+      }
+     }
+    }
+   },
+   "use": "Hero plant beside the water and at the snake's perch. Glossy.",
+   "source": [
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "calathea",
+   "realism": "truly real",
+   "files": {
+    "desktop": {
+     "file": "models/calathea.glb",
+     "kb": 387.7,
+     "textures": [
+      "calathea_orm 1024x1024",
+      "calathea_color 1024x1024",
+      "calathea_normal 1024x1024"
+     ],
+     "nodes": {
+      "calathea_a_LOD0": {
+       "tris": 5904,
+       "size_m": [
+        0.6,
+        0.42,
+        0.53
+       ],
+       "min_y": -0.01
+      },
+      "calathea_a_LOD1": {
+       "tris": 2400,
+       "size_m": [
+        0.6,
+        0.42,
+        0.53
+       ],
+       "min_y": -0.01
+      },
+      "calathea_a_LOD2": {
+       "tris": 799,
+       "size_m": [
+        0.6,
+        0.42,
+        0.53
+       ],
+       "min_y": -0.01
+      },
+      "calathea_b_LOD0": {
+       "tris": 3446,
+       "size_m": [
+        0.35,
+        0.3,
+        0.44
+       ],
+       "min_y": -0.01
+      },
+      "calathea_b_LOD1": {
+       "tris": 1499,
+       "size_m": [
+        0.35,
+        0.3,
+        0.44
+       ],
+       "min_y": -0.01
+      },
+      "calathea_b_LOD2": {
+       "tris": 499,
+       "size_m": [
+        0.35,
+        0.3,
+        0.44
+       ],
+       "min_y": -0.01
+      }
+     }
+    },
+    "phone": {
+     "file": "models/calathea-m.glb",
+     "kb": 143.8,
+     "textures": [
+      "calathea_orm 512x512",
+      "calathea_color 512x512",
+      "calathea_normal 512x512"
+     ],
+     "nodes": {
+      "calathea_a_LOD1": {
+       "tris": 2400,
+       "size_m": [
+        0.6,
+        0.42,
+        0.53
+       ],
+       "min_y": -0.01
+      },
+      "calathea_a_LOD2": {
+       "tris": 799,
+       "size_m": [
+        0.6,
+        0.42,
+        0.53
+       ],
+       "min_y": -0.01
+      },
+      "calathea_b_LOD1": {
+       "tris": 1499,
+       "size_m": [
+        0.35,
+        0.3,
+        0.44
+       ],
+       "min_y": -0.01
+      },
+      "calathea_b_LOD2": {
+       "tris": 499,
+       "size_m": [
+        0.35,
+        0.3,
+        0.44
+       ],
+       "min_y": -0.01
+      }
+     }
+    }
+   },
+   "use": "Hero or mid plant, broad striped leaves.",
+   "source": [
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "fern",
+   "realism": "truly real",
+   "files": {
+    "desktop": {
+     "file": "models/fern.glb",
+     "kb": 373.6,
+     "textures": [
+      "fern_orm 1024x1024",
+      "fern_color 1024x1024",
+      "fern_normal 1024x1024"
+     ],
+     "nodes": {
+      "fern_a_LOD0": {
+       "tris": 2384,
+       "size_m": [
+        0.99,
+        0.43,
+        0.89
+       ],
+       "min_y": -0.03
+      },
+      "fern_a_LOD1": {
+       "tris": 1300,
+       "size_m": [
+        0.99,
+        0.43,
+        0.9
+       ],
+       "min_y": -0.03
+      },
+      "fern_a_LOD2": {
+       "tris": 600,
+       "size_m": [
+        0.99,
+        0.43,
+        0.9
+       ],
+       "min_y": -0.03
+      },
+      "fern_b_LOD0": {
+       "tris": 2248,
+       "size_m": [
+        0.87,
+        0.35,
+        0.77
+       ],
+       "min_y": -0.03
+      },
+      "fern_b_LOD1": {
+       "tris": 1200,
+       "size_m": [
+        0.88,
+        0.35,
+        0.76
+       ],
+       "min_y": -0.03
+      },
+      "fern_b_LOD2": {
+       "tris": 550,
+       "size_m": [
+        0.87,
+        0.35,
+        0.76
+       ],
+       "min_y": -0.03
+      },
+      "fern_c_LOD0": {
+       "tris": 784,
+       "size_m": [
+        0.55,
+        0.29,
+        0.61
+       ],
+       "min_y": -0.03
+      },
+      "fern_c_LOD1": {
+       "tris": 784,
+       "size_m": [
+        0.55,
+        0.29,
+        0.61
+       ],
+       "min_y": -0.03
+      },
+      "fern_c_LOD2": {
+       "tris": 400,
+       "size_m": [
+        0.55,
+        0.29,
+        0.61
+       ],
+       "min_y": -0.03
+      }
+     }
+    },
+    "phone": {
+     "file": "models/fern-m.glb",
+     "kb": 168.3,
+     "textures": [
+      "fern_orm 512x512",
+      "fern_color 512x512",
+      "fern_normal 512x512"
+     ],
+     "nodes": {
+      "fern_a_LOD1": {
+       "tris": 1300,
+       "size_m": [
+        0.99,
+        0.43,
+        0.9
+       ],
+       "min_y": -0.03
+      },
+      "fern_a_LOD2": {
+       "tris": 600,
+       "size_m": [
+        0.99,
+        0.43,
+        0.9
+       ],
+       "min_y": -0.03
+      },
+      "fern_b_LOD1": {
+       "tris": 1200,
+       "size_m": [
+        0.88,
+        0.35,
+        0.76
+       ],
+       "min_y": -0.03
+      },
+      "fern_b_LOD2": {
+       "tris": 550,
+       "size_m": [
+        0.87,
+        0.35,
+        0.76
+       ],
+       "min_y": -0.03
+      },
+      "fern_c_LOD1": {
+       "tris": 784,
+       "size_m": [
+        0.55,
+        0.29,
+        0.61
+       ],
+       "min_y": -0.03
+      },
+      "fern_c_LOD2": {
+       "tris": 400,
+       "size_m": [
+        0.55,
+        0.29,
+        0.61
+       ],
+       "min_y": -0.03
+      }
+     }
+    }
+   },
+   "use": "The main scatter plant. Also works as an epiphyte on trunks and the log.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "philodendron",
+   "realism": "truly real",
+   "files": {
+    "desktop": {
+     "file": "models/philodendron.glb",
+     "kb": 386.1,
+     "textures": [
+      "philodendron_orm 1024x1024",
+      "philodendron_color 1024x1024",
+      "philodendron_normal 1024x1024"
+     ],
+     "nodes": {
+      "philodendron_a_LOD0": {
+       "tris": 5999,
+       "size_m": [
+        0.7,
+        0.63,
+        0.64
+       ],
+       "min_y": -0.1
+      },
+      "philodendron_a_LOD1": {
+       "tris": 2599,
+       "size_m": [
+        0.7,
+        0.63,
+        0.64
+       ],
+       "min_y": -0.1
+      },
+      "philodendron_a_LOD2": {
+       "tris": 899,
+       "size_m": [
+        0.7,
+        0.63,
+        0.65
+       ],
+       "min_y": -0.1
+      }
+     }
+    },
+    "phone": {
+     "file": "models/philodendron-m.glb",
+     "kb": 139.7,
+     "textures": [
+      "philodendron_orm 512x512",
+      "philodendron_color 512x512",
+      "philodendron_normal 512x512"
+     ],
+     "nodes": {
+      "philodendron_a_LOD1": {
+       "tris": 2599,
+       "size_m": [
+        0.7,
+        0.63,
+        0.64
+       ],
+       "min_y": -0.1
+      },
+      "philodendron_a_LOD2": {
+       "tris": 899,
+       "size_m": [
+        0.7,
+        0.63,
+        0.65
+       ],
+       "min_y": -0.1
+      }
+     }
+    }
+   },
+   "use": "Climber for trunks, log ends and the frame edge. Pot removed. Leaves are the palest of the set, tint about 0.7.",
+   "source": [
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "pachira",
+   "realism": "real at 3 m or more",
+   "files": {
+    "desktop": {
+     "file": "models/pachira.glb",
+     "kb": 864,
+     "textures": [
+      "pachira_orm 1024x1024",
+      "pachira_color 1024x1024",
+      "pachira_normal 1024x1024",
+      "pachira_bark_orm 256x256",
+      "pachira_bark_color 256x256",
+      "pachira_bark_normal 256x256"
+     ],
+     "nodes": {
+      "pachira_a_bark_LOD0": {
+       "tris": 1800,
+       "size_m": [
+        0.6,
+        1.63,
+        0.43
+       ],
+       "min_y": -0.02
+      },
+      "pachira_a_bark_LOD1": {
+       "tris": 700,
+       "size_m": [
+        0.6,
+        1.63,
+        0.43
+       ],
+       "min_y": -0.02
+      },
+      "pachira_a_bark_LOD2": {
+       "tris": 249,
+       "size_m": [
+        0.6,
+        1.63,
+        0.43
+       ],
+       "min_y": -0.02
+      },
+      "pachira_a_LOD0": {
+       "tris": 12000,
+       "size_m": [
+        1.05,
+        1.65,
+        1
+       ],
+       "min_y": 0.24
+      },
+      "pachira_a_LOD1": {
+       "tris": 4999,
+       "size_m": [
+        1.06,
+        1.65,
+        1
+       ],
+       "min_y": 0.24
+      },
+      "pachira_a_LOD2": {
+       "tris": 1800,
+       "size_m": [
+        1.06,
+        1.65,
+        1
+       ],
+       "min_y": 0.24
+      },
+      "pachira_b_bark_LOD0": {
+       "tris": 1700,
+       "size_m": [
+        0.59,
+        1,
+        0.49
+       ],
+       "min_y": 0
+      },
+      "pachira_b_bark_LOD1": {
+       "tris": 700,
+       "size_m": [
+        0.59,
+        1,
+        0.49
+       ],
+       "min_y": 0
+      },
+      "pachira_b_bark_LOD2": {
+       "tris": 250,
+       "size_m": [
+        0.59,
+        1,
+        0.49
+       ],
+       "min_y": 0
+      },
+      "pachira_b_LOD0": {
+       "tris": 8500,
+       "size_m": [
+        0.98,
+        0.89,
+        0.92
+       ],
+       "min_y": 0.25
+      },
+      "pachira_b_LOD1": {
+       "tris": 3599,
+       "size_m": [
+        0.97,
+        0.9,
+        0.93
+       ],
+       "min_y": 0.25
+      },
+      "pachira_b_LOD2": {
+       "tris": 1300,
+       "size_m": [
+        0.98,
+        0.9,
+        0.93
+       ],
+       "min_y": 0.25
+      }
+     }
+    },
+    "phone": {
+     "file": "models/pachira-m.glb",
+     "kb": 374.1,
+     "textures": [
+      "pachira_orm 512x512",
+      "pachira_color 512x512",
+      "pachira_normal 512x512",
+      "pachira_bark_orm 256x256",
+      "pachira_bark_color 256x256",
+      "pachira_bark_normal 256x256"
+     ],
+     "nodes": {
+      "pachira_a_bark_LOD1": {
+       "tris": 700,
+       "size_m": [
+        0.6,
+        1.63,
+        0.43
+       ],
+       "min_y": -0.02
+      },
+      "pachira_a_bark_LOD2": {
+       "tris": 249,
+       "size_m": [
+        0.6,
+        1.63,
+        0.43
+       ],
+       "min_y": -0.02
+      },
+      "pachira_a_LOD1": {
+       "tris": 4999,
+       "size_m": [
+        1.06,
+        1.65,
+        1
+       ],
+       "min_y": 0.24
+      },
+      "pachira_a_LOD2": {
+       "tris": 1800,
+       "size_m": [
+        1.06,
+        1.65,
+        1
+       ],
+       "min_y": 0.24
+      },
+      "pachira_b_bark_LOD1": {
+       "tris": 700,
+       "size_m": [
+        0.59,
+        1,
+        0.49
+       ],
+       "min_y": 0
+      },
+      "pachira_b_bark_LOD2": {
+       "tris": 250,
+       "size_m": [
+        0.59,
+        1,
+        0.49
+       ],
+       "min_y": 0
+      },
+      "pachira_b_LOD1": {
+       "tris": 3599,
+       "size_m": [
+        0.97,
+        0.9,
+        0.93
+       ],
+       "min_y": 0.25
+      },
+      "pachira_b_LOD2": {
+       "tris": 1300,
+       "size_m": [
+        0.98,
+        0.9,
+        0.93
+       ],
+       "min_y": 0.25
+      }
+     }
+    }
+   },
+   "use": "Tall understorey at the sides and back. Leaves and bark are separate nodes (pachira_a_LODn with pachira_a_bark_LODn), place both. Reads as a houseplant if left alone in the centre.",
+   "source": [
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "broadleaf",
+   "realism": "truly real",
+   "files": {
+    "desktop": {
+     "file": "models/broadleaf.glb",
+     "kb": 237.4,
+     "textures": [
+      "broadleaf_orm 512x512",
+      "broadleaf_color 512x512",
+      "broadleaf_normal 512x512"
+     ],
+     "nodes": {
+      "broadleaf_a_LOD0": {
+       "tris": 2967,
+       "size_m": [
+        0.22,
+        0.07,
+        0.29
+       ],
+       "min_y": -0.01
+      },
+      "broadleaf_a_LOD1": {
+       "tris": 1031,
+       "size_m": [
+        0.22,
+        0.07,
+        0.29
+       ],
+       "min_y": -0.01
+      },
+      "broadleaf_a_LOD2": {
+       "tris": 361,
+       "size_m": [
+        0.22,
+        0.07,
+        0.29
+       ],
+       "min_y": -0.01
+      },
+      "broadleaf_b_LOD0": {
+       "tris": 2273,
+       "size_m": [
+        0.19,
+        0.07,
+        0.2
+       ],
+       "min_y": 0
+      },
+      "broadleaf_b_LOD1": {
+       "tris": 848,
+       "size_m": [
+        0.19,
+        0.07,
+        0.2
+       ],
+       "min_y": 0
+      },
+      "broadleaf_b_LOD2": {
+       "tris": 303,
+       "size_m": [
+        0.19,
+        0.07,
+        0.2
+       ],
+       "min_y": 0
+      }
+     }
+    },
+    "phone": {
+     "file": "models/broadleaf-m.glb",
+     "kb": 169.1,
+     "textures": [
+      "broadleaf_orm 256x256",
+      "broadleaf_color 256x256",
+      "broadleaf_normal 256x256"
+     ],
+     "nodes": {
+      "broadleaf_a_LOD0": {
+       "tris": 2967,
+       "size_m": [
+        0.22,
+        0.07,
+        0.29
+       ],
+       "min_y": -0.01
+      },
+      "broadleaf_a_LOD1": {
+       "tris": 1031,
+       "size_m": [
+        0.22,
+        0.07,
+        0.29
+       ],
+       "min_y": -0.01
+      },
+      "broadleaf_a_LOD2": {
+       "tris": 361,
+       "size_m": [
+        0.22,
+        0.07,
+        0.29
+       ],
+       "min_y": -0.01
+      },
+      "broadleaf_b_LOD0": {
+       "tris": 2273,
+       "size_m": [
+        0.19,
+        0.07,
+        0.2
+       ],
+       "min_y": 0
+      },
+      "broadleaf_b_LOD1": {
+       "tris": 848,
+       "size_m": [
+        0.19,
+        0.07,
+        0.2
+       ],
+       "min_y": 0
+      },
+      "broadleaf_b_LOD2": {
+       "tris": 303,
+       "size_m": [
+        0.19,
+        0.07,
+        0.2
+       ],
+       "min_y": 0
+      }
+     }
+    }
+   },
+   "use": "Low ground filler. Life size is 0.2 to 0.3 m, scale 1.5 to 2 is fine.",
+   "source": [
+    {
+     "name": "weed_plant_02",
+     "url": "https://polyhaven.com/a/weed_plant_02",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "mosstuft",
+   "realism": "real when small",
+   "files": {
+    "desktop": {
+     "file": "models/mosstuft.glb",
+     "kb": 94.6,
+     "textures": [
+      "mosstuft_orm 256x256",
+      "mosstuft_color 256x256",
+      "mosstuft_normal 256x256"
+     ],
+     "nodes": {
+      "mosstuft_a_LOD0": {
+       "tris": 1382,
+       "size_m": [
+        0.2,
+        0.06,
+        0.19
+       ],
+       "min_y": 0
+      },
+      "mosstuft_a_LOD1": {
+       "tris": 652,
+       "size_m": [
+        0.19,
+        0.07,
+        0.2
+       ],
+       "min_y": 0
+      },
+      "mosstuft_a_LOD2": {
+       "tris": 258,
+       "size_m": [
+        0.19,
+        0.09,
+        0.19
+       ],
+       "min_y": 0
+      }
+     }
+    },
+    "phone": {
+     "file": "models/mosstuft-m.glb",
+     "kb": 81.5,
+     "textures": [
+      "mosstuft_orm 128x128",
+      "mosstuft_color 128x128",
+      "mosstuft_normal 128x128"
+     ],
+     "nodes": {
+      "mosstuft_a_LOD0": {
+       "tris": 1382,
+       "size_m": [
+        0.2,
+        0.06,
+        0.19
+       ],
+       "min_y": 0
+      },
+      "mosstuft_a_LOD1": {
+       "tris": 652,
+       "size_m": [
+        0.19,
+        0.07,
+        0.2
+       ],
+       "min_y": 0
+      },
+      "mosstuft_a_LOD2": {
+       "tris": 258,
+       "size_m": [
+        0.19,
+        0.09,
+        0.19
+       ],
+       "min_y": 0
+      }
+     }
+    }
+   },
+   "use": "Close-up moss on the rock or log nearest the camera only.",
+   "source": [
+    {
+     "name": "moss_01",
+     "url": "https://polyhaven.com/a/moss_01",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "rock",
+   "realism": "truly real",
+   "files": {
+    "desktop": {
+     "file": "models/rock.glb",
+     "kb": 1111.6,
+     "textures": [
+      "rock_orm 2048x2048",
+      "rock_color 2048x2048",
+      "rock_normal 2048x2048"
+     ],
+     "nodes": {
+      "rock_a_LOD0": {
+       "tris": 4000,
+       "size_m": [
+        1.69,
+        0.74,
+        1.21
+       ],
+       "min_y": -0.12
+      },
+      "rock_a_LOD1": {
+       "tris": 1400,
+       "size_m": [
+        1.69,
+        0.75,
+        1.21
+       ],
+       "min_y": -0.12
+      },
+      "rock_a_LOD2": {
+       "tris": 400,
+       "size_m": [
+        1.69,
+        0.74,
+        1.21
+       ],
+       "min_y": -0.12
+      },
+      "rock_b_LOD0": {
+       "tris": 4000,
+       "size_m": [
+        1.96,
+        1.31,
+        1.53
+       ],
+       "min_y": -0.21
+      },
+      "rock_b_LOD1": {
+       "tris": 1400,
+       "size_m": [
+        1.95,
+        1.3,
+        1.52
+       ],
+       "min_y": -0.21
+      },
+      "rock_b_LOD2": {
+       "tris": 400,
+       "size_m": [
+        1.96,
+        1.29,
+        1.53
+       ],
+       "min_y": -0.21
+      },
+      "rock_c_LOD0": {
+       "tris": 4000,
+       "size_m": [
+        2.09,
+        1.25,
+        1.14
+       ],
+       "min_y": -0.2
+      },
+      "rock_c_LOD1": {
+       "tris": 1400,
+       "size_m": [
+        2.09,
+        1.26,
+        1.13
+       ],
+       "min_y": -0.2
+      },
+      "rock_c_LOD2": {
+       "tris": 400,
+       "size_m": [
+        2.1,
+        1.25,
+        1.14
+       ],
+       "min_y": -0.2
+      },
+      "rock_d_LOD0": {
+       "tris": 2500,
+       "size_m": [
+        1.2,
+        0.53,
+        0.98
+       ],
+       "min_y": -0.08
+      },
+      "rock_d_LOD1": {
+       "tris": 900,
+       "size_m": [
+        1.21,
+        0.52,
+        0.98
+       ],
+       "min_y": -0.08
+      },
+      "rock_d_LOD2": {
+       "tris": 260,
+       "size_m": [
+        1.21,
+        0.52,
+        0.98
+       ],
+       "min_y": -0.08
+      }
+     }
+    },
+    "phone": {
+     "file": "models/rock-m.glb",
+     "kb": 326.3,
+     "textures": [
+      "rock_orm 1024x1024",
+      "rock_color 1024x1024",
+      "rock_normal 1024x1024"
+     ],
+     "nodes": {
+      "rock_a_LOD1": {
+       "tris": 1400,
+       "size_m": [
+        1.69,
+        0.75,
+        1.21
+       ],
+       "min_y": -0.12
+      },
+      "rock_a_LOD2": {
+       "tris": 400,
+       "size_m": [
+        1.69,
+        0.74,
+        1.21
+       ],
+       "min_y": -0.12
+      },
+      "rock_b_LOD1": {
+       "tris": 1400,
+       "size_m": [
+        1.95,
+        1.3,
+        1.52
+       ],
+       "min_y": -0.21
+      },
+      "rock_b_LOD2": {
+       "tris": 400,
+       "size_m": [
+        1.96,
+        1.29,
+        1.53
+       ],
+       "min_y": -0.21
+      },
+      "rock_c_LOD1": {
+       "tris": 1400,
+       "size_m": [
+        2.09,
+        1.26,
+        1.13
+       ],
+       "min_y": -0.2
+      },
+      "rock_c_LOD2": {
+       "tris": 400,
+       "size_m": [
+        2.1,
+        1.25,
+        1.14
+       ],
+       "min_y": -0.2
+      },
+      "rock_d_LOD1": {
+       "tris": 900,
+       "size_m": [
+        1.21,
+        0.52,
+        0.98
+       ],
+       "min_y": -0.08
+      },
+      "rock_d_LOD2": {
+       "tris": 260,
+       "size_m": [
+        1.21,
+        0.52,
+        0.98
+       ],
+       "min_y": -0.08
+      }
+     }
+    }
+   },
+   "use": "Bank and stream rocks a to d. Rebaked wet and mossy. Keep the underside in the ground or water.",
+   "source": [
+    {
+     "name": "rock_moss_set_02",
+     "url": "https://polyhaven.com/a/rock_moss_set_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "log",
+   "realism": "truly real",
+   "files": {
+    "desktop": {
+     "file": "models/log.glb",
+     "kb": 984.8,
+     "textures": [
+      "log_orm 2048x1024",
+      "log_color 2048x1024",
+      "log_normal 2048x1024"
+     ],
+     "nodes": {
+      "log_a_LOD0": {
+       "tris": 9000,
+       "size_m": [
+        4.06,
+        1.05,
+        1.06
+       ],
+       "min_y": -0.08
+      },
+      "log_a_LOD1": {
+       "tris": 3500,
+       "size_m": [
+        4.06,
+        1.05,
+        1.05
+       ],
+       "min_y": -0.08
+      },
+      "log_a_LOD2": {
+       "tris": 1000,
+       "size_m": [
+        4.01,
+        1.05,
+        1.04
+       ],
+       "min_y": -0.08
+      }
+     }
+    },
+    "phone": {
+     "file": "models/log-m.glb",
+     "kb": 288.7,
+     "textures": [
+      "log_orm 1024x512",
+      "log_color 1024x512",
+      "log_normal 1024x512"
+     ],
+     "nodes": {
+      "log_a_LOD1": {
+       "tris": 3500,
+       "size_m": [
+        4.06,
+        1.05,
+        1.05
+       ],
+       "min_y": -0.08
+      },
+      "log_a_LOD2": {
+       "tris": 1000,
+       "size_m": [
+        4.01,
+        1.05,
+        1.04
+       ],
+       "min_y": -0.08
+      }
+     }
+    }
+   },
+   "use": "Fallen log, one strong diagonal. Best single prop.",
+   "source": [
+    {
+     "name": "dead_tree_trunk_02",
+     "url": "https://polyhaven.com/a/dead_tree_trunk_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "roots",
+   "realism": "truly real from the front",
+   "files": {
+    "desktop": {
+     "file": "models/roots.glb",
+     "kb": 1209,
+     "textures": [
+      "roots_orm 1536x1536",
+      "roots_color 1536x1536",
+      "roots_normal 1536x1536"
+     ],
+     "nodes": {
+      "roots_a_LOD0": {
+       "tris": 11999,
+       "size_m": [
+        4.12,
+        1.51,
+        2.69
+       ],
+       "min_y": -0.04
+      },
+      "roots_a_LOD1": {
+       "tris": 4500,
+       "size_m": [
+        4.12,
+        1.51,
+        2.69
+       ],
+       "min_y": -0.04
+      },
+      "roots_a_LOD2": {
+       "tris": 1299,
+       "size_m": [
+        4.13,
+        1.49,
+        2.67
+       ],
+       "min_y": -0.04
+      }
+     }
+    },
+    "phone": {
+     "file": "models/roots-m.glb",
+     "kb": 362.6,
+     "textures": [
+      "roots_orm 768x768",
+      "roots_color 768x768",
+      "roots_normal 768x768"
+     ],
+     "nodes": {
+      "roots_a_LOD1": {
+       "tris": 4500,
+       "size_m": [
+        4.12,
+        1.51,
+        2.69
+       ],
+       "min_y": -0.04
+      },
+      "roots_a_LOD2": {
+       "tris": 1299,
+       "size_m": [
+        4.13,
+        1.49,
+        2.67
+       ],
+       "min_y": -0.04
+      }
+     }
+    }
+   },
+   "use": "Root bank for the mid ground. The back and side edges are a cut slab: face the +z side to the camera and hide the edges with ferns and rocks.",
+   "source": [
+    {
+     "name": "root_cluster_01",
+     "url": "https://polyhaven.com/a/root_cluster_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "branch",
+   "realism": "truly real",
+   "files": {
+    "desktop": {
+     "file": "models/branch.glb",
+     "kb": 295.6,
+     "textures": [
+      "branch_orm 512x512",
+      "branch_color 512x512",
+      "branch_normal 512x512"
+     ],
+     "nodes": {
+      "branch_a_LOD0": {
+       "tris": 3999,
+       "size_m": [
+        0.32,
+        0.34,
+        1.3
+       ],
+       "min_y": -0.03
+      },
+      "branch_a_LOD1": {
+       "tris": 1599,
+       "size_m": [
+        0.32,
+        0.34,
+        1.3
+       ],
+       "min_y": -0.03
+      },
+      "branch_a_LOD2": {
+       "tris": 499,
+       "size_m": [
+        0.32,
+        0.34,
+        1.3
+       ],
+       "min_y": -0.02
+      },
+      "branch_b_LOD0": {
+       "tris": 3000,
+       "size_m": [
+        0.15,
+        0.14,
+        1.04
+       ],
+       "min_y": -0.01
+      },
+      "branch_b_LOD1": {
+       "tris": 1200,
+       "size_m": [
+        0.15,
+        0.14,
+        1.04
+       ],
+       "min_y": -0.01
+      },
+      "branch_b_LOD2": {
+       "tris": 400,
+       "size_m": [
+        0.15,
+        0.14,
+        1.03
+       ],
+       "min_y": -0.01
+      }
+     }
+    },
+    "phone": {
+     "file": "models/branch-m.glb",
+     "kb": 94.9,
+     "textures": [
+      "branch_orm 256x256",
+      "branch_color 256x256",
+      "branch_normal 256x256"
+     ],
+     "nodes": {
+      "branch_a_LOD1": {
+       "tris": 1599,
+       "size_m": [
+        0.32,
+        0.34,
+        1.3
+       ],
+       "min_y": -0.03
+      },
+      "branch_a_LOD2": {
+       "tris": 499,
+       "size_m": [
+        0.32,
+        0.34,
+        1.3
+       ],
+       "min_y": -0.02
+      },
+      "branch_b_LOD1": {
+       "tris": 1200,
+       "size_m": [
+        0.15,
+        0.14,
+        1.04
+       ],
+       "min_y": -0.01
+      },
+      "branch_b_LOD2": {
+       "tris": 400,
+       "size_m": [
+        0.15,
+        0.14,
+        1.03
+       ],
+       "min_y": -0.01
+      }
+     }
+    }
+   },
+   "use": "Small fallen branches.",
+   "source": [
+    {
+     "name": "dry_branches_medium_01",
+     "url": "https://polyhaven.com/a/dry_branches_medium_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "trunk_a",
+   "realism": "good from 4 m, silhouette or mist",
+   "files": {
+    "desktop": {
+     "file": "models/trunk_a.glb",
+     "kb": 1260.6,
+     "textures": [
+      "trunk_a_orm 1024x2048",
+      "trunk_a_color 1024x2048",
+      "trunk_a_normal 1024x2048"
+     ],
+     "nodes": {
+      "trunk_a_LOD0": {
+       "tris": 6480,
+       "size_m": [
+        2.7,
+        7.12,
+        2.46
+       ],
+       "min_y": -0.08
+      },
+      "trunk_a_LOD1": {
+       "tris": 2199,
+       "size_m": [
+        2.7,
+        7.12,
+        2.46
+       ],
+       "min_y": -0.08
+      },
+      "trunk_a_LOD2": {
+       "tris": 600,
+       "size_m": [
+        2.69,
+        7.12,
+        2.44
+       ],
+       "min_y": -0.09
+      }
+     }
+    },
+    "phone": {
+     "file": "models/trunk_a-m.glb",
+     "kb": 304.6,
+     "textures": [
+      "trunk_a_orm 512x1024",
+      "trunk_a_color 512x1024",
+      "trunk_a_normal 512x1024"
+     ],
+     "nodes": {
+      "trunk_a_LOD1": {
+       "tris": 2199,
+       "size_m": [
+        2.7,
+        7.12,
+        2.46
+       ],
+       "min_y": -0.08
+      },
+      "trunk_a_LOD2": {
+       "tris": 600,
+       "size_m": [
+        2.69,
+        7.12,
+        2.44
+       ],
+       "min_y": -0.09
+      }
+     }
+    }
+   },
+   "use": "Buttressed rainforest trunk, sculpted for this project, 7 m tall. Let the top leave the frame.",
+   "source": [
+    {
+     "name": "japanese_camphor_bark",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "licence": "CC0"
+    },
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "trunk_b",
+   "realism": "background only",
+   "files": {
+    "desktop": {
+     "file": "models/trunk_b.glb",
+     "kb": 281.7,
+     "textures": [
+      "trunk_b_orm 512x1024",
+      "trunk_b_color 512x1024",
+      "trunk_b_normal 512x1024"
+     ],
+     "nodes": {
+      "trunk_b_LOD0": {
+       "tris": 6480,
+       "size_m": [
+        0.7,
+        7.02,
+        0.62
+       ],
+       "min_y": -0.01
+      },
+      "trunk_b_LOD1": {
+       "tris": 2200,
+       "size_m": [
+        0.7,
+        7.02,
+        0.62
+       ],
+       "min_y": -0.01
+      },
+      "trunk_b_LOD2": {
+       "tris": 600,
+       "size_m": [
+        0.7,
+        7.02,
+        0.62
+       ],
+       "min_y": -0.01
+      }
+     }
+    },
+    "phone": {
+     "file": "models/trunk_b-m.glb",
+     "kb": 66.6,
+     "textures": [
+      "trunk_b_orm 256x512",
+      "trunk_b_color 256x512",
+      "trunk_b_normal 256x512"
+     ],
+     "nodes": {
+      "trunk_b_LOD1": {
+       "tris": 2200,
+       "size_m": [
+        0.7,
+        7.02,
+        0.62
+       ],
+       "min_y": -0.01
+      },
+      "trunk_b_LOD2": {
+       "tris": 600,
+       "size_m": [
+        0.7,
+        7.02,
+        0.62
+       ],
+       "min_y": -0.01
+      }
+     }
+    }
+   },
+   "use": "Plain slim trunk. Looks like a pole up close, use dark, behind mist, past 8 m.",
+   "source": [
+    {
+     "name": "chinese_hackberry_bark",
+     "url": "https://polyhaven.com/a/chinese_hackberry_bark",
+     "licence": "CC0"
+    },
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "id": "liana",
+   "realism": "background only",
+   "files": {
+    "desktop": {
+     "file": "models/liana.glb",
+     "kb": 490.8,
+     "textures": [
+      "liana_orm 512x1024",
+      "liana_color 512x1024",
+      "liana_normal 512x1024"
+     ],
+     "nodes": {
+      "liana_drape_LOD0": {
+       "tris": 1962,
+       "size_m": [
+        4.04,
+        1.14,
+        0.29
+       ],
+       "min_y": -1.12
+      },
+      "liana_drape_LOD1": {
+       "tris": 882,
+       "size_m": [
+        4.04,
+        1.14,
+        0.29
+       ],
+       "min_y": -1.12
+      },
+      "liana_drape_LOD2": {
+       "tris": 293,
+       "size_m": [
+        4.04,
+        1.14,
+        0.29
+       ],
+       "min_y": -1.11
+      },
+      "liana_loop_LOD0": {
+       "tris": 1962,
+       "size_m": [
+        0.57,
+        4.01,
+        0.38
+       ],
+       "min_y": -0.01
+      },
+      "liana_loop_LOD1": {
+       "tris": 882,
+       "size_m": [
+        0.57,
+        4.01,
+        0.38
+       ],
+       "min_y": -0.01
+      },
+      "liana_loop_LOD2": {
+       "tris": 293,
+       "size_m": [
+        0.57,
+        4.01,
+        0.38
+       ],
+       "min_y": 0
+      },
+      "liana_twist_LOD0": {
+       "tris": 3924,
+       "size_m": [
+        0.3,
+        5.01,
+        0.22
+       ],
+       "min_y": -0.01
+      },
+      "liana_twist_LOD1": {
+       "tris": 1765,
+       "size_m": [
+        0.3,
+        5.01,
+        0.22
+       ],
+       "min_y": -0.01
+      },
+      "liana_twist_LOD2": {
+       "tris": 587,
+       "size_m": [
+        0.3,
+        5.01,
+        0.22
+       ],
+       "min_y": -0.01
+      }
+     }
+    },
+    "phone": {
+     "file": "models/liana-m.glb",
+     "kb": 107.3,
+     "textures": [
+      "liana_orm 256x512",
+      "liana_color 256x512",
+      "liana_normal 256x512"
+     ],
+     "nodes": {
+      "liana_drape_LOD1": {
+       "tris": 882,
+       "size_m": [
+        4.04,
+        1.14,
+        0.29
+       ],
+       "min_y": -1.12
+      },
+      "liana_drape_LOD2": {
+       "tris": 293,
+       "size_m": [
+        4.04,
+        1.14,
+        0.29
+       ],
+       "min_y": -1.11
+      },
+      "liana_loop_LOD1": {
+       "tris": 882,
+       "size_m": [
+        0.57,
+        4.01,
+        0.38
+       ],
+       "min_y": -0.01
+      },
+      "liana_loop_LOD2": {
+       "tris": 293,
+       "size_m": [
+        0.57,
+        4.01,
+        0.38
+       ],
+       "min_y": 0
+      },
+      "liana_twist_LOD1": {
+       "tris": 1765,
+       "size_m": [
+        0.3,
+        5.01,
+        0.22
+       ],
+       "min_y": -0.01
+      },
+      "liana_twist_LOD2": {
+       "tris": 587,
+       "size_m": [
+        0.3,
+        5.01,
+        0.22
+       ],
+       "min_y": -0.01
+      }
+     }
+    }
+   },
+   "use": "twist and loop hang down from about 5 m and 4 m, drape spans 4 m between two high points and its pivot is level with its ends, twist and loop have the pivot at the lower end. A bit cable-like close up, keep dark and out of focus.",
+   "source": [
+    {
+     "name": "japanese_camphor_bark",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "licence": "CC0"
+    },
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "file": "tex/litter_color.webp",
+   "kb": 110.8,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Damp leaf litter, the main ground. Looks real.",
+   "source": [
+    {
+     "name": "forest_leaves_03",
+     "url": "https://polyhaven.com/a/forest_leaves_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/litter_color-m.webp",
+   "kb": 34.3,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Damp leaf litter, the main ground. Looks real.",
+   "source": [
+    {
+     "name": "forest_leaves_03",
+     "url": "https://polyhaven.com/a/forest_leaves_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/litter_normal.webp",
+   "kb": 444.2,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Damp leaf litter, the main ground. Looks real.",
+   "source": [
+    {
+     "name": "forest_leaves_03",
+     "url": "https://polyhaven.com/a/forest_leaves_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/litter_normal-m.webp",
+   "kb": 97.1,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Damp leaf litter, the main ground. Looks real.",
+   "source": [
+    {
+     "name": "forest_leaves_03",
+     "url": "https://polyhaven.com/a/forest_leaves_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/litter_orh.webp",
+   "kb": 176.9,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Damp leaf litter, the main ground. Looks real.",
+   "source": [
+    {
+     "name": "forest_leaves_03",
+     "url": "https://polyhaven.com/a/forest_leaves_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/litter_orh-m.webp",
+   "kb": 59,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Damp leaf litter, the main ground. Looks real.",
+   "source": [
+    {
+     "name": "forest_leaves_03",
+     "url": "https://polyhaven.com/a/forest_leaves_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/mud_color.webp",
+   "kb": 57.5,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Dark wet mud at the waterline. Roughness times 0.6 for wet. Looks real.",
+   "source": [
+    {
+     "name": "brown_mud_03",
+     "url": "https://polyhaven.com/a/brown_mud_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/mud_color-m.webp",
+   "kb": 14.8,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Dark wet mud at the waterline. Roughness times 0.6 for wet. Looks real.",
+   "source": [
+    {
+     "name": "brown_mud_03",
+     "url": "https://polyhaven.com/a/brown_mud_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/mud_normal.webp",
+   "kb": 273.1,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Dark wet mud at the waterline. Roughness times 0.6 for wet. Looks real.",
+   "source": [
+    {
+     "name": "brown_mud_03",
+     "url": "https://polyhaven.com/a/brown_mud_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/mud_normal-m.webp",
+   "kb": 76.9,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Dark wet mud at the waterline. Roughness times 0.6 for wet. Looks real.",
+   "source": [
+    {
+     "name": "brown_mud_03",
+     "url": "https://polyhaven.com/a/brown_mud_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/mud_orh.webp",
+   "kb": 128.8,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Dark wet mud at the waterline. Roughness times 0.6 for wet. Looks real.",
+   "source": [
+    {
+     "name": "brown_mud_03",
+     "url": "https://polyhaven.com/a/brown_mud_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/mud_orh-m.webp",
+   "kb": 43,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Dark wet mud at the waterline. Roughness times 0.6 for wet. Looks real.",
+   "source": [
+    {
+     "name": "brown_mud_03",
+     "url": "https://polyhaven.com/a/brown_mud_03",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/moss_color.webp",
+   "kb": 249.8,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Moss blend over ground and stone. Real under 1.5 m tiles.",
+   "source": [
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/moss_color-m.webp",
+   "kb": 50.5,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Moss blend over ground and stone. Real under 1.5 m tiles.",
+   "source": [
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/moss_normal.webp",
+   "kb": 430.1,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Moss blend over ground and stone. Real under 1.5 m tiles.",
+   "source": [
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/moss_normal-m.webp",
+   "kb": 54.7,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Moss blend over ground and stone. Real under 1.5 m tiles.",
+   "source": [
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/moss_orh.webp",
+   "kb": 258.4,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Moss blend over ground and stone. Real under 1.5 m tiles.",
+   "source": [
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.2,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/moss_orh-m.webp",
+   "kb": 56.9,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Moss blend over ground and stone. Real under 1.5 m tiles.",
+   "source": [
+    {
+     "name": "Moss002",
+     "url": "https://ambientcg.com/view?id=Moss002",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.2,
+   "for": "phone"
+  },
+  {
+   "file": "tex/bark_color.webp",
+   "kb": 152.9,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Fine vertical bark.",
+   "source": [
+    {
+     "name": "japanese_camphor_bark",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/bark_color-m.webp",
+   "kb": 35.4,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Fine vertical bark.",
+   "source": [
+    {
+     "name": "japanese_camphor_bark",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "phone"
+  },
+  {
+   "file": "tex/bark_normal.webp",
+   "kb": 377.5,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Fine vertical bark.",
+   "source": [
+    {
+     "name": "japanese_camphor_bark",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/bark_normal-m.webp",
+   "kb": 70.9,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Fine vertical bark.",
+   "source": [
+    {
+     "name": "japanese_camphor_bark",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "phone"
+  },
+  {
+   "file": "tex/bark_orh.webp",
+   "kb": 153.4,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Fine vertical bark.",
+   "source": [
+    {
+     "name": "japanese_camphor_bark",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/bark_orh-m.webp",
+   "kb": 46.5,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Fine vertical bark.",
+   "source": [
+    {
+     "name": "japanese_camphor_bark",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "phone"
+  },
+  {
+   "file": "tex/barkfine_color.webp",
+   "kb": 158,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Deep fissured bark.",
+   "source": [
+    {
+     "name": "bark_willow_02",
+     "url": "https://polyhaven.com/a/bark_willow_02",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/barkfine_color-m.webp",
+   "kb": 42.9,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Deep fissured bark.",
+   "source": [
+    {
+     "name": "bark_willow_02",
+     "url": "https://polyhaven.com/a/bark_willow_02",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "phone"
+  },
+  {
+   "file": "tex/barkfine_normal.webp",
+   "kb": 420.5,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Deep fissured bark.",
+   "source": [
+    {
+     "name": "bark_willow_02",
+     "url": "https://polyhaven.com/a/bark_willow_02",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/barkfine_normal-m.webp",
+   "kb": 83.8,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Deep fissured bark.",
+   "source": [
+    {
+     "name": "bark_willow_02",
+     "url": "https://polyhaven.com/a/bark_willow_02",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "phone"
+  },
+  {
+   "file": "tex/barkfine_orh.webp",
+   "kb": 142.4,
+   "px": [
+    1024,
+    1024
+   ],
+   "use": "Deep fissured bark.",
+   "source": [
+    {
+     "name": "bark_willow_02",
+     "url": "https://polyhaven.com/a/bark_willow_02",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "desktop"
+  },
+  {
+   "file": "tex/barkfine_orh-m.webp",
+   "kb": 45.7,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Deep fissured bark.",
+   "source": [
+    {
+     "name": "bark_willow_02",
+     "url": "https://polyhaven.com/a/bark_willow_02",
+     "licence": "CC0"
+    }
+   ],
+   "tile_m": 1.5,
+   "for": "phone"
+  },
+  {
+   "file": "tex/leaves_color.webp",
+   "kb": 58.8,
+   "px": [
+    1024,
+    512
+   ],
+   "use": "Leaf atlas with alpha: left half 2x3 fallen brown leaves, right half 3x2 green leaves. Drifting and floating leaves.",
+   "source": [
+    {
+     "name": "LeafSet008",
+     "url": "https://ambientcg.com/view?id=LeafSet008",
+     "licence": "CC0"
+    },
+    {
+     "name": "LeafSet022",
+     "url": "https://ambientcg.com/view?id=LeafSet022",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "tex/leaves_normal.webp",
+   "kb": 37.6,
+   "px": [
+    1024,
+    512
+   ],
+   "use": "Normals for the leaf atlas.",
+   "source": [
+    {
+     "name": "LeafSet008",
+     "url": "https://ambientcg.com/view?id=LeafSet008",
+     "licence": "CC0"
+    },
+    {
+     "name": "LeafSet022",
+     "url": "https://ambientcg.com/view?id=LeafSet022",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "tex/water_normal.webp",
+   "kb": 18.5,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Exactly tiling calm ripples, made by inverse FFT for this project. Scroll two copies at different scales.",
+   "source": []
+  },
+  {
+   "file": "tex/water_drops_normal.webp",
+   "kb": 11.7,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Exactly tiling drip rings, made for this project. Static, so fade it in and out or use it faintly.",
+   "source": []
+  },
+  {
+   "file": "tex/noise.webp",
+   "kb": 39.7,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Exactly tiling noise, R soft cloud, G finer cloud, B ridges. Mist, god ray breakup, wetness. Linear data.",
+   "source": []
+  },
+  {
+   "file": "tex/canopy_mask.webp",
+   "kb": 28.3,
+   "px": [
+    512,
+    512
+   ],
+   "use": "Exactly tiling canopy light mask, white is open sky. Sun cookie, dapple and god ray mask.",
+   "source": [
+    {
+     "name": "jacaranda_tree",
+     "url": "https://polyhaven.com/a/jacaranda_tree",
+     "licence": "CC0"
+    }
+   ]
+  }
+ ],
+ "environment": [
+  {
+   "file": "env/mossy_1k.hdr",
+   "kb": 1792.1,
+   "use": "Sharp sky and reflections on water, optional.",
+   "sun_direction_three": [
+    0.524,
+    0.681,
+    0.512
+   ],
+   "source": [
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "env/mossy_512.hdr",
+   "kb": 453.4,
+   "use": "Default lighting for desktop.",
+   "sun_direction_three": [
+    0.524,
+    0.681,
+    0.512
+   ],
+   "source": [
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "env/mossy_256.hdr",
+   "kb": 114.7,
+   "use": "Default lighting for phones.",
+   "sun_direction_three": [
+    0.524,
+    0.681,
+    0.512
+   ],
+   "source": [
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "env/rainforest_512.hdr",
+   "kb": 456.9,
+   "use": "Brighter, sunnier alternative.",
+   "sun_direction_three": [
+    0.834,
+    0.439,
+    0.334
+   ],
+   "source": [
+    {
+     "name": "rainforest_trail",
+     "url": "https://polyhaven.com/a/rainforest_trail",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "env/rainforest_256.hdr",
+   "kb": 115.5,
+   "use": "Brighter alternative for phones.",
+   "sun_direction_three": [
+    0.834,
+    0.439,
+    0.334
+   ],
+   "source": [
+    {
+     "name": "rainforest_trail",
+     "url": "https://polyhaven.com/a/rainforest_trail",
+     "licence": "CC0"
+    }
+   ]
+  }
+ ],
+ "plates": [
+  {
+   "file": "plates/forest_far.webp",
+   "kb": 83.7,
+   "px": [
+    2048,
+    883
+   ],
+   "use": "Deep forest backdrop, opaque, lens blurred, sun gaps upper right and left. Looks like a film still. The forest is a real photograph (the mossy_forest HDRI) seen through a path-traced lens and thin mist.",
+   "source": [
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "plates/forest_far-m.webp",
+   "kb": 36.7,
+   "px": [
+    1024,
+    442
+   ],
+   "use": "Deep forest backdrop, opaque, lens blurred, sun gaps upper right and left. Looks like a film still. The forest is a real photograph (the mossy_forest HDRI) seen through a path-traced lens and thin mist.",
+   "source": [
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "plates/understorey_mid.webp",
+   "kb": 57.2,
+   "px": [
+    1600,
+    186
+   ],
+   "use": "Low band of path-traced plants with alpha, sits over the bottom of forest_far for parallax. Put live ground or water over its lower edge.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ]
+  },
+  {
+   "file": "plates/understorey_mid-m.webp",
+   "kb": 22.3,
+   "px": [
+    800,
+    93
+   ],
+   "use": "Low band of path-traced plants with alpha, sits over the bottom of forest_far for parallax. Put live ground or water over its lower edge.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ]
+  }
+ ],
+ "sprites": [
+  {
+   "file": "sprites/card_anthurium.webp",
+   "kb": 9.6,
+   "px": [
+    374,
+    217
+   ],
+   "use": "Single plant card, pivot at bottom centre. Far scatter.",
+   "source": [
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_anthurium_normal.webp",
+   "kb": 7.9,
+   "px": [
+    374,
+    217
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_calathea.webp",
+   "kb": 13.3,
+   "px": [
+    369,
+    259
+   ],
+   "use": "Single plant card, pivot at bottom centre. Far scatter.",
+   "source": [
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_calathea_normal.webp",
+   "kb": 7.2,
+   "px": [
+    369,
+    259
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_fern.webp",
+   "kb": 21.5,
+   "px": [
+    429,
+    200
+   ],
+   "use": "Single plant card, pivot at bottom centre. Far scatter.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_fern_normal.webp",
+   "kb": 11.2,
+   "px": [
+    429,
+    200
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_pachira.webp",
+   "kb": 24.5,
+   "px": [
+    314,
+    362
+   ],
+   "use": "Single plant card, pivot at bottom centre. Far scatter.",
+   "source": [
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_pachira_normal.webp",
+   "kb": 14.3,
+   "px": [
+    314,
+    362
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_philodendron.webp",
+   "kb": 22.7,
+   "px": [
+    331,
+    298
+   ],
+   "use": "Single plant card, pivot at bottom centre. Far scatter.",
+   "source": [
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/card_philodendron_normal.webp",
+   "kb": 11.9,
+   "px": [
+    331,
+    298
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 2.344
+  },
+  {
+   "file": "sprites/frame_bottom.webp",
+   "kb": 117.6,
+   "px": [
+    1536,
+    320
+   ],
+   "use": "Framing plants, sharp. Attach to the bottom edge.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    },
+    {
+     "name": "weed_plant_02",
+     "url": "https://polyhaven.com/a/weed_plant_02",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 1.667
+  },
+  {
+   "file": "sprites/frame_bottom_normal.webp",
+   "kb": 80.3,
+   "px": [
+    1536,
+    320
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    },
+    {
+     "name": "weed_plant_02",
+     "url": "https://polyhaven.com/a/weed_plant_02",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 1.667
+  },
+  {
+   "file": "sprites/frame_bottom_soft.webp",
+   "kb": 45.2,
+   "px": [
+    768,
+    160
+   ],
+   "use": "Same picture with true path-traced lens blur. Use this one near the camera.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    },
+    {
+     "name": "weed_plant_02",
+     "url": "https://polyhaven.com/a/weed_plant_02",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "soft",
+   "mm_per_px": 3.334
+  },
+  {
+   "file": "sprites/frame_left.webp",
+   "kb": 92.5,
+   "px": [
+    519,
+    1152
+   ],
+   "use": "Framing plants, sharp. Attach to the left edge.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 1.176
+  },
+  {
+   "file": "sprites/frame_left_normal.webp",
+   "kb": 71.3,
+   "px": [
+    519,
+    1152
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 1.176
+  },
+  {
+   "file": "sprites/frame_left_soft.webp",
+   "kb": 45.6,
+   "px": [
+    259,
+    576
+   ],
+   "use": "Same picture with true path-traced lens blur. Use this one near the camera.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "soft",
+   "mm_per_px": 2.352
+  },
+  {
+   "file": "sprites/frame_right.webp",
+   "kb": 81,
+   "px": [
+    620,
+    1152
+   ],
+   "use": "Framing plants, sharp. Attach to the right edge.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 1.176
+  },
+  {
+   "file": "sprites/frame_right_normal.webp",
+   "kb": 75.6,
+   "px": [
+    620,
+    1152
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 1.176
+  },
+  {
+   "file": "sprites/frame_right_soft.webp",
+   "kb": 51.7,
+   "px": [
+    310,
+    576
+   ],
+   "use": "Same picture with true path-traced lens blur. Use this one near the camera.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "soft",
+   "mm_per_px": 2.352
+  },
+  {
+   "file": "sprites/frame_top.webp",
+   "kb": 150.3,
+   "px": [
+    1536,
+    330
+   ],
+   "use": "Framing plants, sharp. Attach to the top edge.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "color",
+   "mm_per_px": 1.667
+  },
+  {
+   "file": "sprites/frame_top_normal.webp",
+   "kb": 94.8,
+   "px": [
+    1536,
+    330
+   ],
+   "use": "Camera space normals (x right, y up, z to camera), not cropped to alpha.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "normal",
+   "mm_per_px": 1.667
+  },
+  {
+   "file": "sprites/frame_top_soft.webp",
+   "kb": 57.2,
+   "px": [
+    768,
+    165
+   ],
+   "use": "Same picture with true path-traced lens blur. Use this one near the camera.",
+   "source": [
+    {
+     "name": "fern_02",
+     "url": "https://polyhaven.com/a/fern_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "anthurium_botany_01",
+     "url": "https://polyhaven.com/a/anthurium_botany_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "calathea_orbifolia_01",
+     "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "potted_plant_02",
+     "url": "https://polyhaven.com/a/potted_plant_02",
+     "licence": "CC0"
+    },
+    {
+     "name": "pachira_aquatica_01",
+     "url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "licence": "CC0"
+    },
+    {
+     "name": "mossy_forest",
+     "url": "https://polyhaven.com/a/mossy_forest",
+     "licence": "CC0"
+    }
+   ],
+   "kind": "soft",
+   "mm_per_px": 3.334
+  }
+ ]
+}
