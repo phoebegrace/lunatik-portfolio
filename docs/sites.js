@@ -22,6 +22,6 @@ const SITES = [
     line: 'Point to where it leaks and find out what to do before anyone arrives.',
     feats: ['A problem finder: tap the tap, the toilet or the drain on a photo', 'A leak meter that counts litres and pesos as you change the drip', 'A quote that adds up as you tick, then books an ordinary or emergency visit'] },
   { id: 'ging', real: true, name: 'Ging', kind: 'Home massage', repo: 'ging-massage', tint: '#e2ecea', on: '#17353f', dot: '#2a5f6d',
-    line: 'A soft, puffy word that gives way when you rub it. This one is a real business.',
-    feats: ['Press and hold a tight knot until it lets go, and get a massage suggestion', 'Put ventosa cups and a heat pad on the screen before you try them at home', 'Slide the sun to pick a time: the house goes from morning to night, and the text to send is written for you'] },
+    line: 'Everything you need to know before you call. This one is a real business.',
+    feats: ['Each massage explained, with a table that helps you choose', 'What to do before, during and after, and when to ask a doctor first', 'Pick the massage, day and time, and the text to send is written for you'] },
 ];

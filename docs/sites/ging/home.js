@@ -1,6 +1,6 @@
 (() => {
   const { $, $$, calm } = window.Ging, hero = $('.hero'), mega = $('.mega'), cv = $('#word');
-  // The word is made of muscle fibre. It arrives wrung up, lets go, and gives way under your hand.
+  // The word is soft satin. It arrives a little wrung up, lets go, and gives way under your hand.
   let F = null, t0 = 0, pv = 0, over = false, touched = false, demo = calm ? 1 : 0; const to = { x: 0, y: 0 }, was = { x: 0, y: 0 };
   const start = () => {
     F = Fibre(cv, {
@@ -23,25 +23,13 @@
   };
   document.fonts.load('800 200px Onest', 'Massage').then(start, start);
 
-  // The visit: morning, evening, through the door, into the room. All of it follows the scroll.
-  const trip = $('#trip'), cam = $('.cam', trip), night = $('.night', trip), room = $('.room', trip), rimg = $('img', room), caps = $$('.caps li', trip);
-  const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (v, a, b) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
-  const go = p => {
-    const W = trip.clientWidth, H = $('.stage', trip).clientHeight, s = Math.max(W / 1800, H / 1013), pos = W < 821 ? .57 : .5, ox = (W - 1800 * s) * pos, oy = (H - 1013 * s) * .5;
-    const x = ox + 1800 * s * .5635, y = oy + 1013 * s * .55, z = sm(p, .34, .74), a = sm(p, .6, .9), k = 1 + z * z * 5.2, dw = 38 * s * k, dh = 145 * s * k, my = y + 30 * s * k * .1;
-    cam.style.transformOrigin = `${x}px ${y}px`; cam.style.transform = `scale(${k})`; night.style.opacity = 1 - sm(p, .08, .38);
-    const l = (x - dw) * (1 - a), r = (W - x - dw) * (1 - a), t = (my - dh * .95) * (1 - a), b = (H - my - dh * .95) * (1 - a), R = (dw * 1.3) * (1 - a) + a * 0;
-    room.style.visibility = p > .5 ? 'visible' : 'hidden'; room.style.opacity = sm(p, .52, .62); room.style.clipPath = `inset(${Math.max(0, t)}px ${Math.max(0, r)}px ${Math.max(0, b)}px ${Math.max(0, l)}px round ${R}px ${R}px 0 0)`; rimg.style.transform = `scale(${1.35 - .35 * sm(p, .55, 1)})`;
-    const i = p < .2 ? 0 : p < .74 ? 1 : 2; caps.forEach((c, j) => c.classList.toggle('on', j === i));
-  };
   if (window.gsap) {
-    gsap.registerPlugin(ScrollTrigger); gsap.ticker.lagSmoothing(0); let p = 0; ScrollTrigger.create({ trigger: trip, start: 'top top', end: 'bottom bottom', scrub: calm ? true : 1.1, onUpdate: s => { p = s.progress; go(p); }, onRefresh: s => { p = s.progress; go(p); } });
+    gsap.registerPlugin(ScrollTrigger); gsap.ticker.lagSmoothing(0); 
     if (!calm) {
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } }).from('.me', { yPercent: 9, autoAlpha: 0, duration: 1.2 }, .1).from('.rest,.hero-b', { y: 24, autoAlpha: 0, duration: 1.2, ease: 'power3.out', stagger: .1 }, .45);
       if (scrollY > 200) tl.progress(1);
       gsap.fromTo([cv, mega], { yPercent: 0 }, { yPercent: 30, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
       gsap.to('.me', { yPercent: 5, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } }); gsap.to('.hero-b,.rest', { yPercent: -28, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.fromTo('.num', { xPercent: 12 }, { xPercent: 0, ease: 'none', scrollTrigger: { trigger: 'footer', start: 'top bottom', end: 'bottom bottom', scrub: true } });
     }
-  } else go(0);
+  }
 })();
