@@ -1,15 +1,15 @@
 // From the account to the ticket: who may choose, the cart and its ten minutes, the one open window, the link to another device,
 // checkout, ticket machine, profile, sharing and resale. app.js draws the arena and asks here; each screen is a module of its own
 // and is loaded the first time it is needed.
-import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, standOf, isV, isOpen, placeName, info, isResale, canBuy, booked, stood, standLeft, turned, price } from './model.js?v=4';
-import * as K from './store.js?v=2';
+import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, standOf, isV, isOpen, placeName, info, isResale, canBuy, booked, stood, standLeft, turned, price } from './model.js?v=5';
+import * as K from './store.js?v=3';
 
 export const HOLD = 10 * 60e3;
 const sheet = href => document.querySelector(`link[href="${href}"]`) ? null : new Promise(r => { const l = document.createElement('link'); Object.assign(l, { rel: 'stylesheet', href, onload: r, onerror: r }); document.head.append(l); setTimeout(r, 4000) });
 const PARTS = {
-  home: () => [import('./home.js?v=6'), sheet('home.css?v=5')], artist: () => [import('./artist.js?v=5')],
-  access: () => [import('./access.js?v=2'), sheet('access.css?v=2')], queue: () => [import('./queue.js?v=2'), sheet('queue.css?v=2')], checkout: () => [import('./checkout.js?v=2'), sheet('checkout.css?v=2')],
-  profile: () => [import('./profile.js?v=2'), sheet('profile.css?v=2')], resale: () => [import('./resale.js?v=2'), sheet('resale.css?v=2')], share: () => [import('./share.js?v=2'), sheet('share.css?v=2')],
+  home: () => [import('./home.js?v=7'), sheet('home.css?v=6')], artist: () => [import('./artist.js?v=5')],
+  access: () => [import('./access.js?v=2'), sheet('access.css?v=2')], queue: () => [import('./queue.js?v=3'), sheet('queue.css?v=2')], checkout: () => [import('./checkout.js?v=2'), sheet('checkout.css?v=2')],
+  profile: () => [import('./profile.js?v=5'), sheet('profile.css?v=2')], resale: () => [import('./resale.js?v=2'), sheet('resale.css?v=2')], share: () => [import('./share.js?v=2'), sheet('share.css?v=2')],
 }, got = {};
 export const load = n => got[n] ||= Promise.all(PARTS[n]()).then(([m]) => got[n].m = m).catch(e => { delete got[n]; throw e });
 export const loaded = n => got[n]?.m;

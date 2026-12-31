@@ -58,6 +58,6 @@ export function keepOrders(all, plain) {
 }
 
 // ---- settings -----------------------------------------------------------------------------------------------------------
-export const settings = who => { const a = get(L, 'pa-settings', {})?.[who || '']; return { methods: [], preferred: null, sound: false, reminders: false, ...(a && typeof a === 'object' ? a : {}) } };
+export const settings = who => { const a = get(L, 'pa-settings', {})?.[who || '']; return { methods: [], preferred: null, sound: true, reminders: false, ...(a && typeof a === 'object' ? a : {}) } };
 export const keepSettings = (who, s) => put(L, 'pa-settings', { ...(get(L, 'pa-settings', {}) || {}), [who || '']: s });
 export const moveSettings = (from, to) => { const a = get(L, 'pa-settings', {}) || {}; if (a[from] && from !== to) { a[to] = a[from]; delete a[from]; put(L, 'pa-settings', a) } };

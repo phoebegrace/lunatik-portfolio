@@ -58,7 +58,7 @@ export function openProfile({ host, tab = 'tickets', account, orders = [], setti
     <div class="u-main"></div><p class="u-vh" role="status"></p><div class="u-note" aria-hidden="true" hidden></div></section>`);
   const main = root.querySelector('.u-main'), $ = s => root.querySelector(s); let noteT, sayT;
   const say = (t, show = true) => { clearTimeout(sayT); $('[role=status]').textContent = ''; sayT = setTimeout(() => { $('[role=status]').textContent = t }, 60); if (!show) return; const n = $('.u-note'); n.textContent = t; n.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { n.hidden = true }, 3600) };
-  function tidy(s) { return { sound: false, reminders: false, preferred: null, ...s, methods: (s?.methods || []).map(m => ({ ...m })) } }
+  function tidy(s) { return { sound: true, reminders: false, preferred: null, ...s, methods: (s?.methods || []).map(m => ({ ...m })) } }
   const calm = () => S.motion === undefined ? !!reduced : !S.motion, set = p => { S = { ...S, ...p }; root.classList.toggle('u-calm', calm()); onSettings?.(tidy(S)) };
 
   // ---- tickets
@@ -191,7 +191,7 @@ export function openProfile({ host, tab = 'tickets', account, orders = [], setti
     update(d = {}) {
       if (dead) return; const typed = T === 'details' && main.querySelector('.u-form'), dirty = typed && fresh(typed); if (d.account !== undefined) A = d.account || {}; if (d.orders) O = d.orders; if (d.leaveText !== undefined) leaveText = d.leaveText; if (d.settings) S = tidy(d.settings); if ('reduced' in d) reduced = d.reduced;
       if (shown) { const t = all().find(q => q.key === shown.key()); if (!t || where(t) !== shown.k) while (stack.length) stack[stack.length - 1].close(); else if (t.status !== shown.was()) shown.again(t) }
-      if (d.tab && d.tab !== T) go(d.tab, false); else if (!dirty) paint();
+      if (d.tab && d.tab !== T) { while (stack.length) stack[stack.length - 1].close(); go(d.tab, false) } else if (!dirty) paint();
     },
     destroy() { if (dead) return; dead = true; while (stack.length) stack[stack.length - 1].close(); clearTimeout(noteT); clearTimeout(sayT); root.remove(); document.documentElement.classList.remove('u-open'); was?.isConnected && was.focus({ preventScroll: true }) },
   }; return api;

@@ -4,7 +4,7 @@ export { STAGE, EYE, STANDS };
 export { CAMERAS } from './data.js?v=2';
 
 // an event is on the page only when its arena is ready; ?court=1 shows the game early for tests
-export const READY = { afterlight: true, rosewire: true, court: false };
+export const READY = { afterlight: true, rosewire: true, court: true };
 // `sale: false`: shown everywhere with its own page and pictures, but it has no seats here yet, because its stage is not built. Until then
 // no other concert's stage may stand in for it. `art`, `logo` and `home` are its own pictures, `artist` its page in artist.js
 export const EVENTS = {
@@ -13,7 +13,7 @@ export const EVENTS = {
     home: { img: 'nuit/event-wide-plain.webp', tall: 'nuit/event-tall-plain.webp', win: [.35, .33, .63, .33, .63, .66, .35, .66], winT: [.21, .6, .77, .6, .77, .79, .21, .79] } },
   afterlight: { name: 'Afterlight', kind: 'Concert', date: 'Saturday 13 March 2027, 8:00 pm', short: 'Sat 13 March 2027, 8 pm', img: 'img/home-afterlight.webp', ics: '20270313T200000', end: '20270313T230000' },
   rosewire: { name: 'Rosewire', kind: 'Concert', date: 'Saturday 24 April 2027, 8:00 pm', short: 'Sat 24 April 2027, 8 pm', light: [255, 77, 151], img: 'img/home-rosewire.webp', ics: '20270424T200000', end: '20270424T230000' },
-  court: { name: 'North vs South', kind: 'Basketball', note: 'Exhibition game', date: 'Saturday 15 May 2027, 7:00 pm', short: 'Sat 15 May 2027, 7 pm', ics: '20270515T190000', end: '20270515T213000' },
+  court: { name: 'North vs South', img: 'home/court-small.webp', kind: 'Basketball', note: 'Exhibition game', date: 'Saturday 15 May 2027, 7:00 pm', short: 'Sat 15 May 2027, 7 pm', ics: '20270515T190000', end: '20270515T213000' },
 };
 const early = new URLSearchParams(globalThis.location?.search || '').get('court') === '1';
 export const SHOWS = Object.fromEntries(Object.entries(EVENTS).filter(([k, e]) => e.sale !== false && (READY[k] || (k === 'court' && early))));

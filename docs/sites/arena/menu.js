@@ -25,7 +25,7 @@ export function openMenu({ host, root = document.body, on }) {
   function paint(d) {
     D = { ...D, ...d }; if (open === 'account' && !D.me) close(); if (open && open !== 'sheet' && D.small || open === 'sheet' && !D.small) close();
     host.classList.toggle('m-small', !!D.small); host.classList.toggle('m-bare', !!D.bare); $('.m-nav').hidden = !!D.small || !!D.bare; $('#mnb').hidden = !D.small || !!D.bare; const p = $('#planb'); p.href = D.plan; p.toggleAttribute('aria-current', D.mode === 'plan');
-    const b = $('#back'); b.hidden = !D.back; if (D.back) { b.href = '#' + D.back[0]; if (b.textContent !== D.back[1]) b.textContent = D.back[1]; b.dataset.act = D.back[2] || '' }
+    const b = $('#back'); b.hidden = !D.back; if (D.back) { b.href = '#' + D.back[0]; if (b.textContent !== D.back[1]) b.textContent = D.back[1]; b.dataset.act = D.back[2] || ''; b.setAttribute('aria-label', /^(Section|VIP)/.test(D.back[1]) ? 'Back to ' + D.back[1] : D.back[1]) }
     // the time in the cart button ticks by itself; it is not a reason to draw it again
     const c = $('#cart'), k = (D.cart || '').replace(/\d+:\d\d/, ''); if (c.dataset.for !== k) { const f = c.contains(document.activeElement); c.innerHTML = D.cart || ''; c.dataset.for = k; if (f) c.querySelector('a')?.focus({ preventScroll: true }) }
     const a = $('#acc'); a.hidden = !!D.small || !!D.bare || !D.account; const one = esc(String(D.me?.name || '').split(' ')[0]);
@@ -64,7 +64,7 @@ export function openMenu({ host, root = document.body, on }) {
   return { paint, close: () => close(), get open() { return open } };
 }
 
-// pages that scroll under the top line: it gets a solid back as soon as something is under it, so words never lie on words. The homepage and the page of a group scroll the window and are made for a clear line
-const under = new Set(), solid = () => { for (const e of under) if (!e.isConnected || e.scrollTop < 5) under.delete(e); document.querySelector('.top')?.classList.toggle('solid', under.size > 0) };
-document.addEventListener('scroll', e => { const t = e.target; if (t.nodeType !== 1 || t.scrollTop < 5 && !under.has(t)) return; const r = t.getBoundingClientRect(); if (r.top < 60 && r.width > innerWidth * .4 && !t.closest('.top')) under.add(t); solid() }, { capture: true, passive: true });
-new MutationObserver(() => { if (under.size) solid() }).observe(document.body, { childList: true, subtree: true });
+// pages that scroll under the top line: it gets a solid back as soon as something is under it, so words never lie on words, on pages that scroll in the window and in pages that scroll by themselves
+const under = new Set(), solid = () => { for (const e of under) if (!e.isConnected || e.scrollTop < 5) under.delete(e); document.querySelector('.top')?.classList.toggle('solid', under.size > 0 || scrollY > 6) };
+document.addEventListener('scroll', e => { const t = e.target; if (t === document) return solid(); if (t.nodeType !== 1 || t.scrollTop < 5 && !under.has(t)) return; const r = t.getBoundingClientRect(); if (r.top < 60 && r.width > innerWidth * .4 && !t.closest('.top')) under.add(t); solid() }, { capture: true, passive: true });
+new MutationObserver(() => { if (under.size || scrollY > 6 || document.querySelector('.top.solid')) solid() }).observe(document.body, { childList: true, subtree: true });

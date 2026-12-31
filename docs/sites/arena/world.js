@@ -1,28 +1,35 @@
 // Phoebe's Arena in real time. See createWorld at the end; the page talks to nothing else.
 import * as THREE from './vendor/three.module.min.js';
 import { loadPack } from './world/load.js?v=2';
-import * as G from './world/glsl.js?v=1';
-import { aerialCam, seatCam, sectionCam, makePath, viewProj, basis, frameBox, roofed } from './world/flight.js?v=1';
+import * as G from './world/glsl.js?v=3';
+import { aerialCam, seatCam, sectionCam, standCam, makePath, viewProj, basis, frameBox, roofed, EYE } from './world/flight.js?v=3';
 
-const NSEAT = 11544, V = '?v=2', clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const NSEAT = 11544, V = '?v=3', clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// what differs between the events. look = light levels of a place that are this event's own; closed sections, standing areas and people come with the event's file
 const SHOWS = {
-  afterlight: { kind: 0, A: [.42, .74, 1], B: [.36, .16, 1], K: [.86, .93, 1], stick: [.16, .50, 1], mine: [.05, .26, .72], strip: [.64, .835, 1], halo: [.68, .85, 1], wall: 1, ribbon: 1.6, box: [16.6, 5.95, 7.2, 25.2], cab: [68, 14] },
-  rosewire: { kind: 1, A: [1, .035, .36], B: [1, .13, .42], K: [1, .84, .90], stick: [1, .035, .30], mine: [1, .05, .38], strip: [1, .035, .36], halo: [1, .5, .6], wall: 1.25, ribbon: 1.1, box: [15.2, 5.9, 8.8, 26.6], cab: [55, 17] },
+  afterlight: { kind: 0, A: [.42, .74, 1], B: [.36, .16, 1], K: [.86, .93, 1], stick: [.16, .50, 1], air: [.46, .60, .88], strip: [.64, .835, 1], halo: [.68, .85, 1], wall: 1, box: [16.6, 5.95, 7.2, 25.2], cab: [68, 14], aud: .5, look: {} },
+  rosewire: { kind: 1, A: [1, .035, .36], B: [1, .13, .42], K: [1, .84, .90], stick: [1, .035, .30], air: [1, .16, .34], strip: [1, .035, .36], halo: [1, .5, .6], wall: 1.25, box: [15.2, 5.9, 8.8, 26.6], cab: [55, 17], aud: .5, look: { seat: { ribbon: 1.1 } } },
+  court: { kind: 2, A: [.62, .74, 1], B: [.62, .74, 1], K: [1, .97, .93], stick: [0, 0, 0], strip: [0, 0, 0], halo: [0, 0, 0], wall: 1, box: [1, 0, 1, -1e4], cab: [1, 1], aud: 1, flat: [0, .014, 1], still: .12,
+    look: { aerial: { ribbon: .62, wall: 1 }, section: { ribbon: .62, flat: 1, exp: .55, wall: .9, step: .3 }, seat: { ribbon: .62, flat: 1, wall: .8, exp: .6, lens: 60, step: .3, crisp: 1.3 } } },
 };
+const MINE = [.05, .26, .72], FLAT = [.86, .91, 1];                   // the visitor's own seats and the plain ribbon seen from above are the same for every event
 // surface colours of the path-traced materials: colour, gloss 0 shiny .. 1 matt
 const lin = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); });
 const k3 = (c, k) => c.map(x => x * k);
 const ALB = {
-  tread: [[.135, .136, .140], .8], riser: [[.092, .094, .098], .85], fascia: [k3(lin('#a9adb6'), .84), .6], navy: [k3(lin('#1a2036'), .8), .8], wall: [k3(lin('#23262f'), .8), .9], dark: [[.012, .012, .014], .9], black: [[.02, .02, .022], .6], steel: [[.40, .40, .39], .2], truss: [k3(lin('#6d7282'), .8), .6], deck: [k3(lin('#4b4f5d'), .8), .85],
-  nosing: [k3(lin('#a98a2c'), .82), .8], step: [[0, 0, 0], .5], ribbon: [[0, 0, 0], .4], suite: [k3(lin('#b08a5e'), .8), .7], warm: [[0, 0, 0], 1], warm2: [[0, 0, 0], 1], conc: [[0, 0, 0], 1], exit: [[0, 0, 0], 1], sign: [lin('#1d3f9a'), .5], white: [[0, 0, 0], 1], glass: [[0, 0, 0], .1], floor: [[.135, .137, .142], .5],
+  tread: [[.135, .136, .140], .8], riser: [[.092, .094, .098], .85], fascia: [k3(lin('#aeaebc'), .84), .55], navy: [k3(lin('#141b3a'), .8), .75], wall: [k3(lin('#23262f'), .8), .9], dark: [[.012, .012, .014], .9], black: [[.02, .02, .022], .6], steel: [[.40, .40, .39], .2], truss: [k3(lin('#8b8e97'), .8), .55], deck: [k3(lin('#5a5d64'), .8), .8],
+  nosing: [k3(lin('#c3a32c'), .82), .7], step: [[0, 0, 0], .5], ribbon: [[0, 0, 0], .4], suite: [k3(lin('#8d8781'), .8), .7], warm: [[0, 0, 0], 1], warm2: [[0, 0, 0], 1], conc: [[0, 0, 0], 1], exit: [[0, 0, 0], 1], sign: [lin('#1d3f9a'), .5], white: [[0, 0, 0], 1], glass: [[0, 0, 0], .1], floor: [[.135, .137, .142], .5],
+  paint: [k3(lin('#c3c1c4'), .84), .65], curtain: [k3(lin('#101a3c'), .8), .95], woodwall: [k3(lin('#5a4126'), .8), .7], white100: [k3(lin('#e6e4df'), .88), .55], tile: [k3(lin('#2d2627'), .8), .45], rail: [k3(lin('#c9c9cd'), .9), .5], lamp: [[0, 0, 0], 1], panel: [k3(lin('#1b2563'), .9), .5],
+  st_cloth_black: [[.0105, .0102, .0100], .95], st_ctruss: [[.33, .33, .35], .5], st_court: [[1, 1, 1], .3], st_tiles: [[.048, .040, .041], .4], st_shell: [[.014, .014, .016], .55], st_pad: [[.018, .032, .26], .42], st_corner: [[.008, .016, .13], .4], st_seatpale: [[.42, .47, .60], .5], st_seatblue: [[.020, .036, .16], .5], st_belt: [[.02, .035, .22], .6], st_white: [[.78, .78, .76], .5], st_ring: [[.75, .14, .02], .4], st_clockled: [[0, 0, 0], 1], st_endpanel: [[0, 0, 0], 1], st_ball: [[.50, .15, .035], .65], st_cloth: [[.7, .7, .68], .9],
   st_speaker: [[.012, .012, .013], .7], st_rig: [[.022, .022, .025], .5], st_barricade: [[.09, .09, .095], .5], st_booth: [[.03, .03, .032], .7], st_desk: [[0, 0, 0], .6], st_drape: [[.006, .006, .007], 1], st_crew: [[.012, .011, .01], 1], st_deck: [[.010, .010, .012], .25], st_strip: [[0, 0, 0], .5], st_halo: [[0, 0, 0], .5], st_truss: [[.045, .045, .05], .4], st_led_floor: [[.006, .006, .007], .28], st_metal: [[.02, .02, .022], .4],
 };
 // light levels per view; a = work-light bake, s = show bake (each on its own exposure)
-const TOP = { bowl: 1.55, seat: 1.45 };   // brings the bowl seen from above to the brightness of the path-traced plate
-const LOOK = {
-  aerial: { a: 1, s: 0, exp: .70, wall: 3.6, floor: 2.4, beam: .12, stick: 4, strip: 5, halo: 2.2, lens: 50, ribbon: 1.5, glow: .08, veil: .025, vig: 0, key: 0, crowd: 0, others: 0, near: 5, rise: 0 },
-  section: { a: .33, s: .8, exp: .85, wall: 2.8, floor: 1.3, beam: .10, stick: 2.6, strip: 6, halo: 5, lens: 90, ribbon: .8, glow: .05, veil: .015, vig: .12, key: 1, crowd: 0, others: 1, near: 7, rise: 0 },
-  seat: { a: 0, s: 1, exp: .55, wall: 2.8, floor: 1.3, beam: .15, stick: 5.5, strip: 6, halo: 7, lens: 110, ribbon: 1, glow: .11, veil: .03, vig: .12, key: 0, crowd: 1, others: 1, near: 0, rise: 1 },
+const TOP = { bowl: 1, seat: 1 };   // brings the bowl seen from above to the brightness of the path-traced plate
+const LOOK = {   // sat and lift: the same last step the plates get; crisp: colour before the film look
+  aerial: { a: 1, s: 0, exp: 1.36, wall: 3.6, floor: 2.4, beam: .12, stick: 3.2, strip: 5, halo: 2.2, lens: 50, ribbon: 1.1, flat: 1, glow: .08, veil: .025, vig: 0, key: 0, crowd: 0, others: 0, near: 5, rise: 0, sat: 1.18, lift: .014, crisp: 1, step: .66 },
+  section: { a: .33, s: .8, exp: .68, wall: 2.8, floor: 1.3, beam: .10, stick: 2.6, strip: 6, halo: 5, lens: 90, ribbon: .8, flat: 1, glow: .05, veil: .015, vig: .12, key: 1, crowd: 0, others: 1, near: 7, rise: 0, sat: 1.06, lift: .005, crisp: 1, step: 2.2 },
+  seat: { a: 0, s: 1, exp: .75, wall: 2.8, floor: 1.3, beam: .15, stick: 5.5, strip: 6, halo: 7, lens: 110, ribbon: 1.6, flat: 0, glow: .11, veil: .03, vig: .12, key: 0, crowd: 1, others: 1, near: 0, rise: 1, sat: 1, lift: 0, crisp: 1, step: 2.2 },
+  stand: { a: .25, s: .9, exp: .8, wall: 2.8, floor: 1.3, beam: .08, stick: 4, strip: 6, halo: 5, lens: 90, ribbon: 1.2, flat: .5, glow: .07, veil: .02, vig: .12, key: 0, crowd: 0, others: 1, near: 6, rise: 0, sat: 1.03, lift: 0, crisp: 1, step: 2.2 },
 };
 const Q = [   // quality steps, best first
   { dpr: 2, msaa: 4, n0: 13, n1: 30, p0: 15, p1: 34, crowd: 1, shadow: 2048, beams: 1 },
@@ -40,7 +47,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   if (!hdr) throw new Error('This device cannot draw the 3D arena');
   const W = base + 'world/', touch = matchMedia('(pointer:coarse)').matches;
-  let got = 0; const TOTAL = 3.4e6, bytes = n => { got += n; onProgress(Math.min(.92, got / TOTAL)); };
+  let got = 0; const TOTAL = 3.1e6, bytes = n => { got += n; onProgress(Math.min(.92, got / TOTAL)); };
   const bitmap = async u => { const im = new Image(); im.decoding = 'async'; im.src = W + u + V; await im.decode(); bytes(9e4); return im; };
   const r = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false });
   r.autoClear = false; r.info.autoReset = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping;
@@ -61,11 +68,11 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     uColA: { value: v3() }, uColB: { value: v3() }, uColK: { value: v3() }, uWall: { value: null }, uWallBox: { value: new THREE.Vector4() }, uWallE: { value: 3 }, uShowKind: { value: 0 },
     uAlb: { value: [] }, uEmi: { value: [] }, uRise: { value: 0 }, uFade: { value: 1 }, uAmp: { value: 1 }, uFloor: { value: null }, uFloorE: { value: 1 }, uCab: { value: new THREE.Vector2() },
     uPlace: { value: null }, uLight0: { value: null }, uLight1: { value: null }, uState: { value: null }, uPeople: { value: null }, uCrowd: { value: 0 }, uClearR: { value: 12.5 }, uClear: { value: v3(0, 0, -99) }, uSway: { value: reduced ? 0 : 1 },
-    uMine: { value: v3() }, uTint: { value: 1 }, uFocal: { value: 1000 }, uMaxPt: { value: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] }, uStickE: { value: 2.6 }, uStick: { value: v3() }, uLampE: { value: 110 }, uBeam: { value: .15 },
+    uMine: { value: v3(...MINE) }, uRib: { value: new THREE.Vector4() }, uAud: { value: .5 }, uSit: { value: 0 }, uNV: { value: 20 }, uLampR: { value: .118 }, uTint: { value: 1 }, uFocal: { value: 1000 }, uMaxPt: { value: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] }, uStickE: { value: 2.6 }, uStickA: { value: v3() }, uStick: { value: v3() }, uLampE: { value: 110 }, uBeam: { value: .15 },
     uCardC: { value: null }, uCardN: { value: null },
   };
   const MATS = core.meta.mats; for (const m of MATS) { const [c, g] = ALB[m]; U.uAlb.value.push(new THREE.Vector4(...c, g)); U.uEmi.value.push(new THREE.Vector4(0, 0, 0, 0)); }
-  while (U.uAlb.value.length < 36) { U.uAlb.value.push(new THREE.Vector4()); U.uEmi.value.push(new THREE.Vector4()); }
+  while (U.uAlb.value.length < 64) { U.uAlb.value.push(new THREE.Vector4()); U.uEmi.value.push(new THREE.Vector4()); }
   const mat = (vs, fs, own = {}, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...U, ...own }, ...o });
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const cam0 = new THREE.Camera();
   const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm), u = value => ({ value });
@@ -87,59 +94,63 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   const bowl = solid(core.bP, core.bN, core.bM, core.bF, core.meta.bch, scene, false);
 
   // ---------------------------------------------------------------- seats
-  const PI1 = 10000, place = new Float32Array(256 * 48 * 4), seats = [], SEC = {}, NS = core.suite.length / 4;
+  const PI1 = 10000, PH_ = 64, place = new Float32Array(256 * PH_ * 4), seats = [], SEC = {}, NS = core.suite.length / 4;
   const rec = (src, i, o) => { place[o * 4] = src[i * 4] / 32767 * 60; place[o * 4 + 1] = src[i * 4 + 1] / 32767 * 60; place[o * 4 + 2] = src[i * 4 + 2] / 32767 * 60; place[o * 4 + 3] = src[i * 4 + 3] / PI1; };
-  for (let i = 0; i < NSEAT; i++) rec(core.seat, i, i); for (let i = 0; i < NS; i++) rec(core.suite, i, NSEAT + i);
+  for (let i = 0; i < NSEAT; i++) rec(core.seat, i, i); for (let i = 0; i < NS; i++) { rec(core.suite, i, NSEAT + i); place[(NSEAT + i) * 4 + 3] += 100; }   // a turn of +100 per kind of seat: red, blue in the suites, dark and pale in the floor stands
   for (const [name, start, count, rows] of core.meta.secs) {
     const S = SEC[name] = { name, start, count, rows, list: [] };
     for (const [row, a, n] of rows) for (let k = 0; k < n; k++) { const i = a + k, s = { i, sec: name, row, n: k + 1, x: place[i * 4], y: place[i * 4 + 1], z: place[i * 4 + 2], yaw: place[i * 4 + 3], ring: name[0], k: row.charCodeAt(0) - 65 }; seats[i] = s; S.list.push(s); }
   }
   const dataTex = (a, w, h, type, fmt = THREE.RGBAFormat) => { const t = new THREE.DataTexture(a, w, h, fmt, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
-  U.uPlace.value = dataTex(place, 256, 48, THREE.FloatType);
-  const st = new Uint8Array(256 * 48 * 4), stF = new Float32Array(NSEAT * 4), stT = new Float32Array(NSEAT * 4); U.uState.value = dataTex(st, 256, 48, THREE.UnsignedByteType);
+  U.uPlace.value = dataTex(place, 256, PH_, THREE.FloatType);
+  const st = new Uint8Array(256 * PH_ * 4).fill(0), stF = new Float32Array(NSEAT * 4), stT = new Float32Array(NSEAT * 4); U.uState.value = dataTex(st, 256, PH_, THREE.UnsignedByteType);
   const firstSeat = new Uint8Array(NSEAT); for (const s of seats) firstSeat[s.i] = s.n === 1 ? 1 : 0;
-  const kindOf = new Uint8Array(NSEAT);                              // 0 free, 1 taken, 2 mine
+  for (let i = 0; i < NS; i++) st[(NSEAT + i) * 4] = 255;
+  const kindOf = new Uint8Array(NSEAT), shut = new Uint8Array(NSEAT), sat = new Uint8Array(NSEAT); let NALL = NSEAT + NS;   // kindOf: 0 free, 1 taken, 2 mine; shut: under the cloth; sat: somebody sits there
   const inst = (g, cap) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('sid', a); g.instanceCount = 0; return a; };
   const seatLod = [0, 1, 2].map(l => {
     const n = core[`s${l}P`].length / 3, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', attr(pad4(core[`s${l}P`], n, Int16Array), 4, true)); g.setAttribute('normal', attr(pad4(core[`s${l}N`], n, Int8Array), 4, true));
     g.setAttribute('aM', attr(Float32Array.from(core[`s${l}M`]), 1)); g.setAttribute('aO', attr(core[`s${l}A`] || new Uint8Array(n * 2).fill(190), 2, true)); g.setIndex(attr(core[`s${l}F`], 1));
-    const ids = inst(g, l === 0 ? 900 : NSEAT + NS), o = put(g, null, 1); return { g, ids, o, cap: ids.array.length };
+    const ids = inst(g, l === 0 ? 900 : 256 * PH_), o = put(g, null, 1); return { g, ids, o, cap: ids.array.length };
   });
   const seatLS = u(new THREE.Vector2(1, 1)), seatMat = mat(G.seatVS, G.seatFS, { uLS: seatLS }, { side: THREE.DoubleSide }); seatLod.forEach(l => l.o.material = seatMat);
 
-  // ---------------------------------------------------------------- people: meshes near, cards far, drawn from the same figures
-  const NV = core.meta.people.length, UPV = core.meta.people.map((n, i) => n.startsWith('fan_up') ? i : -1).filter(i => i >= 0), PH = core.meta.people.map((n, i) => n.startsWith('fan_phone') ? i : -1).filter(i => i >= 0);
-  const PMAX = 12800, ppl = new Float32Array(256 * 100 * 4), pV = new Uint8Array(PMAX), pK = new Uint8Array(PMAX), pX = new Float32Array(PMAX * 3); let NP = 0, NP0 = 0;
-  const addPerson = (x, y, z, yaw, sx, sz, v, kind, li, ph, floor) => { const i = NP++, a = (i >> 7) * 256 * 4 + (i & 127) * 8; ppl.set([x, y, z, yaw, floor ? -sx : sx, sz, li, ph], a); pV[i] = v; pK[i] = kind; pX.set([x, y, z], i * 3); };
-  { const R = rnd(5), g = () => { let s = 0; for (let i = 0; i < 6; i++) s += R(); return (s - 3) / .707; };
-    for (const s of seats) {
-      if ((Math.abs(s.x) < 15 && s.y > 30) || R() > .74) continue; const up = R() < .35, v = up ? UPV[Math.floor(R() * UPV.length)] : Math.floor(R() * NV), h = .94 + .045 * g(), fx = -Math.sin(s.yaw), fy = Math.cos(s.yaw);
-      addPerson(s.x + fx * .24 + g() * .04, s.y + fy * .24 + g() * .04, s.z, s.yaw + Math.PI + g() * .2, h, h, v, UPV.includes(v) ? 1 : PH.includes(v) && R() < .6 ? 2 : 0, s.i, R(), false);
-    } NP0 = NP; }
-  U.uPeople.value = dataTex(ppl, 256, 100, THREE.FloatType);
-  const bodyMat = mat(G.bodyVS, G.bodyFS, { uLS: seatLS }), body = [0, 1].map(l => {
-    const n = core[`h${l}P`].length / 3, pos = attr(pad4(core[`h${l}P`], n, Int16Array), 4, true), nor = attr(pad4(core[`h${l}N`], n, Int8Array), 4, true), col = attr(pad4(core[`h${l}C`], n, Uint8Array), 4, true), idx = attr(core[`h${l}F`], 1), SF = core.meta[`h${l}SF`];
-    return Array.from({ length: NV }, (_, v) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('aC', col); g.setIndex(idx); g.setDrawRange(SF[v] * 3, (SF[v + 1] - SF[v]) * 3); const ids = inst(g, l ? 420 : 90); return { g, ids, n: 0, cap: ids.array.length, o: put(g, bodyMat, 2) }; });
-  });
+  // ---------------------------------------------------------------- people: meshes near, cards far, drawn from the same figures. Concerts share one set (standing), the game brings its own (seated)
+  const PMAX = 256 * 52, ppl = new Float32Array(256 * 104 * 4), pV = new Uint8Array(PMAX), pK = new Uint8Array(PMAX), pX = new Float32Array(PMAX * 3); let NP = 0, NP0 = 0, body = null;
+  const addPerson = (x, y, z, yaw, sx, sz, v, kind, li, ph, floor) => { if (NP >= PMAX) return; const i = NP++, a = (i >> 7) * 256 * 4 + (i & 127) * 8; ppl.set([x, y, z, yaw, floor ? -sx : sx, sz, li, ph], a); pV[i] = v; pK[i] = kind; pX.set([x, y, z], i * 3); };
+  U.uPeople.value = dataTex(ppl, 256, 104, THREE.FloatType);
+  const bodyMat = mat(G.bodyVS, G.bodyFS, { uLS: seatLS });
+  function figures(d, seated) {
+    const names = d.meta.people, NV = names.length, find = t => names.map((n, i) => n.startsWith(t) ? i : -1).filter(i => i >= 0), F = { seated, NV, UPV: find('fan_up'), PH: find('fan_phone'), names, meta: d.meta };
+    F.body = [0, 1].map(l => {
+      const n = d[`h${l}P`].length / 3, pos = attr(pad4(d[`h${l}P`], n, Int16Array), 4, true), nor = attr(pad4(d[`h${l}N`], n, Int8Array), 4, true), col = attr(pad4(d[`h${l}C`], n, Uint8Array), 4, true), idx = attr(d[`h${l}F`], 1), SF = d.meta[`h${l}SF`];
+      return Array.from({ length: NV }, (_, v) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('aC', col); g.setIndex(idx); g.setDrawRange(SF[v] * 3, (SF[v + 1] - SF[v]) * 3); const ids = inst(g, l ? 420 : 90); return { g, ids, n: 0, cap: ids.array.length, o: put(g, bodyMat, 2) }; });
+    });
+    if (seated) { const w = { sit: 3.2, lean: 2.6, clap: 1.7, talk: 1.8, sitphone: 1, cheer: .28, fold: .12 }; let t = 0; F.cum = names.map(n => { const [k, p] = n.split('_'); return t += k === 'fan' ? w[p] : 0; }).map(x => x / t); F.up = names.map(n => /fan_(cheer|fold)/.test(n)); }
+    makeCards(F); F.hide = () => F.body.flat().forEach(b => { b.o.visible = false; }); allFigures.push(F); return F;
+  }
   const quad = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
   const cardG = new THREE.InstancedBufferGeometry(); cardG.setAttribute('position', attr(quad, 3)); cardG.setIndex([0, 1, 2, 0, 2, 3]); const cardId = inst(cardG, PMAX), cardVA = new THREE.InstancedBufferAttribute(new Float32Array(PMAX), 1); cardVA.setUsage(THREE.DynamicDrawUsage); cardG.setAttribute('aV', cardVA);
-  put(cardG, mat(G.cardVS, G.cardFS, { uLS: seatLS }, { side: THREE.DoubleSide }), 3);
+  const cards = put(cardG, mat(G.cardVS, G.cardFS, { uLS: seatLS }, { side: THREE.DoubleSide }), 3);
   const stG = new THREE.BufferGeometry(), stId = new THREE.BufferAttribute(new Float32Array(PMAX), 1), stK = new THREE.BufferAttribute(new Float32Array(PMAX), 1); stId.setUsage(THREE.DynamicDrawUsage); stK.setUsage(THREE.DynamicDrawUsage); stG.setAttribute('position', stId); stG.setAttribute('sid', stId); stG.setAttribute('aKind', stK);
   const sticks = new THREE.Points(stG, mat(G.stickVS, G.stickFS, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false })); sticks.frustumCulled = false; stG.boundingSphere = ball; sticks.renderOrder = 12; scene.add(sticks);
-  function makeCards() { // the card sheet, 20 figures x 8 directions x 2 heights
-    const cw = touch ? 48 : 64, chh = touch ? 88 : 116, W_ = cw * 20, H_ = chh * 16, sc = new THREE.Scene(), g = new THREE.BufferGeometry(), src = body[0][0].g, m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: G.sheetVS, fragmentShader: G.sheetFS, uniforms: { uAz: u(0), uEl: u(0), uCell: u(new THREE.Vector4()), uPass: u(0) }, side: THREE.DoubleSide });
-    for (const k of ['position', 'normal', 'aC']) g.setAttribute(k, src.getAttribute(k)); g.setIndex(src.index); const o = new THREE.Mesh(g, m); o.frustumCulled = false; sc.add(o); r.setClearColor(0, 0);
-    [U.uCardC, U.uCardN].forEach((q, pass) => { const t = new THREE.WebGLRenderTarget(W_, H_, { depthBuffer: true, generateMipmaps: false, minFilter: THREE.LinearFilter, samples: 4 }); r.setRenderTarget(t); r.clear(true, true, true); m.uniforms.uPass.value = pass;
-      for (let v = 0; v < NV; v++) for (let c = 0; c < 8; c++) for (let e = 0; e < 2; e++) { g.setDrawRange(core.meta.h0SF[v] * 3, (core.meta.h0SF[v + 1] - core.meta.h0SF[v]) * 3); m.uniforms.uAz.value = c * Math.PI / 4; m.uniforms.uEl.value = e ? .87 : .17; m.uniforms.uCell.value.set((v + .5) / 10 - 1, (c + 8 * e + .5) / 8 - 1, .05 * .97, .0625 * .97); r.render(sc, cam0); }
-      t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.needsUpdate = false; r.setRenderTarget(null); const id = r.properties.get(t.texture).__webglTexture; gl.bindTexture(gl.TEXTURE_2D, id); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3); gl.generateMipmap(gl.TEXTURE_2D); r.resetState(); q.value = t.texture; q.rt = t; });
+  function makeCards(F) { // the card sheet: every figure x 8 directions x 2 heights
+    const big = F.NV > 24 ? .8 : 1, cw = Math.round((touch ? 48 : 64) * big), chh = Math.round((touch ? 88 : 116) * big), NV = F.NV, SF = F.meta.h0SF, W_ = cw * NV, H_ = chh * 16, sc = new THREE.Scene(), g = new THREE.BufferGeometry(), src = F.body[0][0].g, m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: G.sheetVS, fragmentShader: G.sheetFS, uniforms: { uAz: u(0), uEl: u(0), uCell: u(new THREE.Vector4()), uPass: u(0) }, side: THREE.DoubleSide });
+    for (const k of ['position', 'normal', 'aC']) g.setAttribute(k, src.getAttribute(k)); g.setIndex(src.index); const o = new THREE.Mesh(g, m); o.frustumCulled = false; sc.add(o); r.setClearColor(0, 0); F.rt?.forEach(t => t.dispose());
+    F.rt = [0, 1].map(pass => { const t = new THREE.WebGLRenderTarget(W_, H_, { depthBuffer: true, generateMipmaps: false, minFilter: THREE.LinearFilter, samples: 4 }); r.setRenderTarget(t); r.clear(true, true, true); m.uniforms.uPass.value = pass;
+      for (let v = 0; v < NV; v++) for (let c = 0; c < 8; c++) for (let e = 0; e < 2; e++) { g.setDrawRange(SF[v] * 3, (SF[v + 1] - SF[v]) * 3); m.uniforms.uAz.value = c * Math.PI / 4; m.uniforms.uEl.value = e ? .87 : .17; m.uniforms.uCell.value.set((v + .5) / NV * 2 - 1, (c + 8 * e + .5) / 8 - 1, .97 / NV, .0625 * .97); r.render(sc, cam0); }
+      t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.needsUpdate = false; r.setRenderTarget(null); const id = r.properties.get(t.texture).__webglTexture; gl.bindTexture(gl.TEXTURE_2D, id); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3); gl.generateMipmap(gl.TEXTURE_2D); r.resetState(); return t; });
     r.setClearColor(0, 1); m.dispose();
   }
-  makeCards();
+  const useCards = F => { U.uCardC.value = F.rt[0].texture; U.uCardN.value = F.rt[1].texture; U.uNV.value = F.NV; };
+  let concertPeople = null; const allFigures = [];
 
   // ---------------------------------------------------------------- what changes with the show
   const LS = { a: null, b: null }; let SH = null, showName = null; const built = {};
   function buildShow(name, k) {
-    const d = k.d, g = new THREE.Group(); g.matrixAutoUpdate = false; g.visible = false; scene.add(g); const b = { g, k, meta: d.meta, floorN: d.fl.length / 5 };
+    const d = k.d, g = new THREE.Group(); g.matrixAutoUpdate = false; g.visible = false; scene.add(g); const game = !!d.s100, b = { g, k, meta: d.meta, floorN: d.fl.length / 5, extraN: game ? d.s100.length / 4 : 0, closed: new Set(d.meta.closed) };
+    b.people = game ? figures(d, true) : concertPeople ||= figures(core, false);
+    b.stands = Object.fromEntries((d.meta.pens || []).map((p, i) => ['V' + (i + 1), standArea(p)]));
     const ls = d.meta.ls; b.stage = solid(d.P, d.N, d.M, d.F, d.meta.ch, g, true); b.stage.light(d.aerial_stage, d.seat_stage, ls.aerial_stage, ls.seat_stage);
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', attr(d.wP, 3, true)); wg.setAttribute('uv', attr(d.wU, 2, true)); wg.setIndex(attr(d.wF, 1)); put(wg, mat(G.wallVS, G.wallFS), 0, g);
     // performers use the static shader's sister with colour per vertex
@@ -147,24 +158,34 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     put(pg, mat(G.perfVS, G.perfFS, { uLS: u(new THREE.Vector2(ls.aerial_perf, ls.seat_perf)) }), 0, g);
     const lam = (arr, w) => { const q = new Float32Array(arr.length * 4), e = new Float32Array(arr.length * 4); arr.forEach((a, i) => { q.set([a[0], a[1], a[2], w ? a[6] / 26 : 1], i * 4); e.set([a[3], a[4], a[5], a[w ? 7 : 6]], i * 4); }); return [q, e]; };
     const [lp, ld] = lam(d.meta.lens, 0), lg = new THREE.BufferGeometry(); lg.setAttribute('position', attr(lp, 4)); lg.setAttribute('aP', attr(lp, 4)); lg.setAttribute('aD', attr(ld, 4)); lg.setDrawRange(0, d.meta.lens.length);
-    const lamps = new THREE.Points(lg, mat(G.lampVS, G.stickFS, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false })); lamps.frustumCulled = false; lg.boundingSphere = ball; lamps.renderOrder = 11; g.add(lamps);
+    const lamps = new THREE.Points(lg, mat(G.lampVS, G.stickFS, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false })); lamps.frustumCulled = false; lg.boundingSphere = ball; lamps.renderOrder = 11; g.add(lamps); b.lamps = lamps;
     const rear = a => a[2] < 3 && a[1] > 26, BM = [...d.meta.beam.filter(a => !rear(a)), ...d.meta.beam.filter(rear)]; b.front = BM.findIndex(rear); if (b.front < 0) b.front = BM.length; b.all = BM.length; // upward lamps behind the screen come last, seats behind the stage do without them
     const [bp, bd] = lam(BM, 1), bg = new THREE.InstancedBufferGeometry(), nS = 20, nL = 9, cp = [], ci = []; for (let j = 0; j <= nL; j++) for (let i = 0; i <= nS; i++) { const a = i / nS * Math.PI * 2; cp.push(Math.cos(a), Math.sin(a), Math.pow(j / nL, 1.8)); } for (let j = 0; j < nL; j++) for (let i = 0; i < nS; i++) { const a = j * (nS + 1) + i; ci.push(a, a + 1, a + nS + 2, a, a + nS + 2, a + nS + 1); }
-    bg.setAttribute('position', attr(new Float32Array(cp), 3)); bg.setIndex(ci); bg.setAttribute('aP', new THREE.InstancedBufferAttribute(bp, 4)); bg.setAttribute('aD', new THREE.InstancedBufferAttribute(bd, 4)); bg.instanceCount = d.meta.beam.length;
-    b.beams = put(bg, mat(G.beamVS, G.beamFS, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthWrite: false, side: THREE.DoubleSide }), 14, g);
+    bg.setAttribute('position', attr(new Float32Array(cp), 3)); bg.setIndex(ci); bg.setAttribute('aP', new THREE.InstancedBufferAttribute(bp, 4)); bg.setAttribute('aD', new THREE.InstancedBufferAttribute(bd, 4)); bg.instanceCount = d.meta.beam.length; if (!BM.length) { b.all = b.front = 0; }
+    b.beams = put(bg, mat(G.beamVS, G.beamFS, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthWrite: false, side: THREE.DoubleSide }), 14, g); b.beams.visible = BM.length > 0;
     // light for seats, boxes and floor, brought to one scale
-    b.lt = ['aerial', 'seat'].map(s => { const tags = [['seat', 0, NSEAT], ['suite', NSEAT, NS], ['floor', NSEAT + NS, b.floorN]], M = Math.max(...tags.flatMap(([t]) => ['f', 'u', 'r'].map(c => ls[`${s}_${t}_${c}`]))), h = Math.ceil((NSEAT + NS + b.floorN) / 340), o = new Uint8Array(1020 * h * 4);
+    b.lt = ['aerial', 'seat'].map(s => { const tags = [['seat', 0, NSEAT], ['suite', NSEAT, NS], ['floor', NSEAT + NS + b.extraN, b.floorN], ...(game ? [['s100', NSEAT + NS, b.extraN]] : [])], M = Math.max(...tags.flatMap(([t]) => ['f', 'u', 'r'].map(c => ls[`${s}_${t}_${c}`]))), h = Math.ceil((NSEAT + NS + b.extraN + b.floorN) / 340), o = new Uint8Array(1020 * h * 4);
       for (const [t, at, n] of tags) ['f', 'u', 'r'].forEach((c, j) => { const a = d[`${s}_${t}_${c}`], q = Math.pow(ls[`${s}_${t}_${c}`] / M, .4); for (let i = 0; i < n; i++) { const w = (Math.floor((at + i) / 340) * 1020 + ((at + i) % 340) * 3 + j) * 4; for (let e = 0; e < 3; e++) o[w + e] = Math.round(a[i * 3 + e] * q); } });
       return { t: dataTex(o, 1020, h, THREE.UnsignedByteType), M }; });
     return b;
   }
   function useShow(name, b) {
-    if (SH) SH.g.visible = false; SH = b; showName = name; b.g.visible = true; const S = SHOWS[name], d = b.k.d, ls = d.meta.ls;
+    if (SH) { SH.g.visible = false; SH.people.hide(); } SH = b; body = b.people.body; useCards(b.people); showName = name; b.g.visible = true; const S = SHOWS[name], d = b.k.d, ls = d.meta.ls;
     bowl.light(d.aerial_bowl, d.seat_bowl, ls.aerial_bowl * TOP.bowl, ls.seat_bowl); U.uLight0.value = b.lt[0].t; U.uLight1.value = b.lt[1].t; seatLS.value.set(b.lt[0].M * TOP.seat, b.lt[1].M);
-    U.uWall.value = b.k.wall; U.uFloor.value = b.k.floor; U.uWallBox.value.set(...S.box); U.uShowKind.value = S.kind; U.uCab.value.set(...S.cab); U.uColA.value.set(...S.A); U.uColB.value.set(...S.B); U.uColK.value.set(...S.K); U.uMine.value.set(...S.mine); U.uStick.value.set(...S.stick); U.uRimC.value.set(...k3(S.A, .16));
-    NP = NP0; const R = rnd(9); for (let i = 0; i < b.floorN; i++) { const f = d.fl.subarray(i * 5, i * 5 + 5), k = d.fk[i]; addPerson(f[0] / 32767 * 60, f[1] / 32767 * 60, 0, f[2] / PI1, f[3] / PI1, f[4] / PI1, k & 31, k >> 5, NSEAT + NS + i, R(), true); }
-    U.uPeople.value.needsUpdate = true; lodDirty = shadowDirty = dirty = true;
+    U.uWall.value = b.k.wall; U.uFloor.value = b.k.floor; U.uWallBox.value.set(...S.box); U.uShowKind.value = S.kind; U.uCab.value.set(...S.cab); U.uColA.value.set(...S.A); U.uColB.value.set(...S.B); U.uColK.value.set(...S.K); U.uRib.value.set(...(S.flat || FLAT), 1); U.uAud.value = S.aud; U.uSit.value = b.people.seated ? 1 : 0; U.uSway.value = reduced ? 0 : S.still ?? 1; U.uLampR.value = S.kind === 2 ? .28 : .118; U.uStickA.value.set(...(S.air || [0, 0, 0])); U.uStick.value.set(...S.stick); U.uRimC.value.set(...k3(S.A, .16));
+    for (const n in SEC) shut.fill(b.closed.has(n) ? 1 : 0, SEC[n].start, SEC[n].start + SEC[n].count);
+    NALL = NSEAT + NS + b.extraN; for (let i = 0; i < b.extraN; i++) { const o = NSEAT + NS + i, k = d.s100k[i]; rec(d.s100, i, o); place[o * 4 + 3] += (k & 7) * 100; st[o * 4] = k >> 3 ? 255 : 0; } if (b.extraN) U.uPlace.value.needsUpdate = U.uState.value.needsUpdate = true;
+    NP = 0; sat.fill(0); const F = b.people, R = rnd(5), g = () => { let s = 0; for (let i = 0; i < 6; i++) s += R(); return (s - 3) / .707; }, full = {}; let li0 = NSEAT + NS + b.extraN;
+    for (const s of seats) { const fx = -Math.sin(s.yaw), fy = Math.cos(s.yaw);
+      if (shut[s.i]) continue;
+      if (F.seated) { if (R() > (full[s.sec] ||= Math.min(.97, .95 * (.9 + .18 * R())))) continue; const p = R(), v = F.cum.findIndex(c => p <= c), up = F.up[v] ? .25 : 0, h = .975 + .04 * g(); sat[s.i] = up ? 0 : 1; addPerson(s.x + fx * up, s.y + fy * up, s.z, s.yaw + Math.PI + g() * .13, h, h, v, 0, s.i, R(), false); continue; }
+      if ((Math.abs(s.x) < 15 && s.y > 30) || R() > .74) continue; const up = R() < .35, v = up ? F.UPV[Math.floor(R() * F.UPV.length)] : Math.floor(R() * F.NV), h = .94 + .045 * g();
+      addPerson(s.x + fx * .24 + g() * .04, s.y + fy * .24 + g() * .04, s.z, s.yaw + Math.PI + g() * .2, h, h, v, F.UPV.includes(v) ? 1 : F.PH.includes(v) && R() < .6 ? 2 : 0, s.i, R(), false);
+    } NP0 = NP;
+    { const R = rnd(9); for (let i = 0; i < b.floorN; i++) { const f = d.fl.subarray(i * 5, i * 5 + 5), k = d.fk[i]; addPerson(f[0] / 32767 * 60, f[1] / 32767 * 60, d.fz ? d.fz[i] / 32767 * 60 : 0, f[2] / PI1, f[3] / PI1, f[4] / PI1, F.seated ? k : k & 31, F.seated ? 0 : k >> 5, li0 + i, R(), true); } }
+    U.uPeople.value.needsUpdate = true; lodDirty = shadowDirty = dirty = true; if (booted) aimStates();
   }
+  let booted = false;
 
   // ---------------------------------------------------------------- picture chain
   let q = quality ?? (touch ? 2 : 1), qs = Q[q], scale = 1, w = 2, h = 2, cssW = 2, cssH = 2; const T_ = {};
@@ -173,7 +194,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   const lutC = document.createElement('canvas'); lutC.width = 1089; lutC.height = 33; const lx = lutC.getContext('2d', { willReadFrequently: true }); lx.drawImage(film, 0, 0); const ld = lx.getImageData(0, 0, 1089, 33).data, l3 = new Uint8Array(33 * 33 * 33 * 4);
   for (let b = 0; b < 33; b++) for (let g = 0; g < 33; g++) for (let i = 0; i < 33; i++) { const s = ((32 - g) * 1089 + b * 33 + i) * 4, o = (b * 1089 + g * 33 + i) * 4; for (let c = 0; c < 4; c++) l3[o + c] = ld[s + c]; }
   const lut = new THREE.Data3DTexture(l3, 33, 33, 33); lut.minFilter = lut.magFilter = THREE.LinearFilter; lut.needsUpdate = true;
-  const mDown = post(G.downFS, { uT: u(null), uPx: u(new THREE.Vector2()), uFirst: u(0) }), mUp = post(G.upFS, { uT: u(null), uU: u(null), uPx: u(new THREE.Vector2()), uA: u(1), uB: u(1) }), mFilm = post(G.filmFS, { uT: u(null), uG: u(null), uLut: u(lut), uExp: u(1), uGlow: u(.1), uVig: u(0) }), mEdge = post(G.edgeFS, { uT: u(null), uPx: u(new THREE.Vector2()), uGrain: u(.02), uSeed: u(0) });
+  const mDown = post(G.downFS, { uT: u(null), uPx: u(new THREE.Vector2()), uFirst: u(0) }), mUp = post(G.upFS, { uT: u(null), uU: u(null), uPx: u(new THREE.Vector2()), uA: u(1), uB: u(1) }), mFilm = post(G.filmFS, { uT: u(null), uG: u(null), uLut: u(lut), uExp: u(1), uGlow: u(.1), uVig: u(0), uGrade: u(new THREE.Vector3(1, 0, 1)) }), mEdge = post(G.edgeFS, { uT: u(null), uPx: u(new THREE.Vector2()), uGrain: u(.02), uSeed: u(0) });
   const NB = 7; let still_ = false;
   function targets() {
     for (const k in T_) [].concat(T_[k]).forEach(t => t.dispose()); const pr = still_ ? 1 : Math.min(devicePixelRatio || 1, qs.dpr) * scale; w = Math.max(2, Math.round(cssW * pr)); h = Math.max(2, Math.round(cssH * pr)); const lim = 3.7e6; if (w * h > lim) { const k = Math.sqrt(lim / w / h); w = Math.round(w * k); h = Math.round(h * k); }
@@ -187,7 +208,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     let src = T_.main; for (let i = 0; i < NB; i++) { mDown.uniforms.uT.value = src.texture; mDown.uniforms.uPx.value.set(1 / src.width, 1 / src.height); mDown.uniforms.uFirst.value = i ? 0 : 1; pass(mDown, T_.d[i]); src = T_.d[i]; }
     const g = L.glow, k = Math.log2(w / 1600), W_ = [0, .55, .0, .30, .05, .10, 0].map(x => x * g), veil = L.veil; W_[6] = veil + .02 * g; W_[0] = k < -.6 ? .3 * g : 0; let up = T_.d[NB - 1], ub = W_[6];
     for (let i = NB - 2; i >= 0; i--) { mUp.uniforms.uT.value = T_.d[i].texture; mUp.uniforms.uU.value = up.texture; mUp.uniforms.uPx.value.set(1 / up.width, 1 / up.height); mUp.uniforms.uA.value = W_[i]; mUp.uniforms.uB.value = ub; pass(mUp, T_.u[i]); up = T_.u[i]; ub = 1; }
-    const f = mFilm.uniforms; f.uT.value = T_.main.texture; f.uG.value = up.texture; f.uExp.value = Math.pow(2, L.exp); f.uGlow.value = g; f.uVig.value = L.vig; pass(mFilm, T_.film); const e = mEdge.uniforms; e.uT.value = T_.film.texture; e.uPx.value.set(1 / w, 1 / h); e.uGrain.value = reduced ? 0 : .03; e.uSeed.value = (frameNo % 64) * 1.37; pass(mEdge, null);
+    const f = mFilm.uniforms; f.uT.value = T_.main.texture; f.uG.value = up.texture; f.uExp.value = Math.pow(2, L.exp); f.uGlow.value = g; f.uVig.value = L.vig; f.uGrade.value.set(L.sat, L.lift, L.crisp); pass(mFilm, T_.film); const e = mEdge.uniforms; e.uT.value = T_.film.texture; e.uPx.value.set(1 / w, 1 / h); e.uGrain.value = reduced ? 0 : .03; e.uSeed.value = (frameNo % 64) * 1.37; pass(mEdge, null);
   }
 
   // ---------------------------------------------------------------- camera, levels of detail
@@ -195,11 +216,14 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   const free = { yaw: 0, pitch: 0, ty: 0, tp: 0, px: 0, py: 0, tx: 0, tz: 0, zoom: 1, tzoom: 1, ox: 0, oy: 0 }; let vel = [0, 0, 0];
   const aspect = () => cssW / cssH, box = () => frameBox(frame, cssW, cssH), VP = new Float32Array(16);
   const seatOf = s => { const S = SEC[s?.sec], R = S?.rows.find(x => x[0] === s.row); return R && s.n >= 1 && s.n <= R[2] ? seats[R[1] + s.n - 1] : null; };
-  const lookOf = p => ({ ...LOOK[p.kind], ...(p.kind === 'section' ? { near: p.near } : {}) });   // whatever hangs between the camera and the section steps aside
+  // a standing visitor is handled like a seat whose eye height is already right
+  const spotOf = s => { if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.y)) return null; const yaw = (s.yaw || 0) * Math.PI / 180, z = Number.isFinite(s.z) ? s.z : 1.62; return { i: -1, sec: Object.keys(SH.stands).find(k => k === s.sec) || 'V', row: '', n: 0, x: s.x + Math.sin(-yaw) * .02, y: s.y - Math.cos(yaw) * .02, z: z - EYE, yaw: -yaw, ring: 'V', k: 0, spot: { x: s.x, y: s.y, yaw } }; };
+  const lean = o => o.yaw !== undefined && o.pitch !== undefined ? { yaw: o.yaw * Math.PI / 180, pitch: o.pitch * Math.PI / 180 } : {};
+  const lookOf = p => ({ ...LOOK[p.stand ? 'stand' : p.kind], ...SHOWS[showName].look[p.kind], ...(p.kind === 'section' ? { near: p.near } : {}) });   // whatever hangs between the camera and the section steps aside
   function goal() { // the camera the current place asks for, at this window size
     const a = aspect(); if (at.kind === 'aerial') return aerialCam(a);
-    if (at.kind === 'section') return sectionCam(SEC[at.sec].list, at.sec, a, box());
-    const c = seatCam(at.seat, showName, a, box(), at.seat.sec + at.seat.row + at.seat.n); if (at.yaw !== undefined) { c.yaw = at.yaw + c.turn; c.pitch = at.pitch; } return c;
+    if (at.kind === 'section') return at.stand ? standCam(at.stand, showName, a, box()) : sectionCam(SEC[at.sec].list, at.sec, a, box(), showName);
+    const c = seatCam(at.seat, showName, a, box(), at.seat.spot ? '' : at.seat.sec + at.seat.row + at.seat.n); if (at.seat.spot) c.yaw = at.seat.spot.yaw + c.turn; if (at.yaw !== undefined) { c.yaw = at.yaw + c.turn; c.pitch = at.pitch; } return c;
   }
   function posed(c) { // look-around and gentle parallax on top
     const o = { ...c, p: c.p.slice() }; if (mode === 'seat') { o.yaw += free.yaw + free.px * .018; o.pitch = clamp(o.pitch + free.pitch - free.py * .012, -1.2, 1.1); const b = basis(o); for (let i = 0; i < 3; i++) o.p[i] += b.r[i] * free.px * .05 + (i === 2 ? -free.py * .025 : 0); }
@@ -211,12 +235,12 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   function frustum() { const m = VP; for (let i = 0; i < 3; i++) for (let s = 0; s < 2; s++) { const k = (i * 2 + s) * 4, g = s ? -1 : 1; let l = 0; for (let j = 0; j < 4; j++) planes[k + j] = m[j * 4 + 3] + g * m[j * 4 + i]; l = Math.hypot(planes[k], planes[k + 1], planes[k + 2]); for (let j = 0; j < 4; j++) planes[k + j] /= l; } }
   const inView = (x, y, z, rad) => { for (let i = 0; i < 24; i += 4) { if (i === 20) continue; if (planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + planes[i + 3] < -rad) return false; } return true; };
   function lod(p, fl) { // sort everything that repeats into near, middle and far
-    lodDirty = false; const nz = fl / (cssH / 2) / 2.0, n0 = (qs.n0 * nz) ** 2, n1 = (qs.n1 * nz) ** 2, p0 = (qs.p0 * nz) ** 2, p1 = (qs.p1 * nz) ** 2, c = [0, 0, 0], [cx, cy, cz] = p;
-    for (let i = 0; i < NSEAT + NS; i++) { const o = i * 4, x = place[o], y = place[o + 1], z = place[o + 2]; if (!inView(x, y, z + .5, 1.2)) continue; const d = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; let l = d < n0 ? 0 : d < n1 ? 1 : 2; if (l === 0 && c[0] >= seatLod[0].cap) l = 1; seatLod[l].ids.array[c[l]++] = i; }
+    lodDirty = false; const nz = fl / (cssH / 2) / 2.0, n0 = (qs.n0 * nz) ** 2, n1 = (qs.n1 * nz) ** 2, p0 = (qs.p0 * nz * (SH.people.seated ? 1.5 : 1)) ** 2, p1 = (qs.p1 * nz) ** 2, c = [0, 0, 0], [cx, cy, cz] = p;
+    for (let i = 0; i < NALL; i++) { if (i < NSEAT && shut[i]) continue; const o = i * 4, x = place[o], y = place[o + 1], z = place[o + 2]; if (!inView(x, y, z + .5, 1.2)) continue; const d = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; let l = d < n0 ? 0 : d < n1 ? 1 : 2; if (l === 0 && c[0] >= seatLod[0].cap) l = 1; seatLod[l].ids.array[c[l]++] = i; }
     seatLod.forEach((l, i) => { l.g.instanceCount = c[i]; send(l.ids, c[i]); l.o.visible = c[i] > 0; });
-    let nc = 0, ns = 0; for (const L of body) for (const b of L) b.n = 0; const full = look.crowd > .01, cr = clear ? 12.4 ** 2 : 0;
+    let nc = 0, ns = 0; for (const L of body) for (const b of L) b.n = 0; const full = look.crowd > .01, cr = clear ? (SH.people.seated ? 9.4 : 12.4) ** 2 : 0, spot_ = clear?.spot;
     for (let i = full ? 0 : NP0; i < NP; i++) {
-      const x = pX[i * 3], y = pX[i * 3 + 1], z = pX[i * 3 + 2]; if (qs.crowd < 1 && (i * 7919 % 100) / 100 > qs.crowd) continue; if (!inView(x, y, z + 1, 1.3)) continue; if (i < NP0 && cr && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < cr) continue;
+      const x = pX[i * 3], y = pX[i * 3 + 1], z = pX[i * 3 + 2]; if (qs.crowd < 1 && (i * 7919 % 100) / 100 > qs.crowd) continue; if (!inView(x, y, z + 1, 1.3)) continue; if (i >= NP0 && spot_ && blocks(x, y, spot_)) continue; if (full && cr && SH.people.up?.[pV[i]] && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < 400) continue; if (i < NP0 && cr && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < cr) continue;
       const d = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2, L = d < p0 ? 0 : d < p1 ? 1 : 2, B = L < 2 && body[L][pV[i]];
       if (B && B.n < B.cap) B.ids.array[B.n++] = i; else { cardId.array[nc] = i; cardVA.array[nc++] = pV[i]; } if (pK[i]) { stId.array[ns] = i; stK.array[ns++] = pK[i]; }
     }
@@ -224,33 +248,37 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     cardG.instanceCount = nc; for (const a of [cardId, cardVA]) send(a, nc); stG.setDrawRange(0, ns); for (const a of [stId, stK]) send(a, ns);
     counts = { seats: c, people: [body[0].reduce((a, b) => a + b.n, 0), body[1].reduce((a, b) => a + b.n, 0), nc], points: ns };
   }
+  // around a standing visitor: nobody within an arm's length, and nobody close whose head would fill the view towards the stage
+  const blocks = (x, y, s) => { const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); if (d < .95 || (d < 1.35 && dx * Math.sin(s.yaw) + dy * Math.cos(s.yaw) > .2)) return true; const along = dx * Math.sin(s.yaw) + dy * Math.cos(s.yaw); return d < 3.4 && along > 0 && Math.acos(clamp(along / d, -1, 1)) < .5 - d * .07; };
   let counts = null;
   // seats turn towards their new state: folding, dimming, lighting up
   let settling = true, hovered = null;
-  function aimStates() { const tinted = mode === 'moving' ? at.kind === 'section' : mode === 'section'; for (let i = 0; i < NSEAT; i++) { const on = active && i >= active.start && i < active.start + active.count, k = kindOf[i], o = i * 4, s = at.kind === 'section'; stT[o] = at.kind === 'aerial' ? 0 : s && on ? (k === 1 ? 1 : 0) : 1; stT[o + 1] = s && on && k === 1 ? 1 : 0; stT[o + 2] = on && k === 2 && at.kind !== 'aerial' ? 1 : 0; stT[o + 3] = hovered && hovered.i === i ? 1 : 0; } settling = true; dirty = true; }
+  function aimStates() { const tinted = mode === 'moving' ? at.kind === 'section' : mode === 'section'; for (let i = 0; i < NSEAT; i++) { const on = active && i >= active.start && i < active.start + active.count, k = kindOf[i], o = i * 4, s = at.kind === 'section'; stT[o] = at.kind === 'aerial' ? 0 : s && on ? (k === 1 ? 1 : 0) : at.kind === 'seat' && sat[i] && Math.hypot(place[i * 4] - at.seat.x, place[i * 4 + 1] - at.seat.y, place[i * 4 + 2] - at.seat.z) > 9.6 ? 0 : 1; stT[o + 1] = s && on && k === 1 ? 1 : 0; stT[o + 2] = on && k === 2 && at.kind !== 'aerial' ? 1 : 0; stT[o + 3] = hovered && hovered.i === i ? 1 : 0; } settling = true; dirty = true; }
   function settle(dt, snap) { if (!settling) return false; let left = false; const k = snap ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < NSEAT * 4; i++) { const d = stT[i] - stF[i]; if (d === 0) continue; if (Math.abs(d) < .004) stF[i] = stT[i]; else { stF[i] += d * k; left = left || k < 1; } }
     for (let i = 0; i < NSEAT; i++) { const o = i * 4; st[o] = stF[o] * 255; st[o + 1] = stF[o + 1] * 255; st[o + 2] = stF[o + 2] * 255; st[o + 3] = Math.round(stF[o + 3] * 127) * 2 + firstSeat[i]; } U.uState.value.needsUpdate = true; settling = left; if (active && at.kind === 'section') shadowDirty = true; return true; }
+  // a standing area of the floor: outline, middle, and corner points for the camera
+  function standArea(poly) { const n = poly.length; let a = 0, cx = 0, cy = 0; poly.forEach(([x, y], i) => { const [u_, v_] = poly[(i + 1) % n], c = x * v_ - u_ * y; a += c; cx += (x + u_) * c; cy += (y + v_) * c; }); return { poly, x: cx / a / 3, y: cy / a / 3 }; }
 
   function sectionLight(c) { const m = c.mid, d = c.dir, z = Math.max(26.5, m[2] + 15), K = [m[0] + d[0] * 15, m[1] + d[1] * 15, z], l = Math.hypot(m[0] - K[0], m[1] - K[1], m[2] - K[2]); U.uKeyP.value.set(...K); U.uKeyD.value.set((m[0] - K[0]) / l, (m[1] - K[1]) / l, (m[2] - K[2]) / l); U.uRimP.value.set(m[0] * .35 - d[1] * 20, m[1] * .35 + d[0] * 20, 24);
     const L = { p: K, yaw: Math.atan2(m[0] - K[0], m[1] - K[1]), pitch: Math.asin((m[2] - K[2]) / l), f: 1 / Math.tan(.43), sx: 0, sy: 0 }; U.uSVP.value.fromArray(viewProj(L, 1, 6, 55)); shadowDirty = true; }
   function drawShadow() { shadowDirty = false; const keep = { vp: U.uVP.value.clone(), near: U.uNear.value, key: U.uKeyOn.value }; U.uVP.value.copy(U.uSVP.value); U.uNear.value = 0; U.uKeyOn.value = 0; U.uShadow.value = null;
-    const hide = [sticks, SH.g, cardMesh()]; hide.forEach(o => o.visible = false); const vis = chunks.map(c => c.o.visible); chunks.forEach(c => { if (!c.stage) c.o.visible = c.cls < 2 && Math.hypot(c.c[0] - U.uKeyP.value.x, c.c[1] - U.uKeyP.value.y) < c.rad + 34; });
-    const ids = seatLod.map(l => l.g.instanceCount), a1 = seatLod[1].ids.array.slice(0, ids[1]), v1 = seatLod.map(l => l.o.visible); let n = 0; for (const s of active.list) seatLod[1].ids.array[n++] = s.i; for (let i = 0; i < NSEAT; i++) { if (i >= active.start && i < active.start + active.count) continue; const o = i * 4; if (Math.hypot(place[o] - mid[0], place[o + 1] - mid[1]) < 13) seatLod[1].ids.array[n++] = i; }
+    const hide = [sticks, SH.g, cards]; hide.forEach(o => o.visible = false); const vis = chunks.map(c => c.o.visible); chunks.forEach(c => { if (!c.stage) c.o.visible = c.cls < 2 && Math.hypot(c.c[0] - U.uKeyP.value.x, c.c[1] - U.uKeyP.value.y) < c.rad + 34; });
+    const ids = seatLod.map(l => l.g.instanceCount), a1 = seatLod[1].ids.array.slice(0, ids[1]), v1 = seatLod.map(l => l.o.visible); let n = 0; for (const s of active.list) seatLod[1].ids.array[n++] = s.i; for (let i = 0; i < NSEAT; i++) { if (shut[i] || i >= active.start && i < active.start + active.count) continue; const o = i * 4; if (Math.hypot(place[o] - mid[0], place[o + 1] - mid[1]) < 13) seatLod[1].ids.array[n++] = i; }
     seatLod.forEach((l, i) => { l.o.visible = i === 1; }); seatLod[1].g.instanceCount = n; send(seatLod[1].ids, n); r.setRenderTarget(U.uShadow.rt); r.clear(true, true, false); r.render(scene, cam0);
     seatLod[1].ids.array.set(a1); send(seatLod[1].ids, Math.max(n, ids[1])); seatLod.forEach((l, i) => { l.g.instanceCount = ids[i]; l.o.visible = v1[i]; }); hide.forEach(o => o.visible = true); chunks.forEach((c, i) => c.o.visible = vis[i]);
     U.uVP.value.copy(keep.vp); U.uNear.value = keep.near; U.uKeyOn.value = keep.key; U.uShadow.value = U.uShadow.rt.depthTexture; }
-  const cardMesh = () => scene.children.find(o => o.geometry === cardG); let mid = [0, 0, 0];
+  let mid = [0, 0, 0];
 
   // ---------------------------------------------------------------- one picture
   const setE = (n, c, k, kind = 1) => { const i = MATS.indexOf(n); if (i >= 0) U.uEmi.value[i].set(c[0] * k, c[1] * k, c[2] * k, kind); };
   function draw() {
     const c = posed(cur), S = SHOWS[showName], a = aspect(), z = c.p[2]; frameNo++;
     viewProj(c, a, mode === 'seat' ? .12 : z > 40 ? 6 : .25, 420, VP); U.uVP.value.fromArray(VP); U.uCam.value.set(...c.p); U.uTime.value = time; U.uFocal.value = c.f * h / 2; U.uW.value.set(look.a, look.s, 0, 0); U.uNear.value = look.near;
-    const inside = roofed(z) * look.rise; U.uRise.value = inside; for (const k of [2]) { const m = bowl.byClass[k]; if (m) m.uniforms.uFade.value = inside; }
-    U.uWallE.value = look.wall * S.wall; U.uFloorE.value = look.floor; U.uBeam.value = look.beam; U.uStickE.value = look.stick; U.uLampE.value = look.lens; U.uKeyOn.value = look.key; U.uCrowd.value = look.crowd; if (clear) U.uClear.value.set(clear.x, clear.y, clear.z + 1); else U.uClear.value.set(0, 0, -999);
-    setE('ribbon', [look.ribbon * (look.a > .5 ? 1 : S.ribbon / 1), 0, 0], 1, 2); setE('step', [1, .84, .64], 2.2); setE('warm', [1, .72, .42], 9); setE('warm2', [1, .80, .56], 4); setE('conc', [1, .86, .68], 1.5); setE('exit', [.05, .9, .35], 3); setE('white', [.85, .88, .95], .75); setE('st_desk', [.45, .62, 1], 1.2); setE('st_strip', S.strip, look.strip); setE('st_halo', S.halo, look.halo); setE('st_led_floor', [0, 0, 0], 1, 3);
+    const inside = roofed(z) * look.rise; U.uRise.value = inside; for (const m of [bowl.byClass[2], S.kind === 2 && SH.stage.byClass[2]]) if (m) m.uniforms.uFade.value = inside;
+    U.uWallE.value = look.wall * S.wall; U.uFloorE.value = look.floor; U.uBeam.value = look.beam; U.uStickE.value = look.stick; U.uLampE.value = look.lens * (S.kind === 2 ? inside : 1); SH.lamps.visible = S.kind !== 2 || inside > .01; U.uKeyOn.value = look.key; U.uCrowd.value = look.crowd; U.uClearR.value = SH.people.seated ? 9.5 : 12.5; if (clear) U.uClear.value.set(clear.x, clear.y, clear.z + 1); else U.uClear.value.set(0, 0, -999);
+    setE('ribbon', [look.ribbon, 0, 0], 1, 2); U.uRib.value.w = look.flat; setE('step', [1, .84, .64], look.step); setE('warm', [1, .74, .46], 5); setE('warm2', [1, .92, .82], 1); setE('lamp', [1, .97, .92], 6 * inside); setE('st_clockled', [1, .10, .03], 3.5); setE('st_endpanel', [.80, .87, 1], .55); setE('conc', [1, .86, .68], 1.5); setE('exit', [.05, .9, .35], .5); setE('white', [.85, .88, .95], .75); setE('st_desk', [.45, .62, 1], 1.2); setE('st_strip', S.strip, look.strip); setE('st_halo', S.halo, look.halo); setE('st_led_floor', [0, 0, 0], 1, 3);
     SH.beams.geometry.instanceCount = at.kind === 'seat' && at.seat.y > 17 ? SH.front : SH.all;
-    frustum(); for (const k of chunks) k.o.visible = (k.cls !== 2 || k.stage || inside > .003) && inView(k.c[0], k.c[1], k.c[2], k.rad + (k.stage ? 0 : 1.2));
+    frustum(); for (const k of chunks) k.o.visible = (k.cls !== 2 || (k.stage && S.kind !== 2) || inside > .003) && inView(k.c[0], k.c[1], k.c[2], k.rad + (k.stage ? 0 : 1.2));
     if (lodDirty) lod(c.p, c.f * cssH / 2 * 1); if (look.key > .001 && active) { if (shadowDirty) drawShadow(); U.uShadow.value = U.uShadow.rt.depthTexture; }
     r.info.reset(); r.setRenderTarget(T_.main); r.clear(true, true, false); r.render(scene, cam0); stats = { calls: r.info.render.calls, tris: r.info.render.triangles }; finish(look); onView && onView();
   }
@@ -258,15 +286,15 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
 
   // ---------------------------------------------------------------- moving
   function depart(place_, o = {}) {
-    const from = { ...posed(cur) }, was = at, wasK = fly ? 'free' : at.kind; fly?.done(false); at = place_; const instant = o.instant || reduced; if (at.kind === 'section') { active = SEC[at.sec]; } else if (at.kind === 'seat') active = SEC[at.seat.sec]; hover(null);
-    const to = goal(), L0 = { ...look }, sNear = at.kind === 'section' && (at.near = Math.min(...SEC[at.sec].list.map(s => Math.hypot(s.x - to.p[0], s.y - to.p[1], s.z + .5 - to.p[2]))) - .8), L1 = lookOf(at); if (at.kind === 'section') { mid = to.mid; sectionLight(to); } if (at.kind === 'seat') clear = at.seat;
+    const from = { ...posed(cur) }, was = at, wasK = fly ? 'free' : at.kind; fly?.done(false); at = place_; const instant = o.instant || reduced; if (at.kind !== 'aerial') active = SEC[at.kind === 'section' ? at.sec : at.seat.sec] || null; hover(null);
+    const to = goal(), L0 = { ...look }, sNear = at.kind === 'section' && (at.near = Math.min(...(at.stand ? at.stand.poly.map(([x, y]) => ({ x, y, z: 1.5 })) : SEC[at.sec].list).map(s => Math.hypot(s.x - to.p[0], s.y - to.p[1], s.z + .5 - to.p[2]))) - .8), L1 = lookOf(at); if (at.kind === 'section' && !at.stand) { mid = to.mid; sectionLight(to); } if (at.kind === 'seat') clear = at.seat;
     mode = 'moving'; aimStates(); Object.assign(free, { yaw: 0, pitch: 0, ty: 0, tp: 0, zoom: 1, tzoom: 1, ox: 0, oy: 0 }); if (at.kind !== 'seat') { free.px *= 0; free.py *= 0; }
     return new Promise(res => {
       const land = () => { cur = goal(); look = lookOf(at); mode = at.kind; if (at.kind !== 'seat') clear = null; if (at.kind === 'aerial') active = null; fly = null; vel = [0, 0, 0]; lodDirty = dirty = true; res(true); };
       if (instant) { aimStates(); settle(0, true); land(); wake(); return; }
-      const path = makePath(from, to, wasK, at.kind, was.seat, at.seat), v0 = vel.slice(); let t = 0, off = null;
+      const path = makePath(from, to, wasK, at.kind, was.seat, at.seat, showName), v0 = vel.slice(); let t = 0, off = null;
       fly = { to, T: path.T, done: k => res(k), aim() { const g = goal(); off = {}; for (const k of ['yaw', 'pitch', 'f', 'sx', 'sy']) off[k] = (g[k] || 0) - (to[k] || 0); off.yaw = Math.atan2(Math.sin(off.yaw), Math.cos(off.yaw)); off.p = g.p.map((x, i) => x - to.p[i]); }, step: dt => { t += dt / path.T; if (t >= 1) return land(); const c = path.at(t), e = c.e, tt = t * path.T, dec = tt < .7 ? tt * (1 - tt / .7) ** 3 : 0; vel = c.p.map((x, i) => (x - cur.p[i]) / Math.max(dt, .001)); for (let i = 0; i < 3; i++) c.p[i] += v0[i] * dec; if (off) { for (let i = 0; i < 3; i++) c.p[i] += off.p[i] * e; for (const k of ['yaw', 'pitch', 'f', 'sx', 'sy']) c[k] = (c[k] || 0) + off[k] * e; } cur = c;
-        for (const k in L1) look[k] = lerp(L0[k], L1[k], e); const q1 = at.kind === 'seat'; look.crowd = lerp(L0.crowd, L1.crowd, q1 ? sstep(.38, .82, e) : sstep(0, .45, e)); look.key = lerp(L0.key, L1.key, at.kind === 'section' ? sstep(.45, 1, e) : sstep(0, .6, e)); look.near = at.kind === 'seat' ? 5 * (1 - sstep(.8, 1, e)) : L1.near; look.rise = q1 ? 1 : lerp(L0.rise, L1.rise, sstep(0, .5, e)); lodDirty = true; } };
+        for (const k in L1) look[k] = lerp(L0[k], L1[k], e); const q1 = at.kind === 'seat'; look.crowd = lerp(L0.crowd, L1.crowd, q1 ? sstep(.38, .82, e) : sstep(0, .45, e)); look.key = lerp(L0.key, L1.key, at.kind === 'section' && !at.stand ? sstep(.45, 1, e) : sstep(0, .6, e)); look.near = at.kind === 'seat' ? 5 * (1 - sstep(.8, 1, e)) : L1.near; look.rise = q1 ? 1 : lerp(L0.rise, L1.rise, sstep(0, .5, e)); lodDirty = true; } };
       wake();
     });
   }
@@ -290,34 +318,41 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
 
   // ---------------------------------------------------------------- pointing
   const pj = (x, y, z) => { const m = VP, W_ = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / W_ * .5 + .5, .5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / W_ * .5, W_]; };
-  function pick(x, y) { if (mode !== 'aerial' && mode !== 'section') return null; const eye_ = posed(cur), k = eye_.f * cssH / 2, inS = mode === 'section'; viewProj(eye_, aspect(), .25, 420, VP); let best = null, bd = 1e9; const reach = inS ? .5 : 1.5;
-    for (const s of seats) { const [a, b, d] = pj(s.x, s.y, s.z + .55); if (d < .5) continue; const e = Math.hypot(a * cssW - x, b * cssH - y), lim = Math.max(inS && touch ? 15 : 4, reach * k / d); if (e < lim) { const v = e / lim + d * .012; if (v < bd) { bd = v; best = s; } } } return best; }
+  function pick(x, y) { if ((mode !== 'aerial' && mode !== 'section') || at.stand) return null; const eye_ = posed(cur), k = eye_.f * cssH / 2, inS = mode === 'section'; viewProj(eye_, aspect(), .25, 420, VP); let best = null, bd = 1e9; const reach = inS ? .5 : 1.5;
+    for (const s of seats) { if (shut[s.i]) continue; const [a, b, d] = pj(s.x, s.y, s.z + .55); if (d < .5) continue; const e = Math.hypot(a * cssW - x, b * cssH - y), lim = Math.max(inS && touch ? 15 : 4, reach * k / d); if (e < lim) { const v = e / lim + d * .012; if (v < bd) { bd = v; best = s; } } } if (!best && !inS) best = floorAt(eye_, x, y); return best; }
+  function floorAt(c, x, y) { // the standing area under the pointer, met at shoulder height
+    const b = basis(c), X = (x / cssW * 2 - 1 - c.sx) * aspect() / c.f, Y = (1 - y / cssH * 2 - c.sy) / c.f, d = [0, 1, 2].map(i => b.f[i] + b.r[i] * X + b.u[i] * Y); if (d[2] > -.01) return null; const t = (1.4 - c.p[2]) / d[2], px = c.p[0] + d[0] * t, py = c.p[1] + d[1] * t;
+    for (const id in SH.stands) { let in_ = false; const P = SH.stands[id].poly; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > py) !== (P[j][1] > py) && px < (P[j][0] - P[i][0]) * (py - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) in_ = !in_; if (in_) return { sec: id, stand: true }; } return null; }
   const pub = s => s && { sec: s.sec, row: s.row, n: s.n }; let hs = null;
   function hover(s) { const t = s && mode === 'section' && s.sec === at.sec ? s : null, sec = s && (mode === 'aerial' || s.sec !== at.sec) ? s.sec : null; if (t !== hovered) { hovered = t; onSeatHover(pub(t)); aimStates(); wake(); } if (sec !== hs) { hs = sec; onSectionHover(sec); } }
   const pts = new Map(); let down = null, pinch = 0; const xy = e => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * cssW / b.width, (e.clientY - b.top) * cssH / b.height]; };
   const on = [];const listen = (t, n, f, o) => { t.addEventListener(n, f, o); on.push([t, n, f, o]); };
   canvas.style.touchAction = 'none';
-  listen(canvas, 'pointerdown', e => { const p = xy(e); pts.set(e.pointerId, p); try { canvas.setPointerCapture(e.pointerId); } catch {} if (pts.size === 1) down = { x: p[0], y: p[1], t: performance.now(), move: 0, ty: free.ty, tp: free.tp, ox: free.ox, oy: free.oy }; else { down && (down.move = 99); const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) / free.tzoom; } });
+  listen(canvas, 'pointerdown', e => { const p = xy(e); pts.set(e.pointerId, p); try { canvas.setPointerCapture(e.pointerId); } catch {} if (pts.size === 1) down = { x: p[0], y: p[1], t: e.timeStamp, move: 0, ty: free.ty, tp: free.tp, ox: free.ox, oy: free.oy }; else { down && (down.move = 99); const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) / free.tzoom; } });
   listen(canvas, 'pointermove', e => { const p = xy(e); if (pts.has(e.pointerId)) pts.set(e.pointerId, p);
     if (pts.size === 2 && mode === 'section') { const [a, b] = [...pts.values()]; free.tzoom = clamp(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch, 1, 3); wake(); return; }
     if (down && pts.size === 1) { const dx = p[0] - down.x, dy = p[1] - down.y; down.move = Math.max(down.move, Math.hypot(dx, dy)); if (down.move > 5) { const k = 2 / (cur.f * cssH); if (mode === 'seat') { free.ty = clamp(down.ty - dx * k, -1.75, 1.75); free.tp = clamp(down.tp + dy * k, -.75 - cur.pitch * .5, .8 - cur.pitch * .5); } else if (mode === 'section' && free.zoom > 1.02) { free.ox = down.ox + dx / cssW * 2; free.oy = down.oy - dy / cssH * 2; limit(); dirty = lodDirty = true; } wake(); } return; }
     if (e.pointerType !== 'touch') { if (!reduced && mode !== 'aerial') { free.tx = p[0] / cssW * 2 - 1; free.tz = p[1] / cssH * 2 - 1; } hover(pick(...p)); canvas.style.cursor = hovered || hs ? 'pointer' : mode === 'seat' ? 'grab' : ''; wake(); } });
-  const up_ = e => { const d = down; pts.delete(e.pointerId); if (pts.size) return; down = null; if (e.type === 'pointerup' && d && d.move < 8 && performance.now() - d.t < 700) { const s = pick(...xy(e)); if (s) { if (mode === 'section' && s.sec === at.sec) onSeatTap(pub(s)); else onSectionTap(s.sec); } } };
+  const up_ = e => { const d = down; pts.delete(e.pointerId); if (pts.size) return; down = null; if (e.type === 'pointerup' && d && d.move < 8 && e.timeStamp - d.t < 700) { const s = pick(...xy(e)); if (s) { if (mode === 'section' && s.sec === at.sec) onSeatTap(pub(s)); else onSectionTap(s.sec); } } };
   listen(canvas, 'pointerup', up_); listen(canvas, 'pointercancel', up_); listen(canvas, 'pointerleave', () => { if (!down) hover(null); });
   listen(canvas, 'wheel', e => { if (mode !== 'section') return; e.preventDefault(); const b = box(), p = xy(e), z = clamp(free.tzoom * Math.exp(-e.deltaY * .0016), 1, 3), nx = p[0] / cssW * 2 - 1 - b.x, ny = 1 - p[1] / cssH * 2 - b.y, k = z / free.tzoom; free.ox = nx - (nx - free.ox) * k; free.oy = ny - (ny - free.oy) * k; free.tzoom = z; limit(); wake(); }, { passive: false });
   listen(document, 'visibilitychange', () => { if (!document.hidden) { dirty = true; wake(); } });
-  listen(canvas, 'webglcontextlost', e => { e.preventDefault(); lost = true; }); listen(canvas, 'webglcontextrestored', () => { lost = false; makeCards(); targets(); shadowDirty = true; wake(); });
+  listen(canvas, 'webglcontextlost', e => { e.preventDefault(); lost = true; }); listen(canvas, 'webglcontextrestored', () => { lost = false; allFigures.forEach(makeCards); useCards(SH.people); targets(); shadowDirty = true; wake(); });
 
   // ---------------------------------------------------------------- what the page uses
   function resize() { const b = canvas.clientWidth, c = canvas.clientHeight; if (!b || !c) return; const fresh = b !== cssW || c !== cssH; if (fresh) { cssW = b; cssH = c; targets(); } if (!fly) cur = goal(); else fly.aim(); lodDirty = dirty = true; if (fresh && frameNo && !lost) draw(); wake(); }   // a window that changes shape mid-flight bends the flight to its new end
   let showTok = 0;
   const world = {
     get mode() { return mode; }, get show() { return showName; }, sections: SEC,
-    async setShow(n) { if (!SHOWS[n]) return; const t = ++showTok; if (n === showName) return; const k = await needShow(n); if (t !== showTok) return; useShow(n, built[n] ||= buildShow(n, k)); if (!fly) cur = goal(); wake(); },
+    async setShow(n) { if (!SHOWS[n]) return; const t = ++showTok; if (n === showName) return; const k = await needShow(n); if (t !== showTok) return; useShow(n, built[n] ||= buildShow(n, k)); if (!fly) { cur = goal(); look = lookOf(at); } wake(); },
     setStates(sec, fn) { const S = SEC[sec]; if (!S) return; for (const s of S.list) { const v = fn(s.row, s.n); kindOf[s.i] = v === 'mine' ? 2 : v === 'taken' ? 1 : 0; } if (active === S) { aimStates(); wake(); } },
     refresh(sec) { aimStates(); if (active?.name === sec) shadowDirty = true; wake(); },
-    toAerial: o => depart({ kind: 'aerial' }, o), toSection: (sec, o) => SEC[sec] ? depart({ kind: 'section', sec }, o) : Promise.resolve(false),
-    toSeat: (s, o = {}) => { const q_ = seatOf(s); return q_ ? depart({ kind: 'seat', seat: q_, sec: q_.sec, ...(o.yaw !== undefined ? { yaw: o.yaw * Math.PI / 180, pitch: (o.pitch || 0) * Math.PI / 180 } : {}) }, o) : Promise.resolve(false); },
+    // V1, V2 ...: the standing areas of this event; sections under the cloth cannot be opened
+    get stands() { return Object.fromEntries(Object.entries(SH.stands).map(([k, v]) => [k, v.poly])); }, get closed() { return [...SH.closed]; },
+    toAerial: o => depart({ kind: 'aerial' }, o), toSection: (sec, o) => SH.stands[sec] ? depart({ kind: 'section', sec, stand: SH.stands[sec] }, o) : SEC[sec] && !SH.closed.has(sec) ? depart({ kind: 'section', sec }, o) : Promise.resolve(false),
+    toSeat: (s, o = {}) => { const q_ = seatOf(s); return q_ && !shut[q_.i] ? depart({ kind: 'seat', seat: q_, sec: q_.sec, ...(o.yaw !== undefined ? { yaw: o.yaw * Math.PI / 180, pitch: (o.pitch || 0) * Math.PI / 180 } : {}) }, o) : Promise.resolve(false); },
+    // a standing place on the floor: eye point in metres, yaw and pitch in degrees (yaw to the right of +Y)
+    toSpot: (s, o = {}) => { const q_ = spotOf(s); return q_ ? depart({ kind: 'seat', seat: q_, sec: q_.sec, ...lean({ ...s, ...o }) }, o) : Promise.resolve(false); },
     project(s) { const q_ = seatOf(s); if (!q_) return { x: 0, y: 0, visible: false }; viewProj(posed(cur), aspect(), .25, 420, VP);   /* where the camera is now, not at the last drawn frame */ const [x, y, d] = pj(q_.x - Math.sin(q_.yaw) * .02, q_.y + Math.cos(q_.yaw) * .02, q_.z + .74); return { x: x * cssW, y: y * cssH, visible: d > .3 && x > -.02 && x < 1.02 && y > -.02 && y < 1.02 }; },
     // any point of the hall (metres) on the canvas for the picture being drawn, so page labels can travel with the arena; depth in metres from the camera
     points(list) { viewProj(posed(cur), aspect(), .25, 420, VP); return list.map(p => { const [x, y, d] = pj(p[0], p[1], p[2]); return { x: x * cssW, y: y * cssH, depth: d, visible: d > 1 && x > -.1 && x < 1.1 && y > -.1 && y < 1.1 }; }); },
@@ -325,9 +360,9 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     still(f = 2 * 20.5 / 36 * 16 / 9) { const c = at.kind === 'seat' ? goal() : cur, h = c.f / f; const y = free.yaw + free.px * .018 + (at.kind === 'seat' ? c.turn || 0 : 0), p = free.pitch - free.py * .012; return { x: .5 + c.sx / 2, y: .5 - c.sy / 2, h, dx: -c.f / aspect() * Math.tan(clamp(y, -1.2, 1.2)) / 2, dy: c.f * Math.tan(clamp(p, -1, 1)) / 2 }; },
     // a wide still from any seat, taken between two frames: whatever is on screen, even a flight, carries on untouched
     photo(s, o = {}) {
-      const q_ = seatOf(s); if (!q_ || lost) return null; const keep = [at, mode, cur, look, clear, active, cssW, cssH, frame, hovered], f0 = { ...free }, s0 = stF.slice(); let src = null;
+      const q_ = s && s.sec && s.row !== undefined ? seatOf(s) : spotOf(s); if (!q_ || lost) return null; const keep = [at, mode, cur, look, clear, active, cssW, cssH, frame, hovered], f0 = { ...free }, s0 = stF.slice(); let src = null;
       try {
-        at = { kind: 'seat', seat: q_, sec: q_.sec, ...(o.yaw !== undefined ? { yaw: o.yaw * Math.PI / 180, pitch: (o.pitch || 0) * Math.PI / 180 } : {}) }; mode = 'seat'; look = { ...LOOK.seat }; clear = q_; active = SEC[q_.sec]; hovered = null; cssW = 1280; cssH = 720; frame = { left: 0, right: 0, top: 0, bottom: 0 }; still_ = true;
+        at = { kind: 'seat', seat: q_, sec: q_.sec, ...lean(q_.spot ? { ...s, ...o } : o) }; mode = 'seat'; look = lookOf(at); clear = q_; active = SEC[q_.sec] || null; hovered = null; cssW = 1280; cssH = 720; frame = { left: 0, right: 0, top: 0, bottom: 0 }; still_ = true;
         Object.assign(free, { yaw: 0, pitch: 0, px: 0, py: 0, zoom: 1, ox: 0, oy: 0 }); aimStates(); settle(0, true); cur = goal(); targets(); draw(); const c = document.createElement('canvas'); c.width = 960; c.height = 540; c.getContext('2d').drawImage(canvas, 0, 0, 960, 540); src = c.toDataURL('image/jpeg', .74);
       } finally { [at, mode, cur, look, clear, active, cssW, cssH, frame, hovered] = keep; Object.assign(free, f0); still_ = false; aimStates(); stF.set(s0); settle(0); settling = true; if (active) shadowDirty = true; targets(); draw(); wake(); }
       return src;
@@ -337,8 +372,8 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     resize, pause() { paused = true; cancelAnimationFrame(raf); raf = 0; }, resume() { if (!paused) return; paused = false; dirty = lodDirty = true; wake(); },
     dispose() { paused = true; cancelAnimationFrame(raf); fly?.done(false); on.forEach(([t, n, f, o]) => t.removeEventListener(n, f, o)); for (const k in T_) [].concat(T_[k]).forEach(t => t.dispose()); scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); r.dispose(); },
     // for checks and pictures
-    _: { draw: (t = time) => { time = t; draw(); }, get cam() { return posed(cur); }, freeze(c, L) { cur = c; Object.assign(look, L || {}); mode = 'moving'; lodDirty = true; }, step(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (fly) fly.step(1 / 60); settle(1 / 60); } lodDirty = true; draw(); }, get info() { return { ...stats, ...counts, q, w, h, scale }; }, look, get lookNow() { return look; }, set quality(v) { q = v; qs = Q[v]; targets(); }, U },
+    _: { pick: (x, y) => { const s = pick(x, y); return s && (s.stand ? s.sec : [s.sec, s.row, s.n]); }, draw: (t = time) => { time = t; draw(); }, get cam() { return posed(cur); }, freeze(c, L) { cur = c; Object.assign(look, L || {}); mode = 'moving'; lodDirty = true; }, step(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (fly) fly.step(1 / 60); settle(1 / 60); } lodDirty = true; draw(); }, get info() { return { ...stats, ...counts, q, w, h, scale }; }, look, get lookNow() { return look; }, set quality(v) { q = v; qs = Q[v]; targets(); }, U },
   };
-  useShow(show, built[show] = buildShow(show, first)); resize(); if (cssW === 2) targets(); cur = goal(); aimStates(); settle(0, true); draw(); onProgress(1); wake();
+  useShow(show, built[show] = buildShow(show, first)); resize(); if (cssW === 2) targets(); booted = true; cur = goal(); look = lookOf(at); aimStates(); settle(0, true); draw(); onProgress(1); wake();
   return world;
 }

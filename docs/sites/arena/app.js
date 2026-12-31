@@ -1,9 +1,9 @@
-import * as M from './model.js?v=4';
-import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER } from './model.js?v=4';
-import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=4';
-import { booking, load, unkey } from './book.js?v=4';
-import * as K from './store.js?v=2';
-import { openMenu } from './menu.js?v=1';
+import * as M from './model.js?v=5';
+import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER } from './model.js?v=5';
+import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=5';
+import { booking, load, unkey } from './book.js?v=6';
+import * as K from './store.js?v=3';
+import { openMenu } from './menu.js?v=4';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement, body = document.body;
 const gsap = window.gsap, device = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(hover:none)').matches, D = d => reduced ? 0 : d; let reduced = device;   // the device decides until the profile says otherwise
@@ -27,7 +27,7 @@ const RESALE = 'Resale, same price, new ticket made for you.', leftOf = i => `${
 const things = P => plural(P.length, P.every(q => q.stand) ? 'place' : P.some(q => q.stand) ? 'ticket' : 'seat'), goal = () => isGame(S.show) ? 'court' : 'stage', ids = () => [...openOf(S.show), ...standsOf(S.show)], levelOf = id => isV(id) ? 'VIP Standing' : LEVELS[id[0]];
 const span = () => { const s = sum(S.show); return [Math.floor(s.lo / 500) * 500, Math.ceil(s.hi / 500) * 500] };
 const viewed = new Set(), shots = new Map();
-let views = {}; const viewsP = fetch('views/index.json?v=3').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
+let views = {}; const viewsP = fetch('views/index.json?v=4').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
 function photoOf(sec, show = S.show, q) {
   let v = views[show]?.[sec]; if (!v) return null; const L = Array.isArray(v) ? v : [v]; v = (q && L.find(a => a.row === q.row && +a.n === +q.n)) || L[0]; if (!v?.file) return null;
   return { sec, row: v.row, n: +v.n, spot: v.spot, yaw: v.yaw, pitch: v.pitch, src: /^views\//.test(v.file) ? v.file : 'views/' + (v.file.includes('/') ? v.file : show + '/' + v.file) };
@@ -78,17 +78,27 @@ function layout() {
 
 // ---- plates: the still pictures of the arena from above ----------------------------------------------------------------------------
 const plates = [$('#plateA'), $('#plateB')]; let front = 0, plateSrc = '', plateP = Promise.resolve();
-const plateFile = (show, cam = box.cam) => `img/${cam === 'phone' ? 'phone' : 'aerial'}-${show}.webp?v=2`, artOf = (k, w = 'card') => LISTED[k]?.art?.[w], picOf = (k, w) => artOf(k, w) ? artOf(k, w) + '?v=2' : plateFile(k, 'desktop'), PAGES = ['home', 'about'], BARE = [...PAGES, 'account', 'events', 'plan', 'line', 'link', 'profile'], bare = m => BARE.includes(m);
+const plateFile = (show, cam = box.cam) => `img/${cam === 'phone' ? 'phone' : 'aerial'}-${show}.webp?v=3`, artOf = (k, w = 'card') => LISTED[k]?.art?.[w], picOf = (k, w) => artOf(k, w) ? artOf(k, w) + '?v=2' : plateFile(k, 'desktop'), PAGES = ['home', 'about'], BARE = [...PAGES, 'account', 'events', 'plan', 'line', 'link', 'profile'], bare = m => BARE.includes(m);
 const plate = instant => ['account', ...PAGES].includes(S.mode) ? plateP : plateP = plate_(instant);
 async function plate_(instant) {
   const src = plateFile(S.show); if (src === plateSrc) return; plateSrc = src; const im = new Image(); im.src = src;
-  try { await im.decode() } catch { if (src === plateSrc) { body.classList.add('noplate'); gsap.set(plates, { opacity: 0 }) } return } if (src !== plateSrc) return;
-  const a = plates[front], b = plates[front ^= 1]; b.src = src; try { await b.decode() } catch { } b.style.zIndex = 2; a.style.zIndex = 1; body.classList.remove('noplate'); gsap.killTweensOf(plates, 'opacity');
-  if (!['aerial', 'events'].includes(S.mode)) { gsap.set(a, { opacity: 0 }); gsap.set(b, { opacity: S.mode === 'section' && !live() ? .1 : 0 }); return }
-  if (reduced || instant) { gsap.set(b, { opacity: 1 }); gsap.set(a, { opacity: 0 }); return }
-  gsap.to(b, { opacity: 1, duration: .6, ease: 'power1.inOut', onComplete() { if (plates[front] === b) gsap.set(a, { opacity: 0 }) } });
+  try { await im.decode() } catch { if (src === plateSrc) { body.classList.add('noplate'); gsap.set([...plates, goneC], { opacity: 0 }) } return } if (src !== plateSrc) return;
+  const a = plates[front], b = plates[front ^= 1]; b.src = src; try { await b.decode() } catch { } b.style.zIndex = 2; a.style.zIndex = 1; body.classList.remove('noplate'); gsap.killTweensOf([...plates, goneC], 'opacity'); drawGone();
+  if (!['aerial', 'events'].includes(S.mode)) { gsap.set(a, { opacity: 0 }); gsap.set([b, goneC], { opacity: S.mode === 'section' && !live() ? .1 : 0 }); return }
+  if (reduced || instant) { gsap.set([b, goneC], { opacity: 1 }); gsap.set(a, { opacity: 0 }); return }
+  gsap.to(goneC, { opacity: 1, duration: .6, ease: 'power1.inOut' }); gsap.to(b, { opacity: 1, duration: .6, ease: 'power1.inOut', onComplete() { if (plates[front] === b) gsap.set(a, { opacity: 0 }) } });
 }
-const plateTo = (o, d = .5) => { const b = plates[front]; gsap.killTweensOf(plates, 'opacity'); gsap.set(plates[front ^ 1], { opacity: 0 }); return gsap.to(b, { opacity: o, duration: D(d), ease: 'power1.inOut' }) };
+const plateTo = (o, d = .5) => { const b = plates[front]; gsap.killTweensOf([...plates, goneC], 'opacity'); gsap.set(plates[front ^ 1], { opacity: 0 }); if (o) drawGone(); return gsap.to([b, goneC], { opacity: o, duration: D(d), ease: 'power1.inOut' }) };
+
+// ---- the seats that cannot be had, seen from above: drawn dark over the picture, one's own in blue. It fades together with the picture
+const goneC = $('#gone'); let goneSig = '';
+function drawGone() {
+  if (!box.w || !box.cam || S.mode !== 'aerial') return; const k = Math.min(2, devicePixelRatio || 1) * Math.max(1, aerialT().s), W = Math.min(2800, Math.round(box.w * k)), H = Math.round(W * box.h / box.w), L = openOf(S.show), sig = [S.show, box.cam, W, H, ...L.map(s => { const i = info(s, S.show); return i.left + '.' + i.resale }), picks().length, B.own.size].join();
+  if (sig === goneSig) return; goneSig = sig; goneC.width = W; goneC.height = H; const g = goneC.getContext('2d'), M = CAMERAS[box.cam], put = (P) => { g.moveTo(P[0][0] * W, P[0][1] * H); for (let i = 1; i < P.length; i++) g.lineTo(P[i][0] * W, P[i][1] * H); g.closePath() };
+  // a seat from above is its cushion and its back: [side, forward, up] in metres
+  const parts = [[[-.25, .3, .48], [.25, .3, .48], [.25, -.2, .48], [-.25, -.2, .48]], [[-.25, -.18, .46], [.25, -.18, .46], [.25, -.3, .95], [-.25, -.3, .95]]];
+  for (const [who, fill] of [['taken', 'rgba(11,12,17,.86)'], ['mine', ACCENT || '#8accff']]) { g.beginPath(); for (const s of L) for (const q of SECTIONS[s].list) { const st = stateOf(q); if ((st === 'pending' ? 'taken' : st) !== who) continue; for (const P of parts) put(P.map(([a, f, u]) => proj(M, [q.x - q.fy * a + q.fx * f, q.y + q.fx * a + q.fy * f, q.z + u]))) } g.fillStyle = fill; g.fill() }
+}
 
 // ---- section numbers and the lit section ------------------------------------------------------------------------------------------
 // Every number is tied to a point of the hall in metres. From above that point is found in the still picture (P2 and T), on the way
@@ -106,7 +116,7 @@ function setTags() {
 function drawMap() {
   if (!bounds || !tag.length) return; fsRest = size(box.w * (S.mode === 'aerial' && !away ? T.s : aerialT().s));
   for (const t of tag) { t.e.style.fontSize = (fsRest * t.z).toFixed(2) + 'px'; t.w = t.id.length * .6 * fsRest * t.z; t.hit.setAttribute('d', 'M' + P2[t.id].o.map(p => (p[0] * box.w).toFixed(1) + ' ' + (p[1] * box.h).toFixed(1)).join('L') + 'Z') }
-  setT({}); dims(); light(S.lit, true);
+  setT({}); dims(); light(S.lit, true); drawGone();
 }
 // what covers the picture: numbers go out before they slide under a panel
 function measure() { const o = stage.getBoundingClientRect(); holes = $$('.panel,.sheet,.seatp,.here,.finder,.pill,.pin,.intro>*,.card,.top .btn,.top .brand,.m-b,.abtn').filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top] }) }
@@ -155,7 +165,7 @@ async function world() {
   wState = 'loading'; const made = reduced;
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw 0;
-    const m = await import('./world.js?v=3');
+    const m = await import('./world.js?v=4');
     const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
     for (const id of ORDER) w.setStates(id, (row, n) => state3(seatOf(id, row, n))); await w.setShow(S.show); W3 = w; if (w.show !== S.show) lacks.add(S.show); wState = 'ready'; W3.resize();
     if (S.mode === 'aerial') { await W3.toAerial({ instant: true }); if (S.mode === 'aerial') W3?.pause(); else scenes(true) } else scenes(true);
@@ -192,7 +202,7 @@ async function scenes(late, cut) {
   const o = { instant: reduced || (late && !up) };
   if (up) {
     show2(planHost, false); show2(photo, false); show2(drawn, false); plan0?.focus(null);
-    if (cut || (away && !live())) { if (away && W3) W3.toAerial({ instant: true }).then(() => t === tok && W3?.pause()); if (cut) { gsap.set(plates[front], { opacity: 1 }); away = false; flyT(aerialT(), 0); drawMap(); return } }
+    if (cut || (away && !live())) { if (away && W3) W3.toAerial({ instant: true }).then(() => t === tok && W3?.pause()); if (cut) { drawGone(); gsap.set([plates[front], goneC], { opacity: 1 }); away = false; flyT(aerialT(), 0); drawMap(); return } }
     if (live() && away) { W3.resume(); flyT(aerialT(), 1.4); await W3.toAerial(o); if (t !== tok) return; await plateTo(1, .5); if (t !== tok) return; away = false; W3?.pause(); drawMap() }
     else { plateTo(1, .7); await flyT(aerialT(), 1.1); if (t !== tok) return; away = false; drawMap() }
     return;
@@ -214,7 +224,7 @@ async function scenes(late, cut) {
 }
 let away = false, atSec = null;   // a jump between far-apart seats dips to black instead of crossing the hall
 function arrive(q) { const p = photoFor(q); if (p?.exact) showPhoto(p); if (S.mode === 'seat') paint(false) }
-const V_ = '?v=2';
+const V_ = '?v=3';
 async function showPhoto(p) { const im = new Image(); im.src = p.src + V_; try { await im.decode() } catch { return false } if (S.mode !== 'seat' || S.seat.sec !== p.sec) return false; photo.src = im.src; photo.style.objectPosition = lean(p) + '% 50%'; fitPhoto(); await show2(photo, true, .8); return true }
 // without the 3D an upright screen shows only a slice of the picture: the slice with the performers in it
 const slice = () => portrait() ? Math.max(280, ($('.seatp')?.offsetTop || box.H) + 36) : box.H;
@@ -343,14 +353,14 @@ const H = {
   home() { return '' }, about() { return '' },
   account() { return '<div class="ah"></div>' }, link() { return '<div class="ah"></div>' }, profile() { return '' },
   events() {
-    return `<div class="mid-c evs"><div class="evw"><h1 tabindex="-1">What are you coming to see?</h1><ul class="evl n${Object.keys(LISTED).length}">${Object.entries(LISTED).map(([k, s]) => { const on = !!SHOWS[k], i = on && sum(k), n = on ? S.picks[k].length : 0; return `<li><a class="ev-c" href="#${k}${S.me && on ? '/line' : ''}" data-ev="${k}" data-k="ev${k}"><span class="pic"><img ${artOf(k) ? 'class="art" ' : ''}src="${artOf(k) ? picOf(k) : plateFile(k)}" alt="" decoding="async"></span><span class="tx"><span class="m">${s.kind}${s.note ? `, ${s.note.toLowerCase()}` : ''}</span><b>${s.name}${s.title ? `<span>${s.title}</span>` : ''}</b><span class="dt">${s.date}</span><span class="ft">${!on ? '<span class="m">Tickets not on sale yet</span><span class="yours">First look</span>' : `<span>${n ? `<span class="yours">${things(S.picks[k])} in your cart</span>` : `<span class="m">${plural(i.left, isGame(k) ? 'seat' : 'place')} left</span>`}</span><span><span class="m">From</span> <span class="pr">${php(i.lo)}</span></span>`}</span></span></a></li>` }).join('')}</ul></div></div>`;
+    return `<div class="mid-c evs"><div class="evw"><h1 tabindex="-1">What are you coming to see?</h1><ul class="evl n${Object.keys(LISTED).length}">${Object.entries(LISTED).map(([k, s]) => { const on = !!SHOWS[k], i = on && sum(k), n = on ? S.picks[k].length : 0; return `<li><a class="ev-c" href="#${k}${S.me && on ? '/line' : ''}" data-ev="${k}" data-k="ev${k}"><span class="pic"><img ${artOf(k) ? 'class="art" ' : ''}src="${artOf(k) ? picOf(k) : plateFile(k)}" alt="" decoding="async"></span><span class="tx"><span class="m">${s.kind}${s.note ? `, ${s.note.toLowerCase()}` : ''}</span><b>${s.name}${s.title ? `<span>${s.title}</span>` : ''}</b><span class="dt">${box.H < 480 ? s.short : s.date}</span><span class="ft">${!on ? '<span class="m">Tickets not on sale yet</span><span class="yours">First look</span>' : `<span>${n ? `<span class="yours">${things(S.picks[k])} in your cart</span>` : `<span class="m">${plural(i.left, isGame(k) ? 'seat' : 'place')} left</span>`}</span><span><span class="m">From</span> <span class="pr">${php(i.lo)}</span></span>`}</span></span></a></li>` }).join('')}</ul></div></div>`;
   },
   plan() { return planPage() }, line() { return '<div class="qh"></div>' },
   aerial() {
     const s = SHOWS[S.show];
     const intro = `<div class="intro"><h1 tabindex="-1">Pick your ${isGame(S.show) ? 'seat' : 'spot'} from above.</h1><p class="ev"><b>${fullName(s)}</b> <span class="m">${portrait() ? s.short : s.date}</span></p>${portrait() ? '' : `<div class="go">${join()}<button class="btn ${B.step(S.show) ? 'q' : ''}" data-act="finder" data-tab="list" data-k="find">Choose a section</button><button class="btn q" data-act="finder" data-tab="best" data-k="best">Best seats</button>${planBtn()}</div>`}</div>`;
     if (portrait()) return S.finder ? finder() : intro + `<div class="sheet glass">${card()}<div class="btns">${B.step(S.show) ? planBtn('q s').replace('Seat plan and prices', 'Plan and prices') + join('q s') : planBtn('q s')}</div><div class="btns"><button class="btn q s" data-act="finder" data-tab="list" data-k="find">All sections</button><button class="btn q s" data-act="finder" data-tab="best" data-k="best">Best seats</button></div></div>`;
-    return S.finder ? finder() : intro + card() + `<a class="more" href="#below" data-act="more">What each level sees ${I.d}</a>`;
+    return S.finder ? finder() : intro + card() + `<a class="more" href="#below" data-act="more">What each level sees ${I.d}</a><p class="key"><i></i>Free<i class="t"></i>Taken</p>`;
   },
   section() {
     if (isV(S.sec)) return area(); const s = S.sec, i = info(s, S.show), P = picks(), here = SECTIONS[s].list.filter(mine).length, last = S.last && picked(S.last) ? S.last : P.at(-1), first = P.length === 1 && !viewed.has(key(P[0]));
@@ -442,7 +452,7 @@ const tickets = k => { if (!SHOWS[k]) return go(k); if (B.step(k)) B.need(k, k);
 const top = openMenu({ host: $('.top'), on: { tickets, signOut: () => B.logout() } });
 const listing = () => Object.entries(LISTED).map(([id, e]) => { const on = !!SHOWS[id], i = on && sum(id); return { id, name: e.name, title: e.title, short: e.short, img: e.img ? e.img + '?v=2' : picOf(id), sale: on, ...(on ? { from: php(i.lo), left: i.left, unit: isGame(id) ? 'seat' : 'place' } : {}) } });
 function paintTop() {
-  const m = S.mode, small = portrait() || box.W < 1000, back = { section: [S.show, 'Whole arena'], plan: [S.show, 'Whole arena'], seat: S.cmp ? [url(S.seat).slice(1), 'Close comparison', 'uncmp'] : [`${S.show}/${S.seat?.sec}`, `Back to ${S.seat?.stand ? placeName(S.seat.sec) : 'section ' + S.seat?.sec}`] }[m];
+  const m = S.mode, small = portrait() || box.W < 1000, back = { section: [S.show, 'Whole arena'], plan: [S.show, 'Whole arena'], seat: S.cmp ? [url(S.seat).slice(1), 'Close comparison', 'uncmp'] : [`${S.show}/${S.seat?.sec}`, `${portrait() ? '' : 'Back to '}${S.seat?.stand ? placeName(S.seat.sec) : (portrait() ? 'Section ' : 'section ') + S.seat?.sec}`] }[m];
   top.paint({ events: listing, me: S.me, known: S.known, mode: m, show: m === 'about' ? S.page : S.show, current: ['aerial', 'plan', 'section', 'seat', 'about'].includes(m), plan: `#${S.show}/plan`, back, small, bare: ['line', 'profile'].includes(m), account: !['account', 'link'].includes(m), lose: S.me ? B.leaveText() : '',
     cart: ['home', 'about', 'events', 'aerial', 'plan', 'section', 'seat'].includes(m) ? B.button(PAGES.includes(m) || m === 'events') : '' });
 }
@@ -494,7 +504,7 @@ function paint(anim = true) {
   else { const r = $('.rows [aria-pressed=true]', ui); if (r) r.parentNode.scrollLeft = r.offsetLeft - r.parentNode.clientWidth / 2 + 22; const sL = S.last?.sec === S.sec && $(`.strip [data-k="s${S.last.n}"]`, ui); if (sL) sL.parentNode.scrollLeft = sL.offsetLeft - sL.parentNode.clientWidth / 2; else firstFree() }
   if (fresh && anim && !reduced && !['account', 'link', 'line', 'profile'].includes(S.mode)) gsap.from([...ui.children].flatMap(c => c.classList.contains('intro') || c.classList.contains('cmp') || c.classList.contains('evs') ? [...c.children] : [c]), { opacity: 0, y: 18, duration: .55, stagger: .06, ease: 'power3.out', delay: S.opening ? .55 : S.mode === 'aerial' && flying() ? portrait() ? 1 : 1.35 : S.mode === 'section' || S.mode === 'seat' ? .3 : .08, clearProps: 'transform,opacity' });
   const f = !fresh && k && $(`[data-k="${k}"]`, ui); if (f) f.focus({ preventScroll: true }); else if (!B.busy && (hadFocus || (fresh && booted))) $('h1,h2', ui)?.focus({ preventScroll: true });
-  if (S.cmp && fresh) fillShots(); measure(); if (S.mode === 'aerial') place();
+  if (S.cmp && fresh) fillShots(); measure(); if (S.mode === 'aerial') { place(); drawGone() }
 }
 
 // ---- pictures of a seat's view: path-traced if there is one, else the live 3D, else drawn --------------------------------------------------------

@@ -17,8 +17,8 @@ const mem = {}, full = {};                                                      
 const load = (box, k) => { if (full[k]) return JSON.parse(mem[k]); try { return JSON.parse(window[box].getItem(k)) } catch { return mem[k] ? JSON.parse(mem[k]) : null } };
 const keep = (box, k, v) => { mem[k] = JSON.stringify(v); try { window[box].setItem(k, mem[k]); full[k] = false } catch { full[k] = true } };
 // the places in line live in store.js, so that the page can ask for them without loading the games
-export { setPlace, dropPlace, placeOf, passed, inLine } from './store.js?v=2';
-import { places, setPlace } from './store.js?v=2';
+export { setPlace, dropPlace, placeOf, passed, inLine } from './store.js?v=3';
+import { places, setPlace } from './store.js?v=3';
 
 export const GAMES = ['wave', 'match', 'throw'], CAP = 10;
 export const cleanName = s => [...String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').replace(/\p{M}{3,}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 14).join('').trim();
@@ -357,7 +357,7 @@ const nth = i => i + 1 + (['st', 'nd', 'rd'][i] || 'th');
 // ---- the page ---------------------------------------------------------------------------------------------------
 export function openQueue({ host, event, playerName = '', reduced = false, sound = false, onSound = () => {}, onEnter = () => {}, onLeave = () => {}, onDevice = null }) {
   const all = places(), rec = all[event.id] || { s: Math.floor(Math.random() * 2 ** 32), t: Date.now(), in: false };
-  const line = makeLine(rec.s); let gone = false, game = null, G = null, phase = 'idle', score = 0, shown = -1, isReady = false, ahead = line.n, ac, tab = 'wave', fresh = null, raf = 0, base = 0, stopAt = 0, lastT = 0, slow = 16, seen = 0, from = null, saidAt = line.n, title = null, endAt = 0, pending = null, lineAt = 0, doneAt = 0;
+  const line = makeLine(rec.s); let gone = false, game = null, G = null, phase = 'idle', score = 0, shown = -1, isReady = false, ahead = line.n, ac, tab = 'wave', fresh = null, raf = 0, base = 0, stopAt = 0, lastT = 0, slow = 16, seen = 0, from = null, saidAt = line.n, title = null, endAt = 0, pending = null, opened = Date.now(), rung = 0, again = 0, lineAt = 0, doneAt = 0;
   if (rec.in) { let off = false; queueMicrotask(() => off || onEnter()); return { destroy() { off = true }, state: () => ({ passed: true, ready: true, ahead: 0, total: line.n, left: 0, game: null }), place: () => ({ ...rec }) } }
   setPlace(event.id, rec);
   const root = document.createElement('div'); root.className = 'q-root'; root.dataset.view = 'room'; if (reduced) root.dataset.calm = '';
@@ -394,7 +394,7 @@ export function openQueue({ host, event, playerName = '', reduced = false, sound
     if (ahead !== shown) { lv.to(ahead, jump || shown < 0); shown = ahead; $('.q-num').textContent = ahead ? num(ahead) : ''; $('.q-of').textContent = ahead === 1 ? 'person ahead of you' : 'people ahead of you'; const p = $('.q-prog'); p.setAttribute('aria-valuenow', line.n - ahead); p.setAttribute('aria-valuetext', ahead ? `${ahead} people ahead of you` : 'It is your turn'); p.firstChild.style.transform = `scaleX(${clamp(1 - ahead / line.n)})` }
     const e = says(left); if (ahead && $('.q-eta').textContent !== e) $('.q-eta').textContent = e;
     if (ahead && saidAt - ahead > line.n / 4) { saidAt = ahead; if (phase !== 'play') tell(`${ahead} people ahead of you. ${e}.`) }
-    if (!ahead && !isReady) { isReady = true; lv.atGate(); root.dataset.ready = ''; $('.q-num').textContent = ''; $('.q-eta').textContent = 'We hold your place. Take your time.'; $('.q-go').hidden = false; $('.q-skip').hidden = true; turn(); tell('Your turn is ready. You can choose your seats now.'); if (document.hidden && title === null) { title = document.title; document.title = 'Your turn is ready' } if (phase === 'done') result() }
+    if (!ahead && !isReady) { isReady = true; lv.atGate(); root.dataset.ready = ''; $('.q-num').textContent = ''; $('.q-eta').textContent = 'We hold your place. Take your time.'; $('.q-go').hidden = false; $('.q-skip').hidden = true; turn(); tell('Your turn is ready. You can choose your seats now.'); if (document.hidden && title === null) { title = document.title; document.title = 'Your turn is ready' } if (phase === 'done') result(); if (Date.now() - opened > 1500) call() }
   }
   const turn = () => { if (isReady) $('.q-of').textContent = game ? 'Your turn is ready' : 'It’s your turn' };
   const tick = setInterval(() => place(document.hidden), 200);
@@ -443,6 +443,12 @@ export function openQueue({ host, event, playerName = '', reduced = false, sound
   }
   const wake = () => { if (!raf && !gone) raf = requestAnimationFrame(frame) };
   const bar = () => { const t = $('.q-backb span').textContent = game ? 'Waiting room' : 'All events'; $('.q-backb').setAttribute('aria-label', game ? `Back to the ${t.toLowerCase()}` : t) };
+  // the bell for one's turn: three rising notes that ring out. Heard in another tab too; once more after seven seconds if nobody came back
+  function bell(loud = .3) {
+    if (!sound || gone || !wakeSound() || !ac) return; const t = ac.currentTime + .05, out = ac.createDynamicsCompressor(); out.connect(ac.destination); rung++;
+    [[0, 659.26], [.17, 830.61], [.34, 987.77], [.34, 1318.51]].forEach(([d, f], i) => [[1, 1, 1.9], [2.01, .32, 1.1], [3.02, .12, .6]].forEach(([k, v, len]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f * k; g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(loud * v * (i === 3 ? .6 : 1), t + d + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d + len); o.connect(g).connect(out); o.start(t + d); o.stop(t + d + len + .05) }));
+  }
+  function call() { bell(); try { navigator.userActivation?.hasBeenActive && navigator.vibrate?.([180, 90, 180, 90, 320]) } catch { } again = setTimeout(() => { if (document.hidden) bell() }, 7000) }
   // a browser plays nothing before the first tap or key, so a sound that is already on starts with that one
   const wakeSound = () => { if (!sound || gone) return true; try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); return true } catch { return false } };
   const enter = () => { if (gone) return; saveTyped(); rec.in = true; setPlace(event.id, rec); destroy(); onEnter() };
@@ -452,7 +458,7 @@ export function openQueue({ host, event, playerName = '', reduced = false, sound
   on(root, 'pointerdown', wakeSound, true); on(root, 'keydown', wakeSound, true);
   on(root, 'click', e => { const b = e.target.closest('button'); if (!b) return; if (phase === 'done' && over.contains(b) && performance.now() - doneAt < 450) return e.preventDefault();   // the last tap of a game is not an answer
     if (b.dataset.game) return openGame(b.dataset.game, b); if (b.dataset.tab) { tab = b.dataset.tab; return board() }
-    ({ back: () => game ? closeGame() : (destroy(), onLeave()), enter, device: () => { if (phase === 'play') pause(); onDevice({ ...rec }) }, start, resume, sound: () => { sound = !sound; if (sound && !wakeSound()) sound = false; onSound(sound); b.setAttribute('aria-pressed', sound); b.textContent = sound ? 'Sound on' : 'Sound off'; if (phase === 'play' && G.canvas) scene.focus({ preventScroll: true }) } })[b.dataset.q]?.() });
+    ({ back: () => game ? closeGame() : (destroy(), onLeave()), enter, device: () => { if (phase === 'play') pause(); onDevice({ ...rec }) }, start, resume, sound: () => { sound = !sound; if (sound && !wakeSound()) sound = false; onSound(sound); b.setAttribute('aria-pressed', sound); b.textContent = sound ? 'Sound on' : 'Sound off'; if (sound && phase !== 'play') bell(.18); if (phase === 'play' && G.canvas) scene.focus({ preventScroll: true }) } })[b.dataset.q]?.() });
   on(root, 'submit', e => { e.preventDefault(); if (saveTyped()) { result(); board(); over.querySelector('[data-q=start]').focus({ preventScroll: true }); tell('Score saved') } else over.querySelector('input').focus() });
   let finger = null; on(scene, 'pointerdown', e => { if (phase !== 'play' || !G.canvas || e.button || finger !== null) return; e.preventDefault(); scene.focus({ preventScroll: true }); if (G.up) { finger = e.pointerId; try { scene.setPointerCapture(finger) } catch { /* a scripted pointer */ } } G.down(T(e.timeStamp)) });
   const lift = e => { if (e.pointerId !== finger) return; finger = null; if (phase === 'play') e.type === 'pointerup' ? G.up?.(T(e.timeStamp)) : G.cancel?.() }; on(scene, 'pointerup', lift); on(scene, 'pointercancel', lift); on(scene, 'contextmenu', e => e.preventDefault());
@@ -461,7 +467,7 @@ export function openQueue({ host, event, playerName = '', reduced = false, sound
   on(document, 'visibilitychange', () => { if (document.hidden) { finger = null; return pause() } if (title !== null) { document.title = title; title = null } place(true); wake() });
   on(window, 'storage', e => { if (e.key !== SCORES) return; if (fresh) fresh.i = scores()[fresh.g].findIndex(r => r.t === fresh.t); board() });
   const ro = new ResizeObserver(() => { if (gone) return; lv.draw(); if (game) paint(); else previews(); wake() }); ro.observe($('.q-line')); ro.observe(scene);
-  function destroy() { if (gone) return; gone = true; clearInterval(tick); cancelAnimationFrame(raf); ro.disconnect(); offs.forEach(f => f()); if (title !== null) document.title = title; ac?.close?.(); root.remove() }
-  bar(); board(); place(true); wake(); document.fonts?.ready.then(() => { if (!gone && !game) lv.draw() });
-  return { destroy, place: () => ({ ...rec }), state: () => { const s = (Date.now() - rec.t) / 1000; return { passed: rec.in, ready: isReady, ahead, total: line.n, left: isReady ? 0 : line.left(s), seconds: line.d, game: game && { id: game, phase, score, time: phase === 'play' ? T() : lastT, ...(phase === 'play' ? G.info(T()) : {}) } } } };
+  function destroy() { if (gone) return; gone = true; clearInterval(tick); clearTimeout(again); cancelAnimationFrame(raf); ro.disconnect(); offs.forEach(f => f()); if (title !== null) document.title = title; ac?.close?.(); root.remove() }
+  if (sound && navigator.userActivation?.hasBeenActive) wakeSound(); bar(); board(); place(true); wake(); document.fonts?.ready.then(() => { if (!gone && !game) lv.draw() });
+  return { destroy, place: () => ({ ...rec }), state: () => { const s = (Date.now() - rec.t) / 1000; return { passed: rec.in, ready: isReady, ahead, rung, total: line.n, left: isReady ? 0 : line.left(s), seconds: line.d, game: game && { id: game, phase, score, time: phase === 'play' ? T() : lastT, ...(phase === 'play' ? G.info(T()) : {}) } } } };
 }

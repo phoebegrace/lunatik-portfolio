@@ -8,7 +8,7 @@
 .top .btn.q{background:rgba(18,20,26,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}.m-in{background:var(--ink)}
 .abtn{gap:9px}.abtn svg:last-child{transition:rotate .25s}.abtn span{max-width:9em;overflow:hidden;text-overflow:ellipsis}#mnb{padding:0;width:52px}
 /* over the homepage and a group's page the line stays while the page moves under it */
-body:is([data-mode=home],[data-mode=about]) .top{position:fixed;z-index:12}body:is([data-mode=home],[data-mode=about]) .top::before{content:"";position:absolute;inset:0 0 auto;height:112px;background:linear-gradient(rgba(0,0,0,.88),rgba(0,0,0,.6) 50%,transparent);pointer-events:none;z-index:-1}
+body:is([data-mode=home],[data-mode=about]) .top{position:fixed;z-index:12}
 /* the lists */
 .m-p{position:fixed;z-index:45;background:#14161c;border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.6);padding:10px;animation:m-in .22s cubic-bezier(.2,.8,.2,1)}@keyframes m-in{from{opacity:0;transform:translateY(-8px)}}
 #m-events{width:min(580px,calc(100vw - 24px));display:flex;flex-direction:column}#amenu{width:300px;overflow:auto}
@@ -30,7 +30,6 @@ body:is([data-mode=home],[data-mode=about]) .top{position:fixed;z-index:12}body:
 .calm .m-p{animation:none}@media (prefers-reduced-motion:reduce){.m-p{animation:none}}
 .m-l,#m-sheet .m-t{display:none}#m-sheet .m-l{display:inline}
 /* no room for the name beside a way back or a cart */
-.portrait:is([data-mode=section],[data-mode=seat],[data-mode=plan]) .top .brand span,.portrait .top:has(#cart:not(:empty)) .brand span{display:none}
-.portrait:is([data-mode=account],[data-mode=link]) .top::before{content:"";position:absolute;inset:0 0 auto;height:96px;background:linear-gradient(rgba(0,0,0,.82),rgba(0,0,0,.5) 55%,transparent);pointer-events:none;z-index:-1}
+.portrait:is([data-mode=section],[data-mode=seat],[data-mode=plan],[data-mode=account],[data-mode=link]) .top .brand span,.portrait .top:has(#cart:not(:empty)) .brand span{display:none}
 #mnb,#cart,.top .brand{flex:none}#back{min-width:0}.portrait #back:not([hidden]){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:46px}
 .top::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(100% + 14px);background:#000;opacity:0;pointer-events:none;transition:opacity .18s}.top.solid::before{opacity:1}

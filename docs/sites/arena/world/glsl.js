@@ -36,38 +36,47 @@ export const staticVS = head + common + `
 in vec3 position; in vec3 normal; in vec4 aA; in vec4 aB; uniform vec2 uLS; uniform float uRise, uFade; uniform int uPart;
 out vec3 vP, vN, vL; flat out int vM;
 void main(){ vec3 p = position*60.; vN = normal; vM = int(aA.a*255.+.5);
-  if (uPart == 0 || uPart == 1) p.z = min(p.z, mix(26.02, 60., uRise)); if (uPart == 4 && p.z > 25.5) p.z -= 1.15*(1.-uRise);
-  vP = p; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; gl_Position = uVP*vec4(p,1.); }`;
+  if (uPart == 0 || uPart == 1) p.z = min(p.z, mix(vM == 9 ? 26.02 : 25.99, 60., uRise)); if (uPart == 4 && p.z > 25.5) p.z -= 1.15*(1.-uRise);
+  vP = p; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; vec3 q = uCam-p; if (vM == 10 || vM == 11 || vM == 30 || vM == 36 || vM == 37 || vM == 45 || vM == 46) p += q*(vM < 40 ? .0014 : .0004);     // thin things on a step or a floor: a hair closer to the eye, or they flicker from afar
+  gl_Position = uVP*vec4(p,1.); }`;
 
 export const staticFS = head + lit + `
-in vec3 vP, vN, vL; flat in int vM; uniform vec4 uAlb[36]; uniform vec4 uEmi[36]; uniform float uFade, uAmp; uniform int uPart; uniform sampler2D uFloor; uniform float uFloorE; out vec4 o;
+in vec3 vP, vN, vL; flat in int vM; uniform vec4 uAlb[64]; uniform vec4 uEmi[64]; uniform vec4 uRib; uniform float uFade, uAmp; uniform int uPart; uniform sampler2D uFloor; uniform float uFloorE; out vec4 o;
 void main(){
   vec4 m = uAlb[vM], e = uEmi[vM]; vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(vN); if (dot(N,V) < 0. && uPart != 0) N = -N;
   if (uFade < 1. && hash(floor(gl_FragCoord.xy)+.5) > uFade) discard;
-  if (vM >= 22) { ${nearCut} }
-  if (uW.x > .5 && uPart == 0 && dot(vN,V) < 0.) discard;       // from above nobody sees the outside of the building
+  if (uPart == 5) { ${nearCut} }
+  if (uW.x > .5 && uPart == 0 && vM != 9 && vM != 36 && vM != 37 && dot(vN,V) < 0.) discard;       // from above nobody sees the outside of the building
   vec3 a = abs(N); vec2 uv = a.z > .6 ? vP.xy : (a.x > a.y ? vP.yz : vP.xz); vec4 d1 = texture(uDetail, uv*.42), d2 = texture(uDetail, uv.yx*.057+.31);
-  vec3 alb = m.rgb; float gl = m.a; vec3 em = vec3(0.);
+  vec3 alb = m.rgb; float gl = m.a; vec3 em = vec3(0.); if (uPart == 0 && (vM == 9)) alb *= 1.-.72*uW.x;   // the outside of the building gets no light from the hall
   float grit = (d1.r-.5)*2., blot = (d2.g-.5)*2.;
   if (vM <= 1 || vM == 21) { alb *= (1.+grit*.42)*(1.+blot*.20); gl *= 1.+blot*.3; }
-  else if (vM == 10) { float w = smoothstep(-.35,.5,blot+grit*.8+.35); alb = mix(vec3(.09,.085,.075), alb, .35+.65*w); alb = mix(alb, vec3(.17,.155,.13), .82*smoothstep(.4,1.,uW.x)); }
+  else if (vM == 10) { float w = smoothstep(-.35,.5,blot+grit*.8+.35); alb = mix(vec3(.09,.085,.075), alb, .35+.65*w); alb = mix(alb, m.rgb*.92, smoothstep(.2,1.,uW.x)); }
   else if (vM < 22) alb *= 1.+blot*.16+grit*.06;
+  // the game: painted wood, floor tiles, padded boards
+  if (vM == 45) { alb = texture(uFloor, vec2((vP.x+10.4)/20.8, (vP.y+17.2)/34.4)).rgb*(1.+grit*.03+blot*.05); gl = .3; }
+  else if (vM == 46) { vec2 t = vP.xy/1.2, q = floor(t), g = abs(fract(t)-.5); alb = mix(vec3(.040,.033,.034), vec3(.062,.050,.050), hash(q+3.)); float w = fwidth(t.x)+fwidth(t.y); alb = mix(alb, vec3(.095,.085,.085), smoothstep(.4965-w,.4975,max(g.x,g.y))*min(1.,.012/max(w,.012))); }
+  else if (vM == 43) alb *= 1.+blot*.5+grit*.25;
+  else if (vM == 39 || vM == 35 || vM == 38) alb *= 1.+blot*.10+grit*.10;
   int k = int(e.a+.5);
   if (k == 1) em = e.rgb;
   else if (k == 2) { // ribbon content, always moving, never text
     vec3 q = vP*vec3(1.,1.,2.)*.62; q.z += uTime*.12; q.xy += uTime*vec2(.21,.13); float n = vnoise(q)*.72 + vnoise(q*2.3+7.)*.28; n = .55+(n-.5)*1.3;
-    vec3 c0 = .10*uColB, c1 = .45*uColA, c2 = .6*uColA+.4*uColK; em = (n < .52 ? mix(c0,c1,smoothstep(.34,.52,n)) : mix(c1,c2,smoothstep(.52,.70,n)))*e.r;
+    vec3 c0 = .10*uColB, c1 = .45*uColA, c2 = .6*uColA+.4*uColK; em = (n < .52 ? mix(c0,c1,smoothstep(.34,.52,n)) : mix(c1,c2,smoothstep(.52,.70,n))); em = mix(em, uRib.rgb*(1.+(n-.55)*.25), uRib.a)*e.r;
     vec2 g = abs(fract(vec2((a.x>a.y?vP.y:vP.x)*1.04, vP.z*2.2))-.5); float f = fwidth(vP.x)+fwidth(vP.y); em *= mix(1., .72+.28*step(max(g.x,g.y),.488), clamp(.05/f-.4,0.,1.)); }
   else if (k == 3) { vec2 q = vec2((vP.x+12.)/24., (vP.y+12.)/42.); q += .006*vec2(sin(q.y*21.+uTime*.55), cos(q.x*17.-uTime*.45)); vec3 c = texture(uFloor, q).rgb; c = pow(c, vec3(1.15));
     em = c*uFloorE*(1.+.14*sin(uTime*.7+q.y*9.)); }
   float nv = max(0.,dot(N,V)), fr = pow(1.-nv,5.);
   vec3 hi, kl = keyLight(vP,N,V,mix(90.,12.,gl),vM==8||vM==23?.9:.12*(1.-gl)+.02,hi);
-  vec3 L = vL + kl*.318; vec3 c = alb*L + hi*(vM==8?.5:.35);
+  vec3 L = vL + kl*.318; if (vM == 36 || vM == 37) L = max(L, vec3(.8)*uW.x); if (uPart == 0 && vM == 9) L = vec3(.32,.33,.36)*uW.x; vec3 c = alb*L + hi*(vM==8?.5:.35);
   c += vL*fr*(1.-gl)*.35;                                          // grazing sheen of sealed surfaces
   if (vM == 8 || vM == 25 || vM == 34 || vM == 32) { vec3 R = reflect(-V,N); c += alb*vL*(.35+1.5*smoothstep(-.1,.9,R.z)); }
   if (N.z > .5 && (vM == 29 || vM == 33 || vM == 21)) { vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.02; float F = (.04+.96*fr)*(vM == 33 ? 1. : vM == 29 ? .8 : .25); c += screenAt(vP,normalize(R),vM == 21 ? 6. : 3.5)*F; }
+  if (vM == 45 || vM == 46) { // the rows of court lamps, drawn long and soft in the lacquer
+    vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.012; R = normalize(R); if (R.z > .05) { vec2 h = abs(vP.xy + R.xy*(23.4-vP.z)/R.z); vec2 g = vec2((h.x-19.2)/1.5, (h.y-23.)/1.5);
+    float s = exp(-g.x*g.x)*smoothstep(20.,17.,h.y)*(.55+.45*cos(h.y*1.142+3.14159*.0)) + exp(-g.y*g.y)*smoothstep(14.,11.,h.x); c += vec3(1.,.985,.96)*s*(.04+.96*fr)*(vM == 45 ? 3.2 : 1.1)*uW.y; } }
   if (vM == 2 && abs(vP.y) > 50.5 && vP.z > 19.5) c *= mix(1., N.z > .5 ? .2 : .16+.84*smoothstep(-.1,.5,dot(N.xy,normalize(-vP.xy))), uW.x);
-  if (vM == 0) c *= 1.-.22*uW.x; if (uPart == 0) c *= 1.-.62*smoothstep(.4,1.,uW.x)*max(max(smoothstep(46.5,48.,abs(vP.x)),smoothstep(54.2,55.5,abs(vP.y))),smoothstep(82.5,85.,abs(vP.x)+abs(vP.y))); if (vM == 11) em *= 1.-.7*uW.x; if (vM == 14 || vM == 15) em *= 1.-uW.x;
+  if (vM == 0) c *= 1.-.22*uW.x; if (vM == 21 && uShowKind < 1.5) c *= 1.-.3*uW.x; if (uPart == 0) c *= 1.-.62*smoothstep(.4,1.,uW.x)*max(max(smoothstep(46.5,48.,abs(vP.x)),smoothstep(54.2,55.5,abs(vP.y))),smoothstep(82.5,85.,abs(vP.x)+abs(vP.y))); if (vM == 11) em *= 1.-.7*uW.x; if (vM == 14 || vM == 15) em *= 1.-uW.x;
   o = vec4(c+em, 1.); }`;
 
 export const glassFS = head + lit + `
@@ -78,6 +87,8 @@ export const wallVS = head + common + `in vec3 position; in vec2 uv; out vec2 vU
 export const wallFS = head + lit + `in vec2 vU; in vec3 vP; uniform vec2 uCab; out vec4 o;
 void main(){ ${nearCut}
   vec3 dx = dFdx(vP), dy = dFdy(vP); vec3 N = normalize(cross(dx,dy)); vec2 q = vU; float t = uTime;
+  if (uShowKind > 1.5) { // scoreboard below, running boards above; u counts how often the strip repeats
+    vec2 a = dFdx(vU), b = dFdy(vU); bool run = vU.y > .5; q = run ? vec2(fract(vU.x*4.+t*.02), .5+clamp((vU.y-.5)*2.,.02,.98)*.5) : vec2(vU.x, min(vU.y,.4985)); if (run) { a.x *= 4.; b.x *= 4.; } o = vec4(textureGrad(uWall, q, a, b).rgb*uWallE*(run ? .85 : 1.), 1.); return; }
   if (uShowKind < .5) { float w = smoothstep(.34,.0,vU.y); q.x += w*.0045*sin(vU.y*95.+t*1.25)+w*.006*sin(vU.y*33.-t*.8+vU.x*20.); q.y += w*.006*sin(vU.x*46.+t*.9); float s = 1.-w; q.x += s*.0022*sin(vU.y*7.+t*.35)*smoothstep(.10,.2,abs(vU.x-.5)); q.y += s*.006*sin(vU.x*11.+t*.42)*smoothstep(.10,.2,abs(vU.x-.5)); }
   else { q += .0055*vec2(sin(vU.y*8.+t*.55+vU.x*5.), cos(vU.x*12.-t*.48)); }
   vec3 c = texture(uWall, q).rgb;
@@ -99,39 +110,39 @@ vec3 lobe(vec3 n, vec3 f, vec3 u, vec3 r){ vec3 q = n*n; vec3 s = (f+r)*.5; retu
 export const seatVS = head + common + inst + `
 in vec3 position; in vec3 normal; in float aM; in vec2 aO; in float sid; uniform int uSuite; uniform float uTint;
 out vec3 vP, vN, vQ, vF, vU, vR, vn; out vec2 vO; flat out int vM; flat out vec4 vS; flat out float vH;
-void main(){ int i = int(sid+.5); vec4 pl = texelFetch(uPlace,at(i),0), st = i < 11544 ? texelFetch(uState,at(i),0) : vec4(1.,0.,0.,0.); int m = int(aM+.5);
-  vec3 p = position*1.638375, n = normal; vM = m & 7; if (i >= 11544) st.r = 1.;
-  if ((m & 16) != 0 && (i >= 11544 || fract(st.a*127.5+.01) < .4)) p = vec3(0.,-.1,.2);   // extra arm only on the first seat of a row
-  float fold = st.r + (fract(float(i)*.7548)-.5)*.05*step(.5,st.r); if (i < 11544) fold *= 1.-smoothstep(.12,.5,uW.x)*(1.-uKeyOn);   // from above every pan is down, as in the stills
+void main(){ int i = int(sid+.5); vec4 pl = texelFetch(uPlace,at(i),0), st = texelFetch(uState,at(i),0); int kd = int(floor((pl.w+50.)*.01)); pl.w -= float(kd)*100.; int m = int(aM+.5);
+  vec3 p = position*1.638375, n = normal; vM = m & 7;
+  if ((m & 16) != 0 && (kd > 0 || fract(st.a*127.5+.01) < .4)) p = vec3(0.,-.1,.2);   // extra arm only on the first seat of a row
+  float fold = st.r + (fract(float(i)*.7548)-.5)*.05*step(.5,st.r); if (kd == 0) fold *= 1.-smoothstep(.12,.5,uW.x)*(1.-uKeyOn);   // from above every pan is down, as in the stills
   if ((m & 8) != 0) { float a = 1.39626*fold, c = cos(a), s = sin(a); vec3 q = p-vec3(0.,-.045,.435); p = vec3(q.x, q.y*c-q.z*s, q.y*s+q.z*c)+vec3(0.,-.045,.435); n = vec3(n.x, n.y*c-n.z*s, n.y*s+n.z*c); }
   float cy = cos(pl.w), sy = sin(pl.w); mat3 R = mat3(cy,sy,0., -sy,cy,0., 0.,0.,1.);
-  lobes(i, vF, vU, vR); vP = pl.xyz + R*p; vn = n; vN = R*n; vQ = p; vO = vec2(mix(aO.x,aO.y,clamp(fold,0.,1.)), i >= 11544 ? 1. : 0.); vS = st; vH = fract(sin(float(i)*12.9898)*43758.5453);
+  lobes(i, vF, vU, vR); vP = pl.xyz + R*p; vn = n; vN = R*n; vQ = p; vO = vec2(mix(aO.x,aO.y,clamp(fold,0.,1.)), float(kd)); vS = st; vH = fract(sin(float(i)*12.9898)*43758.5453);
   gl_Position = uVP*vec4(vP,1.); }`;
 export const seatFS = head + lit + inst + `
 in vec3 vP, vN, vQ, vF, vU, vR, vn; in vec2 vO; flat in int vM; flat in vec4 vS; flat in float vH; uniform vec3 uMine; uniform float uTint; out vec4 o;
 void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(vN), n = normalize(vn); if (!gl_FrontFacing) { N = -N; n = -n; }
   float near = smoothstep(16.,5.,D); vec4 d = texture(uDetail, (abs(n.y) > .5 ? vQ.xz : vQ.xy)*3.6); vec4 w = texture(uDetail, vQ.xy*.9+vQ.z*.7+vH*7.);
   float wear = smoothstep(.45,.8,w.g); vec3 alb; float gloss, spec, rough = 0.;
-  if (vM == 0) { alb = vO.y > .5 ? vec3(.0103,.0252,.1119) : vec3(.1441,.0048,.0144); N = normalize(N + near*.30*vec3((d.ba-.5)*2.,0.)); alb *= mix(1.,.72+.56*d.r,near*.8); gloss = 8.; spec = .035; }
-  else if (vM == 1) { alb = vO.y > .5 ? vec3(.0103,.0252,.1119) : vec3(.1022,.0040,.0116); gloss = 26.; spec = .05; }
-  else if (vM == 2) { alb = vec3(.016,.016,.018); gloss = 30.; spec = .055; }
+  int kd = int(vO.y+.5);
+  if (vM == 0) { alb = kd == 0 ? vec3(.1441,.0048,.0144) : kd == 1 ? vec3(.0103,.0252,.1119) : kd == 2 ? vec3(.0630,.0040,.0097) : vec3(.402,.456,.624); N = normalize(N + near*.30*vec3((d.ba-.5)*2.,0.)); alb *= mix(1.,.72+.56*d.r,near*.8); gloss = 8.; spec = .035; }
+  else if (vM == 1) { alb = kd == 0 ? vec3(.1022,.0040,.0116) : kd == 2 ? vec3(.0704,.0612,.0561) : vec3(.0103,.0252,.1119); gloss = 26.; spec = .05; }
+  else if (vM == 2) { alb = kd == 2 ? vec3(.055,.048,.045) : kd == 3 ? vec3(.0103,.0252,.1119) : mix(vec3(.016,.016,.018), vec3(.085,.007,.012), kd == 0 ? .7*uW.x : 0.); gloss = 30.; spec = .055; }
   else if (vM == 3) { alb = vec3(.07); gloss = 34.; spec = .25; }
   else { alb = vec3(.5); gloss = 20.; spec = .05; }
-  alb *= .88+.24*vH; alb = mix(alb, vec3(.30,.28,.26), wear*max(0.,n.z)*(vM==0?.07:.14));
+  alb *= .88+.24*vH; alb = mix(alb, vec3(.30,.28,.26), wear*max(0.,n.z)*(vM==0?.07:.14)*(1.-.7*uW.x));
   float dk = vS.g; alb = mix(alb, vM==0||vM==1 ? vec3(.022,.021,.025) : alb*.8, dk*.97);
   alb = mix(alb, uMine, vS.b*.92*(vM==0||vM==1?1.:.25));
   float ao = vO.x*1.35; ao = ao/(1.+max(0.,ao-.7)*.55);
   vec3 L = (lobe(n,vF,vU,vR)+vec3(.016,.018,.024)*uW.y)*ao; vec3 hi, kl = keyLight(vP,N,V,gloss,spec,hi);
   float fr = pow(1.-max(0.,dot(N,V)),4.); L += kl*.318*mix(.55,1.,min(1.,ao));
   vec3 c = alb*L + hi + (vF+vU)*.5*ao*fr*(vM==0?.05:vM==2?.13:.10) + (vM==0 ? alb*L*fr*.8 : vec3(0.));
-  c *= mix(vec3(1.),vec3(1.16,.84,.84),uW.x*(1.-vO.y));
   vec3 up = reflect(-V,N); c += vU*spec*.9*ao*pow(max(0.,up.z),3.);
   c += uMine*vS.b*(vM==0||vM==1?.30:.03); float hv = floor(vS.a*255.*.5+.01)/127.; c += (alb*.55+vec3(.01))*hv*(vM==0||vM==1?1.:.15);
   o = vec4(c,1.); }`;
 
 // ---- people. pp0 = x,y,z,turn ; pp1 = width, height, light row, phase
 const crowd = `
-uniform sampler2D uPeople; uniform float uCrowd, uClearR, uSway; uniform vec3 uClear;
+uniform sampler2D uPeople; uniform float uCrowd, uClearR, uSway, uAud, uSit, uNV; uniform vec3 uClear;
 vec4 pa(int i){ return texelFetch(uPeople, ivec2((i & 127)*2, i >> 7), 0); } vec4 pb(int i){ return texelFetch(uPeople, ivec2((i & 127)*2+1, i >> 7), 0); }
 float shown(int i, vec4 a, vec4 b){ if (b.x < 0.) return 1.; float h = fract(b.w*3.77); return smoothstep(h*.8,h*.8+.2,uCrowd)*smoothstep(uClearR-.3,uClearR+.2,distance(a.xyz,uClear)); }
 vec3 sway(vec3 p, float ph, vec3 at){ float s = sin(uTime*2.05+ph*1.4+at.x*.16+at.y*.11)*uSway, h = p.z/1.7; p.x += s*.055*h*h; p.z += .012*abs(cos(uTime*2.05+ph))*uSway*h; return p; }
@@ -139,10 +150,10 @@ vec3 sway(vec3 p, float ph, vec3 at){ float s = sin(uTime*2.05+ph*1.4+at.x*.16+a
 export const bodyVS = head + common + inst + crowd + `
 in vec3 position; in vec3 normal; in vec3 aC; in float sid; out vec3 vP, vN, vn, vF, vU, vR, vC; out float vz;
 void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a,b), s = abs(b.x); vec3 p = sway(position*2.184467, b.w*6.283, a.xyz)*vec3(s,s,b.y); vz = p.z; p *= mix(.0,1.,step(.01,k))*mix(.9,1.,k);
-  float cy = cos(a.w), sy = sin(a.w); mat3 R = mat3(cy,sy,0.,-sy,cy,0.,0.,0.,1.); vP = a.xyz+R*p; vn = normal; vN = R*normal; vC = aC*aC*(b.x<0.?1.:.5); lobes(int(b.z+.5),vR,vU,vF); if (b.x < 0.) { }
+  float cy = cos(a.w), sy = sin(a.w); mat3 R = mat3(cy,sy,0.,-sy,cy,0.,0.,0.,1.); vP = a.xyz+R*p; vn = normal; vN = R*normal; vC = aC*aC*(b.x<0.?1.:uAud); lobes(int(b.z+.5),vR,vU,vF); vF = max(vF, (vU+vR)*.5*uSit);   // backs seen against the bright court keep a little light
   vF *= k; vU *= k; vR *= k; gl_Position = uVP*vec4(vP,1.); }`;
-export const bodyFS = head + lit + inst + `in vec3 vP, vN, vn, vF, vU, vR, vC; in float vz; out vec4 o;
-void main(){ vec3 V = normalize(uCam-vP), n = normalize(vn), N = normalize(vN); float ao = (.06+.6*smoothstep(.3,1.8,vz)); vec3 L = lobe(vec3(n.x,n.y,n.z),vF,vU,vR)*ao; float fr = pow(1.-max(0.,dot(N,V)),3.);
+export const bodyFS = head + lit + inst + `in vec3 vP, vN, vn, vF, vU, vR, vC; in float vz; uniform float uSit; out vec4 o;
+void main(){ vec3 V = normalize(uCam-vP), n = normalize(vn), N = normalize(vN); float ao = mix(.06+.6*smoothstep(.3,1.8,vz), .22+.62*smoothstep(.25,1.05,vz), uSit); vec3 L = lobe(vec3(n.x,n.y,n.z),vF,vU,vR)*ao; float fr = pow(1.-max(0.,dot(N,V)),3.);
   vec3 hi, kl = keyLight(vP,N,V,14.,.03,hi); vec3 S = screenAt(vP+vec3(0.,0.,1.),normalize(vec3(-vP.x*.03,1.,.12)),7.); L += S*.10*max(0.,N.y)*uW.y; o = vec4(vC*(L+kl*.318)+(vU*.5+vR*.5+S*.05)*fr*.045*ao, 1.); }`;
 export const cardVS = head + common + inst + crowd + `
 in vec3 position; in float sid; in float aV; out vec2 vT; out vec3 vF, vU, vR, vP; flat out vec2 vCS; flat out float vK; out float vz;
@@ -150,10 +161,10 @@ void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a
   vec3 to = uCam-(a.xyz+vec3(0.,0.,1.)); float az = atan(to.y,to.x)-a.w, el = atan(to.z,length(to.xy)); float c = mod(floor(az/.785398+.5),8.), e = el > .52 ? 1. : 0.;
   vec3 D = normalize(to), rt = normalize(vec3(-D.y,D.x,0.)), up = cross(D,rt); float q = step(.01,k);
   float ss = sin(uTime*2.05+b.w*8.796+a.x*.16+a.y*.11)*uSway; vec2 cp = position.xy; vec3 p = a.xyz + vec3(0.,0.,1.*b.y) + (rt*(cp.x*.62*s + ss*.05*max(0.,cp.y)*(cos(az+1.57))) + up*cp.y*1.12*b.y)*q; vP = p; vz = 1.+cp.y;
-  vT = (vec2(aV, c+8.*e) + vec2(cp.x*.5+.5, cp.y*.5+.5))/vec2(20.,16.); lobes(int(b.z+.5),vR,vU,vF); vF *= k; vU *= k; vR *= k; vK = b.x < 0. ? 1. : .5; vCS = vec2(cy,sy); gl_Position = uVP*vec4(p,1.); }`;
-export const cardFS = head + lit + inst + `in vec2 vT; in vec3 vF, vU, vR, vP; flat in vec2 vCS; flat in float vK; in float vz; uniform sampler2D uCardC, uCardN; out vec4 o;
+  vT = (vec2(aV, c+8.*e) + vec2(cp.x*.5+.5, cp.y*.5+.5))/vec2(uNV,16.); lobes(int(b.z+.5),vR,vU,vF); vF *= k; vU *= k; vR *= k; vK = b.x < 0. ? 1. : uAud; vCS = vec2(cy,sy); gl_Position = uVP*vec4(p,1.); }`;
+export const cardFS = head + lit + inst + `in vec2 vT; in vec3 vF, vU, vR, vP; flat in vec2 vCS; flat in float vK; in float vz; uniform sampler2D uCardC, uCardN; uniform float uSit; out vec4 o;
 void main(){ vec4 t = texture(uCardC,vT); if (t.a < .42) discard; vec3 c = t.rgb/max(t.a,.01); c = c*c*vK; vec3 n = normalize(texture(uCardN,vT).xyz/max(t.a,.01)*2.-1.); vec3 N = vec3(n.x*vCS.x-n.y*vCS.y, n.x*vCS.y+n.y*vCS.x, n.z), V = normalize(uCam-vP);
-  float ao = (.06+.6*smoothstep(.3,1.8,vz)); vec3 L = lobe(n,vF,vU,vR)*ao; float fr = pow(1.-max(0.,dot(N,V)),3.); vec3 S = screenAt(vP,normalize(vec3(-vP.x*.03,1.,.12)),7.); L += S*.10*max(0.,N.y)*uW.y; o = vec4(c*L+(vU*.5+vR*.5+S*.05)*fr*.045*ao, 1.); }`;
+  float ao = mix(.06+.6*smoothstep(.3,1.8,vz), .22+.62*smoothstep(.25,1.05,vz), uSit); vec3 L = lobe(n,vF,vU,vR)*ao; float fr = pow(1.-max(0.,dot(N,V)),3.); vec3 S = screenAt(vP,normalize(vec3(-vP.x*.03,1.,.12)),7.); L += S*.10*max(0.,N.y)*uW.y; o = vec4(c*L+(vU*.5+vR*.5+S*.05)*fr*.045*ao, 1.); }`;
 // one figure into the card sheet
 export const sheetVS = head + `in vec3 position; in vec3 normal; in vec3 aC; uniform float uAz, uEl; uniform vec4 uCell; out vec3 vn, vC; out float vd;
 void main(){ vec3 p = position*2.184467; vec3 D = vec3(cos(uAz)*cos(uEl), sin(uAz)*cos(uEl), sin(uEl)), r = normalize(vec3(-D.y,D.x,0.)), u = cross(D,r); p.z -= 1.; vn = normal; vC = aC; vec2 q = vec2(dot(p,r)/.62, dot(p,u)/1.12); gl_Position = vec4(q*uCell.zw+uCell.xy, -dot(p,D)*.3, 1.); }`;
@@ -161,14 +172,14 @@ export const sheetFS = head + `in vec3 vn, vC; uniform float uPass; out vec4 o; 
 
 // ---- lamps, lightsticks and phones as points of light
 export const stickVS = head + common + crowd + `
-in float sid; in float aKind; uniform float uFocal, uMaxPt, uStickE; uniform vec3 uStick; out vec3 vC; out float vR; flat out float vL;
+in float sid; in float aKind; uniform float uFocal, uMaxPt, uStickE; uniform vec3 uStick, uStickA; out vec3 vC; out float vR; flat out float vL;
 void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a,b), s = abs(b.x); vec3 l = aKind < 1.5 ? vec3(-.15,-.145,2.055) : vec3(0.,-.36,1.60); vec3 p = sway(l,b.w*6.283,a.xyz)*vec3(s,s,b.y); float cy = cos(a.w), sy = sin(a.w); p = a.xyz+vec3(p.x*cy-p.y*sy, p.x*sy+p.y*cy, p.z);
   vec3 to = uCam-p; float d = length(to); p += to/d*.05; gl_Position = uVP*vec4(p,1.); float r = (aKind < 1.5 ? .052 : .05)*uFocal/d, m = 1.; if (r < 1.) { m = pow(r,1.5+.5*uW.x); r = 1.; } vR = r;
-  float tw = .82+.18*sin(uTime*2.05+b.w*6.283+a.x*.16+a.y*.11); vC = (aKind < 1.5 ? uStick*uStickE*tw : vec3(.75,.85,1.)*1.6)*m*k; if (d < .5) vC = vec3(0.); vL = aKind < 1.5 ? r*3.6*smoothstep(.55,1.1,r*m)*(1.-abs(to.z)/d) : 0.; gl_PointSize = min(uMaxPt, 2.*max(r,vL)+1.5); if (k < .01) gl_Position = vec4(2.,2.,2.,1.); }`;
+  float tw = .82+.18*sin(uTime*2.05+b.w*6.283+a.x*.16+a.y*.11); vC = (aKind < 1.5 ? mix(uStick, uStickA, uW.x)*uStickE*tw : vec3(.75,.85,1.)*1.6)*m*k; if (d < .5) vC = vec3(0.); vL = aKind < 1.5 ? r*3.6*smoothstep(.55,1.1,r*m)*(1.-abs(to.z)/d) : 0.; gl_PointSize = min(uMaxPt, 2.*max(r,vL)+1.5); if (k < .01) gl_Position = vec4(2.,2.,2.,1.); }`;
 export const stickFS = head + `in vec3 vC; in float vR; flat in float vL; out vec4 o; void main(){ vec2 q = (gl_PointCoord-.5)*(2.*max(vR,vL)+1.5); float r = length(q), a = clamp(vR+.5-r,0.,1.); if (vL > 0. && q.y > 0. && q.y < vL) a = max(a, clamp(vR*.16+.5-abs(q.x),0.,1.)*min(.9,vR*.22+.22)); a *= min(1., 20.*max(vC.r,max(vC.g,vC.b))); if (a <= .001) discard; float c = 1.-.35*min(1.,(r/vR)*(r/vR)); o = vec4(vC*c*a, a); }`;
 export const lampVS = head + common + `
-in vec4 aP; in vec4 aD; uniform float uFocal, uMaxPt, uLampE; out vec3 vC; out float vR; flat out float vL;
-void main(){ vL = 0.; vec3 to = uCam-aP.xyz; float d = length(to), f = abs(dot(to/d, aD.xyz)); int k = int(aD.w+.5); vec3 c = k==0?uColA:k==1?uColB:uColK; gl_Position = uVP*vec4(aP.xyz+to/d*.12,1.); float r = .118*sqrt(max(.12,f))*uFocal/d, m = 1.; if (r < .85) { m = r*r/(.85*.85); r = .85; } vR = r; vC = c*uLampE*m; gl_PointSize = min(uMaxPt, 2.*r+1.5); vC *= smoothstep(uNear*.95,uNear*1.05+.01,d); }`;
+in vec4 aP; in vec4 aD; uniform float uFocal, uMaxPt, uLampE, uLampR; out vec3 vC; out float vR; flat out float vL;
+void main(){ vL = 0.; vec3 to = uCam-aP.xyz; float d = length(to), f = abs(dot(to/d, aD.xyz)); int k = int(aD.w+.5); vec3 c = k==0?uColA:k==1?uColB:uColK; gl_Position = uVP*vec4(aP.xyz+to/d*.12,1.); float r = uLampR*sqrt(max(.12,f))*uFocal/d, m = 1.; if (r < .85) { m = r*r/(.85*.85); r = .85; } vR = r; vC = c*uLampE*m; gl_PointSize = min(uMaxPt, 2.*r+1.5); vC *= smoothstep(uNear*.95,uNear*1.05+.01,d); if (uLampR > .2) vC *= smoothstep(.0,.25,-dot(to/d, -aD.xyz)); }`;
 export const beamVS = head + common + `
 in vec3 position; in vec4 aP; in vec4 aD; uniform float uBeam; out vec3 vN, vP, vC; out float vV;
 void main(){ float v = position.z, r = mix(.10,.68,v), ph = aP.x*1.7+aP.y*.9; vec3 d = aD.xyz, u = normalize(cross(d,vec3(.13,.31,1.))), w = cross(d,u); d = normalize(d+u*.085*sin(uTime*.42+ph)+w*.06*sin(uTime*.31+ph*1.7)); u = normalize(cross(d,vec3(.13,.31,1.))); w = cross(d,u);
@@ -184,9 +195,9 @@ vec3 g(vec2 d){ vec3 c = textureLod(uT, v+d*uPx, 0.).rgb; return uFirst > .5 ? m
 void main(){ vec3 c = g(vec2(0.))*.25; c += (g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.125; c += (g(vec2(-2.,0.))+g(vec2(2.,0.))+g(vec2(0.,2.))+g(vec2(0.,-2.)))*.0625; o = vec4(max(c,vec3(0.)),1.); }`;
 export const upFS = head + `in vec2 v; uniform sampler2D uT, uU; uniform vec2 uPx; uniform float uA, uB; out vec4 o;
 void main(){ vec3 c = vec3(0.); for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) { float w = float((2-abs(x))*(2-abs(y))); c += textureLod(uU, v+vec2(x,y)*uPx, 0.).rgb*w; } o = vec4(textureLod(uT,v,0.).rgb*uA + c/16.*uB, 1.); }`;
-export const filmFS = head + `in vec2 v; uniform sampler2D uT, uG; uniform sampler3D uLut; uniform float uExp, uGlow, uVig; out vec4 o;
-void main(){ vec3 c = textureLod(uT,v,0.).rgb*(1.-uGlow) + textureLod(uG,v,0.).rgb; vec2 q = v-.5; float rr = dot(q,q)*2.; c *= max(0.,1.-uVig*rr*rr*4.); c = max(c,vec3(0.))*uExp;
-  vec3 l = clamp((log2(max(c,vec3(1e-6))/.18)+12.5)/18., 0., 1.); vec3 r = texture(uLut, l*(32./33.)+.5/33.).rgb; o = vec4(r, dot(r,vec3(.299,.587,.114))); }`;
+export const filmFS = head + `in vec2 v; uniform sampler2D uT, uG; uniform sampler3D uLut; uniform float uExp, uGlow, uVig; uniform vec3 uGrade; out vec4 o;
+void main(){ vec3 c = textureLod(uT,v,0.).rgb*(1.-uGlow) + textureLod(uG,v,0.).rgb; vec2 q = v-.5; float rr = dot(q,q)*2.; c *= max(0.,1.-uVig*rr*rr*4.); c = mix(vec3(dot(c,vec3(.2126,.7152,.0722))), c, uGrade.z); c = max(c,vec3(0.))*uExp;
+  vec3 l = clamp((log2(max(c,vec3(1e-6))/.18)+12.5)/18., 0., 1.); vec3 r = texture(uLut, l*(32./33.)+.5/33.).rgb; r = max(vec3(0.),(r-uGrade.y)/(1.-uGrade.y)); float hl = .5*(max(r.r,max(r.g,r.b))+min(r.r,min(r.g,r.b))); r = clamp(hl+(r-hl)*uGrade.x, 0., 1.); o = vec4(r, dot(r,vec3(.299,.587,.114))); }`;
 // smooths stair-steps that are left after the film look, then adds fine grain
 export const edgeFS = head + `in vec2 v; uniform sampler2D uT; uniform vec2 uPx; uniform float uGrain, uSeed; out vec4 o;
 float h(vec2 p){ p = fract(p*vec2(443.897,441.423)); p += dot(p,p.yx+19.19); return fract((p.x+p.y)*p.x); }

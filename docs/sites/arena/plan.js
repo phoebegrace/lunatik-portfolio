@@ -1,5 +1,5 @@
 // The seat plan with prices, the numbered plan that stands in for the 3D, the small map, and the drawn view used when 3D is not available.
-import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER } from './model.js?v=4';
+import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER } from './model.js?v=5';
 const NS = 'http://www.w3.org/2000/svg';
 export const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p?.append(e); return e };
 const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2);
