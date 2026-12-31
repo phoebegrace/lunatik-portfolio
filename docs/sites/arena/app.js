@@ -1,7 +1,7 @@
 import * as M from './model.js?v=4';
 import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER } from './model.js?v=4';
 import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=4';
-import { booking, load, unkey } from './book.js?v=3';
+import { booking, load, unkey } from './book.js?v=4';
 import * as K from './store.js?v=2';
 import { openMenu } from './menu.js?v=1';
 
@@ -155,7 +155,7 @@ async function world() {
   wState = 'loading'; const made = reduced;
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw 0;
-    const m = await import('./world.js?v=2');
+    const m = await import('./world.js?v=3');
     const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
     for (const id of ORDER) w.setStates(id, (row, n) => state3(seatOf(id, row, n))); await w.setShow(S.show); W3 = w; if (w.show !== S.show) lacks.add(S.show); wState = 'ready'; W3.resize();
     if (S.mode === 'aerial') { await W3.toAerial({ instant: true }); if (S.mode === 'aerial') W3?.pause(); else scenes(true) } else scenes(true);
@@ -170,7 +170,7 @@ const onWorld = (n, f) => layer.addEventListener(n, e => { if (e.target.id === '
 onWorld('webglcontextlost', () => { lostT = setTimeout(drop3d, 1800) }); onWorld('webglcontextrestored', () => clearTimeout(lostT));
 // less or more motion was chosen in the profile: the 3D is set out anew the next time it is needed
 function renew() { if (wState !== 'ready') return; tok++; try { W3.dispose() } catch { } const c = $('#world'), n = c.cloneNode(); c.replaceWith(n); W3 = null; wState = 'idle'; seen = null; lacks.clear(); clearTimeout(lostT); if (['section', 'seat'].includes(S.mode)) { intent(); scenes(true) } }
-function loading() { const l = $('#load'), on = wState === 'loading' && (S.mode === 'section' || S.mode === 'seat'); l.hidden = !on; l.firstElementChild.textContent = S.mode === 'seat' ? 'Taking you to the seat' : 'Setting out the seats in 3D'; $('b', l).style.transform = `scaleX(${Math.max(.04, wPct)})` }
+function loading() { const l = $('#load'), on = wState === 'loading' && (S.mode === 'section' || S.mode === 'seat'); l.hidden = !on; l.firstElementChild.textContent = S.mode === 'seat' ? 'Taking you to the seat' : 'Tap any seat, 3D is loading'; $('b', l).style.transform = `scaleX(${Math.max(.04, wPct)})` }
 function frame() {
   const o = stage.getBoundingClientRect(), ox = -box.x, oy = -box.y, f = { left: ox, right: ox, top: oy, bottom: oy };
   if (S.mode === 'section') { const p = $('.panel,.sheet')?.getBoundingClientRect(); if (portrait()) { f.bottom += p ? o.bottom - p.top : 260; f.top += 64; f.left += 16; f.right += 16 } else { f.right += p ? o.right - p.left : 360; f.top += 80 } }

@@ -7,7 +7,7 @@ import * as K from './store.js?v=2';
 export const HOLD = 10 * 60e3;
 const sheet = href => document.querySelector(`link[href="${href}"]`) ? null : new Promise(r => { const l = document.createElement('link'); Object.assign(l, { rel: 'stylesheet', href, onload: r, onerror: r }); document.head.append(l); setTimeout(r, 4000) });
 const PARTS = {
-  home: () => [import('./home.js?v=5'), sheet('home.css?v=5')], artist: () => [import('./artist.js?v=5')],
+  home: () => [import('./home.js?v=6'), sheet('home.css?v=5')], artist: () => [import('./artist.js?v=5')],
   access: () => [import('./access.js?v=2'), sheet('access.css?v=2')], queue: () => [import('./queue.js?v=2'), sheet('queue.css?v=2')], checkout: () => [import('./checkout.js?v=2'), sheet('checkout.css?v=2')],
   profile: () => [import('./profile.js?v=2'), sheet('profile.css?v=2')], resale: () => [import('./resale.js?v=2'), sheet('resale.css?v=2')], share: () => [import('./share.js?v=2'), sheet('share.css?v=2')],
 }, got = {};

@@ -1,10 +1,10 @@
 // Phoebe's Arena in real time. See createWorld at the end; the page talks to nothing else.
 import * as THREE from './vendor/three.module.min.js';
-import { loadPack } from './world/load.js?v=1';
+import { loadPack } from './world/load.js?v=2';
 import * as G from './world/glsl.js?v=1';
 import { aerialCam, seatCam, sectionCam, makePath, viewProj, basis, frameBox, roofed } from './world/flight.js?v=1';
 
-const NSEAT = 11544, V = '?v=1', clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const NSEAT = 11544, V = '?v=2', clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const SHOWS = {
   afterlight: { kind: 0, A: [.42, .74, 1], B: [.36, .16, 1], K: [.86, .93, 1], stick: [.16, .50, 1], mine: [.05, .26, .72], strip: [.64, .835, 1], halo: [.68, .85, 1], wall: 1, ribbon: 1.6, box: [16.6, 5.95, 7.2, 25.2], cab: [68, 14] },
   rosewire: { kind: 1, A: [1, .035, .36], B: [1, .13, .42], K: [1, .84, .90], stick: [1, .035, .30], mine: [1, .05, .38], strip: [1, .035, .36], halo: [1, .5, .6], wall: 1.25, ribbon: 1.1, box: [15.2, 5.9, 8.8, 26.6], cab: [55, 17] },
