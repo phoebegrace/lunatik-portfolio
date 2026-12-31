@@ -1,0 +1,41 @@
+/* The share screen. Uses the page's variables; the fallbacks are the same values. */
+.sh-out{--a:var(--ac,#8ccbff);--o:var(--on,#04121f);--i:var(--ink,#f3f5f8);--d:var(--dim,#b4bac6);--s:cubic-bezier(.2,.8,.2,1);position:fixed;inset:0;z-index:34;background:#090a0d;color:var(--i);font:400 15px/1.45 HG,Inter,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 440px;overflow:hidden auto;overscroll-behavior:contain;animation:sh-in .3s;-webkit-tap-highlight-color:transparent}
+.sh-out :is(h2,p){margin:0}.sh-out button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.sh-out [hidden]{display:none!important}
+.sh-out h2{font-size:clamp(28px,2.6vw,38px);font-weight:500;letter-spacing:-.028em;line-height:1.1;text-wrap:balance}.sh-out h2:focus{outline:none}
+.sh-out :focus-visible,.sh-out label:has(:focus-visible){outline:3px solid #fff;outline-offset:3px;border-radius:16px}.sh-out input:focus-visible{outline:none}
+.sh-stage{display:grid;place-items:center;min-height:0;height:100svh;position:sticky;top:0;padding:40px 32px}
+.sh-pic{position:relative;border-radius:18px;overflow:hidden;background:#14161b;box-shadow:0 34px 90px rgba(0,0,0,.65);transition:width .5s var(--s),height .5s var(--s)}
+.sh-pic canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:sh-in .35s}
+.sh-side{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:32px 40px 32px 8px;min-width:0}
+.sh-side header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sh-out .sh-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.1);transition:background-color .2s}
+.sh-safe{color:var(--d);text-wrap:balance;margin:-6px 0 8px!important}
+.sh-set{display:flex;gap:8px}.sh-who{flex-wrap:wrap}.sh-set label{cursor:pointer;border-radius:14px;position:relative}.sh-shape label{flex:1}
+.sh-set input{position:absolute;opacity:0;width:1px;height:1px}
+.sh-who span{padding:0 13px!important}.sh-set span{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;min-width:48px;padding:0 15px;border-radius:14px;background:rgba(255,255,255,.08);font-weight:500;white-space:nowrap;transition:background-color .2s,color .2s}
+.sh-set :checked+span{background:var(--i);color:#0a0b0e}
+.sh-sw{background:#15171c;border-radius:18px;padding:4px 18px}.sh-sw label{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:54px;cursor:pointer;position:relative;font-size:16px}
+.sh-sw input{position:absolute;opacity:0;width:1px;height:1px;right:0}.sh-sw i{width:52px;height:32px;border-radius:16px;background:rgba(255,255,255,.17);position:relative;flex:none;transition:background-color .25s}.sh-sw i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:translate .3s var(--s),background-color .25s}
+.sh-sw :checked+i{background:var(--a)}.sh-sw :checked+i::after{translate:20px 0;background:var(--o)}
+.sh-sw em{font-style:normal}.sh-do{display:flex;gap:8px}.sh-out .sh-btn{flex:1 1 0;min-height:52px;padding:0 14px;border-radius:16px;background:var(--a);color:var(--o);font-weight:600;font-size:16px;white-space:nowrap;transition:background-color .25s,filter .25s,scale .25s var(--s)}.sh-btn:active{scale:.975}
+.sh-out .sh-btn.sh-q{background:rgba(255,255,255,.1);color:var(--i);font-weight:500}.sh-set+.sh-sw+.sh-do{margin-top:8px}
+.sh-say{min-height:44px;color:var(--d);text-wrap:balance}.sh-tmp{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0}
+@media (hover:hover){.sh-btn:not(.sh-q):hover{filter:brightness(1.1)}.sh-out .sh-btn.sh-q:hover,.sh-out .sh-ic:hover{background:rgba(255,255,255,.17)}.sh-set input:not(:checked)+span:hover{background:rgba(255,255,255,.14)}}
+@media (min-width:761px) and (max-width:1100px){.sh-out{grid-template-columns:minmax(0,1fr) 380px}.sh-side{padding-right:28px}.sh-stage{padding:28px 24px}}
+/* small screens: the switches become a row of ticks */
+@media (max-width:760px) and (orientation:portrait),(max-height:559px) and (orientation:landscape){
+ .sh-sw{padding:0;background:none;border-radius:0;display:flex;flex-wrap:wrap;gap:8px}
+ .sh-sw label{flex:1 0 auto;min-height:46px;padding:0 13px;border-radius:14px;background:rgba(255,255,255,.08);justify-content:center;gap:9px;font-size:15px;font-weight:500}.sh-sw span::first-letter{text-transform:uppercase}.sh-sw em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .sh-sw i{width:20px;height:20px;border-radius:7px;background:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}.sh-sw i::after{left:7px;top:3px;width:6px;height:11px;border-radius:0;background:none!important;border:solid transparent;border-width:0 2.4px 2.4px 0;transform:rotate(42deg);translate:none!important}.sh-sw :checked+i{box-shadow:none}.sh-sw :checked+i::after{border-color:var(--o)}
+}
+/* phones: the picture on top, everything else under the thumb */
+@media (max-width:760px) and (orientation:portrait){
+ .sh-out{display:flex;flex-direction:column;padding-bottom:max(12px,env(safe-area-inset-bottom))}.sh-side{display:contents}
+ .sh-side header{order:0;padding:14px 16px 0 20px}.sh-side h2{font-size:24px}.sh-stage{order:1;position:static;flex:1 0 auto;height:clamp(280px,calc(100svh - 470px),620px);padding:14px 20px}.sh-pic{border-radius:12px}
+ .sh-side>:not(header,.sh-who){margin-left:20px!important;margin-right:20px!important}.sh-safe{order:2;margin:0 20px 12px!important;text-align:center;font-size:14px}.sh-set{order:3;margin-bottom:10px}.sh-who{flex-wrap:nowrap;overflow-x:auto;padding:4px 20px;scrollbar-width:none;flex-shrink:0}.sh-who span{padding:0 12px}.sh-sw{order:4}.sh-do{order:5;margin-top:10px!important}.sh-say{order:6;min-height:22px;margin-top:8px!important;text-align:center;font-size:14px}.sh-say{flex-shrink:0}.sh-say:not(:empty){position:sticky;bottom:0;background:#23262e;color:var(--i);border-radius:14px;padding:11px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+ .sh-set span{padding:0 13px}.sh-out .sh-btn{min-height:50px}
+}
+/* a phone on its side */
+@media (max-height:559px) and (orientation:landscape){.sh-out{grid-template-columns:minmax(0,1fr) minmax(340px,46%)}.sh-stage{padding:14px 20px}.sh-pic{border-radius:10px}.sh-side{justify-content:flex-start;gap:9px;padding:14px 20px 14px 0}.sh-side h2{font-size:22px}.sh-safe{margin:-4px 0 0!important;font-size:13px}.sh-set span{min-height:44px}.sh-out .sh-btn{min-height:46px;font-size:15px}.sh-set+.sh-sw+.sh-do{margin-top:0}.sh-say{min-height:22px;font-size:14px}}
+@keyframes sh-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sh-out,.sh-out *{animation-duration:.01ms!important;transition:none!important}}

@@ -1,0 +1,52 @@
+/* Resale: the question before the yes, the card of a listed ticket, and the mark on a seat. Same values as the page. */
+.r-ask,.r-card{--a:var(--ac,#8ccbff);--o:var(--on,#04121f);--i:var(--ink,#f3f5f8);--d:var(--dim,#b4bac6);--s:cubic-bezier(.2,.8,.2,1);color:var(--i);font:400 15px/1.45 HG,Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+:is(.r-ask,.r-card) :is(h2,h3,p,ul,dl,dd,dt){margin:0;padding:0;list-style:none}:is(.r-ask,.r-card) :is(h2,h3,b,strong){font-weight:500}:is(.r-ask,.r-card) :is(em,s,i){font-style:normal;text-decoration:none}
+:is(.r-ask,.r-card) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}:is(.r-ask,.r-card) :is(h2,h3):focus,.r-ask:focus{outline:none}:is(.r-ask,.r-card) :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:14px}
+.r-m{color:var(--d)}.r-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.r-mk{display:block}
+:is(.r-ask,.r-card) .r-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:0 22px;border-radius:16px;background:var(--a);color:var(--o);font-weight:600;font-size:16px;transition:background-color .25s,filter .25s,scale .25s var(--s)}
+.r-btn:active{scale:.975}:is(.r-ask,.r-card) .r-quiet{background:rgba(255,255,255,.1);color:var(--i);font-weight:500}:is(.r-ask,.r-card) .r-btn[aria-disabled=true]{background:rgba(255,255,255,.07);color:#9aa1af;cursor:default}
+.r-ask .r-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;transition:background-color .2s}
+@media (hover:hover){.r-btn:not(.r-quiet,[aria-disabled=true]):hover{filter:brightness(1.1)}:is(.r-ask,.r-card) .r-quiet:hover{background:rgba(255,255,255,.17)}.r-ask .r-ic:hover{background:rgba(255,255,255,.1)}}
+
+/* the question */
+.r-ask{position:fixed;inset:0;z-index:34;display:grid;place-items:center;padding:20px}.r-scrim{position:absolute;inset:0;background:rgba(0,0,0,.74);animation:r-in .3s}
+.r-box{position:relative;width:min(520px,100%);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;background:#14161b;border-radius:28px;box-shadow:0 30px 90px rgba(0,0,0,.6);padding:26px 28px 24px;animation:r-up .45s var(--s)}
+.r-box header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:-4px 0 0}.r-box header>div{flex:1}.r-box .r-ic{position:absolute;right:16px;top:18px}.r-box h2{padding-right:44px}.r-ev{margin-top:3px!important}.r-box h2{font-size:29px;letter-spacing:-.022em;line-height:1.15;text-wrap:balance}
+.r-body{min-height:0;overflow:auto;overscroll-behavior:contain;margin:16px -8px 0;padding:0 8px;scrollbar-width:thin;scrollbar-color:#3b3f4a transparent}
+.r-up{mask-image:linear-gradient(transparent,#000 44px)}.r-dn{mask-image:linear-gradient(#000 calc(100% - 44px),transparent)}.r-up.r-dn{mask-image:linear-gradient(transparent,#000 44px,#000 calc(100% - 44px),transparent)}.r-list li{scroll-margin:46px 0}
+.r-list{display:grid;gap:4px;margin:0 -10px!important}.r-tk{position:relative;display:flex;align-items:center;gap:14px;padding:6px 10px;border-radius:18px;transition:background-color .2s}.r-tk>span:not(.r-pr){flex:1;min-width:0}.r-tk b{display:block;font-size:17px;line-height:1.3}.r-tk span .r-m{display:block;font-size:14px}.r-pr{font-weight:500;font-size:17px}.r-pr em{font-size:14px;font-weight:400;color:var(--d)}
+.r-tk :is(img,i){width:72px;height:54px;border-radius:12px;object-fit:cover;background:#1d2027;display:block;flex:none}label.r-tk{cursor:pointer}.r-tk input{position:absolute;opacity:0;width:1px;height:1px}
+.r-tk s{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none;color:transparent;transition:background-color .2s}.r-tk :checked+s{background:var(--a);color:var(--o)}label.r-tk:has(:focus-visible){outline:3px solid #fff;outline-offset:-3px}.r-off img{filter:grayscale(1) brightness(.6)}.r-off b{color:var(--d)}.r-off s{visibility:hidden}@media (hover:hover){label.r-tk:hover{background:rgba(255,255,255,.05)}}
+.r-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}.r-two>div{background:#20232b;border-radius:20px;padding:16px 18px 17px}.r-two strong{display:block;font-size:27px;letter-spacing:-.025em;line-height:1.2;margin:12px 0 3px;white-space:nowrap}.r-q{display:flex;align-items:center;gap:8px;font-weight:500}.r-q svg{flex:none}.r-two .r-m{display:block;font-size:14px;line-height:1.35;text-wrap:balance}
+.r-dl{display:grid;gap:7px;margin-top:16px!important}.r-dl div{display:flex;justify-content:space-between;gap:16px}.r-dl dt{color:var(--d)}.r-dl dd{font-weight:500;text-align:right}
+.r-box footer{padding-top:18px;display:grid;gap:10px}.r-box footer>.r-m{font-size:13px;text-align:center;text-wrap:balance;margin-top:2px}
+.r-why{font-size:17px;margin-top:18px!important;text-wrap:pretty}.r-end{text-align:center;padding:14px 0 6px;display:grid;justify-items:center;gap:8px}.r-end p{font-size:17px;max-width:24em;text-wrap:balance}.r-end p.r-m{font-size:15px}.r-badge{width:88px;height:88px;border-radius:50%;background:#20232b;display:grid;place-items:center;margin-bottom:10px;animation:r-up .5s var(--s)}
+
+/* the card of one ticket */
+.r-card{background:#15171c;border-radius:24px;padding:20px 22px 22px}.r-card header{display:flex;justify-content:space-between;align-items:center;gap:12px}.r-card h3{display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:-.012em;line-height:1.2}.r-big{font-size:19px;font-weight:500;white-space:nowrap}
+.r-st{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#262a33;flex:none}[data-state=sold] .r-st{background:var(--a);color:var(--o)}
+.r-of{display:flex;align-items:center;gap:14px;margin-top:16px}.r-of :is(img,i){width:72px;height:54px;border-radius:12px;object-fit:cover;background:#1d2027;flex:none;display:block}.r-of b{display:block;font-size:16px;line-height:1.3}.r-of span .r-m{font-size:14px}[data-state=sold] img{filter:grayscale(1) brightness(.6)}
+.r-tx{margin-top:15px}.r-tx p{text-wrap:pretty}.r-tx .r-m{margin-top:3px;font-size:14px}.r-card .r-btn{min-height:48px;margin-top:16px}
+.r-demo{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.r-card .r-demo button{flex:1 1 auto;min-height:44px;border-radius:14px;padding:0 10px;color:var(--d);background:rgba(255,255,255,.045);font-size:14px;white-space:nowrap;transition:color .2s,background-color .2s}@media (hover:hover){.r-card .r-demo button:hover{color:#fff;background:rgba(255,255,255,.1)}}
+[data-state=buying] .r-st{animation:r-beat 1.2s ease-in-out infinite}
+
+/* a resale seat in the seat list: a free seat's red, with the two arrows where its number would be */
+.r-seat{font-size:0!important;background:#b32c40 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' d='M1.40 3.12L9.32 3.12L9.32 0.28L14.93 4.57L9.32 8.86L9.32 6.02L1.40 6.02zM14.60 12.88L6.68 12.88L6.68 15.72L1.07 11.43L6.68 7.14L6.68 9.98L14.60 9.98z'/%3E%3C/svg%3E") center/min(92%,16px) auto no-repeat!important}
+
+/* the key with all five kinds of seat: two lines instead of squeezed words. Add r-five next to lg2 */
+.lg2.r-five{flex-wrap:wrap;justify-content:flex-start;gap:7px 18px}.lg2.r-five>span{white-space:nowrap}
+
+@media (max-width:620px){
+ .r-card .r-demo button{font-size:13px;padding:0 4px}
+ .r-ask{padding:0;place-items:end stretch}.r-box{width:100%;max-height:calc(100dvh - 28px);border-radius:28px 28px 0 0;padding:20px 20px max(18px,env(safe-area-inset-bottom));animation-name:r-rise}.r-box h2{font-size:26px}.r-box .r-ic{right:10px;top:12px}.r-ev{font-size:14px}.r-two>div{padding:14px 15px 15px}.r-two strong{font-size:24px;margin-top:9px}.r-box footer{padding-top:18px}.r-card{padding:18px}
+}
+@media (max-width:620px) and (max-height:700px){.r-body{margin-top:10px}.r-tk{padding:4px 10px}.r-tk :is(img,i){width:60px;height:44px}.r-dl{margin-top:10px!important;gap:3px}.r-box footer{padding-top:14px;gap:8px}.r-two{margin:0}.r-two>div{padding:12px 13px 13px}.r-two strong{margin-top:5px}.r-ask .r-btn{min-height:48px}}
+@media (max-width:389px){.r-q{font-size:14px;gap:6px;white-space:nowrap}.r-q svg{width:18px}.r-two .r-m{font-size:13px}}
+/* a phone on its side: the ticket and the two outcomes beside the facts and the buttons */
+@media (min-width:621px) and (max-height:560px){
+ .r-ask{padding:12px}.r-box{width:min(800px,100%);max-height:calc(100dvh - 24px);display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 352px;gap:0 26px;padding:18px 22px}.r-box header{grid-column:1/-1}.r-box h2{font-size:25px}.r-body{margin-top:10px}.r-box footer{padding:10px 0 0;align-content:end;gap:8px}.r-ask .r-btn{min-height:48px}.r-two{margin:0}.r-two>div{padding:12px 15px 13px}.r-two strong{font-size:23px;margin-top:6px}.r-dl{margin-top:12px!important;gap:3px}.r-end{padding:0}.r-badge{width:64px;height:64px;margin:0}
+}
+/* little height and several tickets: the facts first, so that it is the list that visibly runs on */
+@media (max-height:700px){.r-body{display:flex;flex-direction:column}.r-body>*{flex:none}.r-body:has(.r-list li+li) .r-dl{order:-1;margin:0 0 10px!important}}
+@keyframes r-in{from{opacity:0}}@keyframes r-up{from{opacity:0;translate:0 18px}}@keyframes r-rise{from{translate:0 100%}}@keyframes r-beat{50%{opacity:.55}}
+.r-calm *,.r-calm{animation:none!important;transition:none!important}@media (prefers-reduced-motion:reduce){:is(.r-ask,.r-card) *{animation:none!important;transition:none!important}}

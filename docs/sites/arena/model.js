@@ -1,12 +1,20 @@
-// Seats, sample prices and sample availability. The same numbers as build/avail.py, seat for seat.
-import { RAW, STAGE, EYE, DIRS } from './data.js?v=1';
-export { STAGE, EYE };
-export { CAMERAS } from './data.js?v=1';
+// Events, seats, standing places, sample prices and sample availability. The same numbers as build/avail.py, seat for seat.
+import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS } from './data.js?v=2';
+export { STAGE, EYE, STANDS };
+export { CAMERAS } from './data.js?v=2';
 
-export const SHOWS = {
-  afterlight: { name: 'Afterlight', date: 'Saturday 13 March 2027, 8:00 pm', short: 'Sat 13 March 2027, 8 pm', ics: '20270313T200000', end: '20270313T230000', ac: '#8ccbff', on: '#04121f', ink: '#3f9dff' },
-  rosewire: { name: 'Rosewire', date: 'Saturday 24 April 2027, 8:00 pm', short: 'Sat 24 April 2027, 8 pm', ics: '20270424T200000', end: '20270424T230000', ac: '#ff4d97', on: '#1d0010', ink: '#ff2f86' },
+// an event is on the page only when its arena is ready; ?court=1 shows the game early for tests
+export const READY = { afterlight: true, rosewire: true, court: false };
+export const EVENTS = {
+  afterlight: { name: 'Afterlight', kind: 'Concert', date: 'Saturday 13 March 2027, 8:00 pm', short: 'Sat 13 March 2027, 8 pm', ics: '20270313T200000', end: '20270313T230000' },
+  rosewire: { name: 'Rosewire', kind: 'Concert', date: 'Saturday 24 April 2027, 8:00 pm', short: 'Sat 24 April 2027, 8 pm', light: [255, 77, 151], ics: '20270424T200000', end: '20270424T230000' },
+  court: { name: 'North vs South', kind: 'Basketball', note: 'Exhibition game', date: 'Saturday 15 May 2027, 7:00 pm', short: 'Sat 15 May 2027, 7 pm', ics: '20270515T190000', end: '20270515T213000' },
 };
+const early = new URLSearchParams(globalThis.location?.search || '').get('court') === '1';
+export const SHOWS = Object.fromEntries(Object.entries(EVENTS).filter(([k]) => READY[k] || (k === 'court' && early)));
+export const isGame = show => EVENTS[show]?.kind === 'Basketball';
+export const MAX = 4;   // places one visitor can hold for one event, seats and standing together
+export const ACCENT = '#8ccbff';
 export const LEVELS = { 2: 'Lower Box', 4: 'Upper Box', 5: 'General Admission' };
 export const php = n => '₱' + n.toLocaleString('en-US');
 
@@ -23,9 +31,18 @@ for (const id in RAW) {
   SECTIONS[id] = { id, level: id[0], levelName: LEVELS[id[0]], poly: s.p, outline: s.o, label: s.c, rows, list, x: cx, y: cy, z: m('z'), fx: m('fx') / f, fy: m('fy') / f };
 }
 export const ORDER = Object.keys(SECTIONS).sort((a, b) => a[0] - b[0] || a.localeCompare(b));
+// every stage hides its own sections, so each event has its own list; the game opens the whole bowl
+const shut = Object.fromEntries(Object.entries(CLOSED).map(([k, L]) => [k, new Set(L)])), opened = {};
+export const isOpen = (sec, show) => !shut[show]?.has(sec);
+export const openOf = show => opened[show] ||= ORDER.filter(s => isOpen(s, show));
 export const seatOf = (sec, row, n) => SECTIONS[sec]?.rows[row]?.[n - 1] || null;
-export const key = q => `${q.sec}/${q.row}-${q.n}`;
-export const same = (a, b) => !!a && !!b && a.sec === b.sec && a.row === b.row && +a.n === +b.n;
+// a standing place is {sec: 'V1', stand: true, n}: no row and no seat, only how many
+export const isV = id => id?.[0] === 'V';
+export const standOf = (id, show) => (Object.hasOwn(STANDS[show] || {}, id) && STANDS[show][id]) || null;
+export const standsOf = show => Object.keys(STANDS[show] || {});
+export const placeName = id => isV(id) ? 'VIP Standing ' + id.slice(1) : 'Section ' + id;
+export const key = q => q.stand ? `${q.sec}/stand-${q.n}` : `${q.sec}/${q.row}-${q.n}`;
+export const same = (a, b) => !!a && !!b && a.sec === b.sec && (a.row ?? '') === (b.row ?? '') && +a.n === +b.n;
 
 // ---- the generator Python's random module uses, so both sides draw the same seats ----------------------------
 function crc32(s) { let c = ~0; for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i); for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0) } return ~c >>> 0 }
@@ -52,39 +69,76 @@ export function taken(sec, show) {
   }
   return cache[id] = T;
 }
-export function price(sec, row, show) {
-  const i = row.charCodeAt(0) - 65, l = sec[0];
-  const n = +sec.slice(1, 3); if (n >= 10 && n <= 13) return { 2: 5500, 4: 3500, 5: 2500 }[l] + (show === 'rosewire' ? 500 : 0);   // behind the screen
-  return (l === '2' ? i < 8 ? 11500 : 9500 : l === '4' ? i < 4 ? 6500 : 5500 : i < 4 ? 3500 : 2500) + (show === 'rosewire' ? 500 : 0);
+// seats someone else is checking out right now, a sample like the taken ones. During a visit a few of them are bought or let go:
+// `turned` keeps how each ended, "show/sec/row-n" -> 'taken' or 'free'
+const wait = {}; export const turned = new Map();
+export function pendingIn(sec, show) {
+  const id = sec + show; if (wait[id]) return wait[id]; const r = twister(crc32(id + 'pending')), T = taken(sec, show), W = new Set();
+  for (const row in SECTIONS[sec].rows) for (const q of SECTIONS[sec].rows[row]) if (!T.has(row + q.n) && r.random() < .09) W.add(row + q.n);
+  return wait[id] = W;
 }
-// seats this visitor has already booked on this device: Set of "show/sec/row-n"
-export const booked = new Set();
-export const isFree = (q, show) => !taken(q.sec, show).has(q.row + q.n) && !booked.has(show + '/' + key(q));
+export const isPending = (q, show) => isOpen(q.sec, show) && pendingIn(q.sec, show).has(q.row + q.n) && !turned.has(show + '/' + key(q)) && !booked.has(show + '/' + key(q));
+export function price(sec, row, show) {
+  if (isV(sec)) return standOf(sec, show).price;
+  const l = sec[0], front = row.charCodeAt(0) - 65 < (l === '2' ? 8 : 4);
+  if (isGame(show)) return { 2: [5000, 6500], 4: [2500, 3000], 5: [1000, 1500] }[l][+front];
+  return { 2: [9500, 11500], 4: [5500, 6500], 5: [2500, 3500] }[l][+front] + (show === 'rosewire' ? 500 : 0);
+}
+// seats booked on this device: Set of "show/sec/row-n"; standing places booked here: "show/V1" -> how many
+export const booked = new Set(), stood = new Map();
+export const isFree = (q, show) => isOpen(q.sec, show) && !taken(q.sec, show).has(q.row + q.n) && !booked.has(show + '/' + key(q)) && (!pendingIn(q.sec, show).has(q.row + q.n) || turned.get(show + '/' + key(q)) === 'free');
+export function standLeft(id, show) { const s = standOf(id, show); return s.cap - Math.floor(s.cap * (.45 + .45 * twister(crc32(id + show)).random())) - (stood.get(show + '/' + id) || 0) }
 export function info(sec, show) {
+  if (isV(sec)) { const s = standOf(sec, show); return { left: Math.max(0, standLeft(sec, show)), total: s.cap, lo: s.price, hi: s.price, level: 'VIP Standing' } }
   const S = SECTIONS[sec]; let left = 0, lo = Infinity, hi = 0;
   for (const q of S.list) if (isFree(q, show)) { left++; const p = price(sec, q.row, show); lo = Math.min(lo, p); hi = Math.max(hi, p) }
   if (!left) lo = hi = price(sec, Object.keys(S.rows).at(-1), show);
   return { left, total: S.list.length, lo, hi, level: S.levelName };
 }
+// the whole event in one line: places left and the lowest price
+export function sum(show) { const L = [...openOf(show), ...standsOf(show)].map(s => info(s, show)); return { left: L.reduce((a, i) => a + i.left, 0), total: L.reduce((a, i) => a + i.total, 0), lo: Math.min(...L.filter(i => i.left).map(i => i.lo)), hi: Math.max(...L.map(i => i.hi)) } }
+
+// ---- price levels, dearest first. The same colours mean the same level at every event; light is front, dark is back ----
+export const TIER = { V0: '#fbeaa6', V1: '#e6bd4e', 20: '#ffa27a', 21: '#de7650', 40: '#6fd0bf', 41: '#3fa596', 50: '#c3b1f5', 51: '#9a86d6' };
+const lastRow = {}; for (const id of ORDER) { const r = Object.keys(SECTIONS[id].rows).at(-1), l = id[0]; if (!(lastRow[l] > r)) lastRow[l] = r }
+export const tierOf = (sec, row, show) => isV(sec) ? 'V' + +(price(sec, '', show) < Math.max(...standsOf(show).map(s => price(s, '', show)))) : sec[0] + (row.charCodeAt(0) - 65 < (sec[0] === '2' ? 8 : 4) ? 0 : 1);
+export function tiers(show) {
+  const T = {};
+  const add = (id, o) => (T[id] ??= { id, color: TIER[id], left: 0, secs: new Set(), ...o });
+  for (const s of standsOf(show)) { const id = tierOf(s, '', show), t = add(id, { name: 'VIP Standing', rows: id === 'V0' ? 'By the stage' : 'Further back', price: price(s, '', show) }); t.left += info(s, show).left; t.secs.add(s) }
+  for (const s of openOf(show)) for (const row in SECTIONS[s].rows) { const id = tierOf(s, row, show), l = s[0], cut = l === '2' ? 'H' : 'D', t = add(id, { name: LEVELS[l], rows: id[1] === '0' ? `Rows A to ${cut}` : `Rows ${String.fromCharCode(cut.charCodeAt(0) + 1)} to ${lastRow[l]}`, price: price(s, row, show) }); t.left += SECTIONS[s].rows[row].filter(q => isFree(q, show)).length; t.secs.add(s) }
+  return Object.values(T).sort((a, b) => b.price - a.price);
+}
 
 // ---- what you see from a seat --------------------------------------------------------------------------------
 const seg = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy) };
+const inside = (x, y, P) => P.reduce((r, a, i) => { const b = P[(i + 1) % P.length]; return a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] ? !r : r }, false);
 export function view(q, show) {
-  const st = STAGE[show], d = st.deck, c = st.screen.center, ez = q.z + EYE;
+  const st = STAGE[show], d = st.deck, c = st.screen.center, ez = q.eye ?? q.z + EYE;
   const flat = Math.min(...d.map((a, i) => seg(q.x, q.y, a, d[(i + 1) % d.length])));
-  const angle = Math.atan2(Math.abs(q.x - c[0]), c[1] - q.y) * 180 / Math.PI;        // 0 = straight on to the main screen
-  return { stage: Math.hypot(flat, ez - st.deck_h), screen: Math.hypot(q.x - c[0], q.y - c[1], ez - c[2]), angle, up: ez };
+  const angle = isGame(show) ? Math.max(0, Math.abs(q.y) - 10) * 1.6 + Math.max(0, 9 - Math.abs(q.x)) * .8 : Math.atan2(Math.abs(q.x - c[0]), c[1] - q.y) * 180 / Math.PI;        // 0 = straight on to the main screen, at the game level with the middle of the court
+  return { stage: Math.hypot(flat, ez - st.deck_h), screen: Math.hypot(q.x - c[0], q.y - c[1], ez - c[2]), angle, up: ez, side: sideOf(q, angle, show), limited: !isGame(show) && angle >= 86 };
 }
-export const sideOf = a => a < 28 ? 'Straight view' : a < 60 ? 'Angled view' : a < 86 ? 'Side view' : 'Behind the screen';
-export function neighbours(q, show) {
-  const F = SECTIONS[q.sec].list.filter(s => same(s, q) || isFree(s, show)), i = F.findIndex(s => same(s, q));
-  return [F[i - 1] || null, F[i + 1] || null];
+function sideOf(q, a, show) { if (isGame(show)) return Math.abs(q.y) < 12 ? 'Side of the court' : Math.abs(q.x) < 12 ? 'Behind the basket' : 'Corner view'; return a < 28 ? 'Straight view' : a < 60 ? 'Angled view' : a < 86 ? 'Side view' : 'Beside the stage' }
+// a place to stand: the named spots of an area, or the nearest point inside it to where the visitor tapped
+export const spotAt = (id, show, i = 0) => { const s = standOf(id, show).spots[i]; return { sec: id, stand: true, i, ...s, eye: s.z } };
+export function spotNear(id, show, x, y) {
+  const s = standOf(id, show), P = s.poly, F = STAGE[show].focus, S = STAGE[show].screen.center, m = .7, c = s.label;
+  const good = (a, b) => inside(a, b, P) && P.every((p, i) => seg(a, b, p, P[(i + 1) % P.length]) >= m - 1e-6); let bx = c[0], by = c[1], bd = Infinity;
+  if (good(x, y)) { bx = x; by = y } else { const X = P.map(p => p[0]), Y = P.map(p => p[1]); for (let a = Math.min(...X); a < Math.max(...X); a += .3) for (let b = Math.min(...Y); b < Math.max(...Y); b += .3) { const d = Math.hypot(a - x, b - y); if (d < bd && good(a, b)) { bd = d; bx = a; by = b } } if (bd > 4) return null }
+  const ys = Math.atan2(S[0] - bx, S[1] - by), yf = Math.atan2(F[0] - bx, F[1] - by), d = Math.atan2(Math.sin(yf - ys), Math.cos(yf - ys)), k = Math.PI / 180;
+  return { sec: id, stand: true, i: -1, x: +bx.toFixed(2), y: +by.toFixed(2), z: s.spots[0].z, eye: s.spots[0].z, yaw: +((ys + Math.max(-24 * k, Math.min(24 * k, d / 2))) / k).toFixed(2) };
 }
 
 // ---- best seats together ----------------------------------------------------------------------------------------
-export function best(show, { n, max, by }) {
-  const out = [];
-  for (const sec of ORDER) {
+export function best(show, { n, max, by, stand }) {
+  const out = [], V = [];
+  if (stand) for (const sec of standsOf(show)) {
+    const p = price(sec, '', show), v = view(spotAt(sec, show, 0), show); if (p > max || info(sec, show).left < n) continue;
+    V.push({ sec, stand: true, seats: Array.from({ length: n }, (_, i) => ({ sec, stand: true, n: i + 1 })), price: p, score: by === 'close' ? v.stage : by === 'straight' ? v.angle * 1.5 + v.screen * .35 : p / 100 + v.stage * .12, ...v });
+  }
+  out.push(...V.sort((a, b) => a.score - b.score).slice(0, 2));   // two areas at most, so seats are still offered
+  for (const sec of openOf(show)) {
     let top = null;
     for (const row in SECTIONS[sec].rows) {
       const p = price(sec, row, show); if (p > max) continue;
@@ -92,7 +146,7 @@ export function best(show, { n, max, by }) {
       for (let i = 0; i + n <= R.length; i++) {
         const W = R.slice(i, i + n);
         if (!W.every(q => isFree(q, show)) || W.some((q, j) => j && Math.hypot(q.x - W[j - 1].x, q.y - W[j - 1].y) > .75)) continue;
-        const v = view(W[n >> 1], show); if (v.angle > 80) continue;                 // never suggest seats behind the screen
+        const v = view(W[n >> 1], show); if (!isGame(show) && v.angle > 80) continue;                 // never suggest seats beside or behind the screen
         const score = by === 'close' ? v.stage + Math.max(0, v.angle - 45) * .35 : by === 'straight' ? v.angle * 1.5 + v.screen * .35 : p / 100 + v.stage * .12 + v.angle * .05;
         if (!top || score < top.score) top = { sec, row, seats: W, price: p, score, ...v };
       }
