@@ -1,7 +1,7 @@
 // Events, seats, standing places, sample prices and sample availability. A seat is free, taken, pending, on resale or the visitor's own. The same numbers as build/avail.py, seat for seat.
-import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS } from './data.js?v=3';
-export { STAGE, EYE, STANDS };
-export { CAMERAS } from './data.js?v=3';
+import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS, SUITES, SUITE_SHOWS } from './data.js?v=4';
+export { STAGE, EYE, STANDS, SUITES, SUITE_SHOWS };
+export { CAMERAS } from './data.js?v=4';
 
 // an event is on the page only when its arena is ready
 export const READY = { nuit: true, afterlight: true, rosewire: true, court: true };
@@ -22,7 +22,7 @@ export const SHOWS = Object.fromEntries(Object.entries(EVENTS).filter(([k, e]) =
 export const LISTED = Object.fromEntries(Object.entries(EVENTS).filter(([k, e]) => SHOWS[k] || e.sale === false));
 export const fullName = e => e.title ? `${e.name}: ${e.title}` : e.name;
 export const isGame = show => EVENTS[show]?.kind === 'Basketball';
-export const MAX = 4;   // places one visitor can hold for one event, seats and standing together
+export const MAX = 4;   // places one visitor can hold for one event, seats and standing together; a suite is not one of them, there is one suite for each event besides
 export const ACCENT = '#8ccbff';
 export const LEVELS = { 2: 'Lower Box', 4: 'Upper Box', 5: 'General Admission' };
 export const php = n => '₱' + n.toLocaleString('en-US');
@@ -42,15 +42,26 @@ for (const id in RAW) {
 export const ORDER = Object.keys(SECTIONS).sort((a, b) => a[0] - b[0] || a.localeCompare(b));
 // every stage hides its own sections, so each event has its own list; the game opens the whole bowl
 const shut = Object.fromEntries(Object.entries(CLOSED).map(([k, L]) => [k, new Set(L)])), opened = {};
-export const isOpen = (sec, show) => !shut[show]?.has(sec);
+export const isOpen = (sec, show) => isS(sec) ? !!suiteOf(sec) && letter(sec, show) !== 'c' : !shut[show]?.has(sec);
 export const openOf = show => opened[show] ||= ORDER.filter(s => isOpen(s, show));
 export const seatOf = (sec, row, n) => SECTIONS[sec]?.rows[row]?.[n - 1] || null;
 // a standing place is {sec: 'V1', stand: true, n}: no row and no seat, only how many
 export const isV = id => id?.[0] === 'V';
 export const standOf = (id, show) => (Object.hasOwn(STANDS[show] || {}, id) && STANDS[show][id]) || null;
 export const standsOf = show => Object.keys(STANDS[show] || {});
-export const placeName = id => isV(id) ? 'VIP Standing ' + id.slice(1) : 'Section ' + id;
-export const key = q => q.stand ? `${q.sec}/stand-${q.n}` : `${q.sec}/${q.row}-${q.n}`;
+// a Premier Suite is {sec: 'S13', suite: true, n: 1, guests}: booked whole, for one price. How many come with it is all there is to choose
+export const PREMIER = 'Premier Suites', isS = id => id?.[0] === 'S';
+const SUITE = {}, WORD = { f: 'free', t: 'taken', p: 'pending', r: 'resale', c: 'closed' }, letter = (id, show) => SUITE_SHOWS[show]?.state[SUITE[id].n - 1] || 'c';
+for (const s of SUITES) SUITE[s.id] = { ...s, poly: s.band.map(p => [p[0], p[1]]) };
+export const suiteOf = id => (Object.hasOwn(SUITE, id) && SUITE[id]) || null;
+export const suitesOf = show => SUITES.filter(s => letter(s.id, show) !== 'c').map(s => s.id);
+export const suiteAt = (id, guests) => { const s = suiteOf(id); return s && { sec: id, suite: true, n: 1, guests: Math.max(1, Math.min(s.seats, Math.round(+guests) || s.seats)) } };
+/** free, taken, pending, resale or closed; a suite booked on this device is taken */
+export function suiteState(id, show) { const k = `${show}/${id}/suite`, w = WORD[letter(id, show)]; return booked.has(k) && w !== 'closed' ? 'taken' : w === 'pending' ? turned.get(k) || w : w }
+/** the suite whose picture stands in for this one, and whether that is another suite. view: 'seats' or 'lounge' */
+export const suitePic = (id, show, view) => { const n = SUITE_SHOWS[show]?.[view === 'lounge' ? 'lounge' : 'seats'][SUITE[id].n - 1]; return n ? { id: 'S' + n, key: `S${n}${view === 'lounge' ? '-in' : ''}`, own: 'S' + n === id, by: Math.abs(n - SUITE[id].n) === 1 ? 'next door' : 'nearby' } : null };
+export const placeName = id => isV(id) ? 'VIP Standing ' + id.slice(1) : isS(id) ? 'Premier Suite ' + id.slice(1) : 'Section ' + id;
+export const key = q => q.stand ? `${q.sec}/stand-${q.n}` : q.suite ? `${q.sec}/suite` : `${q.sec}/${q.row}-${q.n}`;
 export const same = (a, b) => !!a && !!b && a.sec === b.sec && (a.row ?? '') === (b.row ?? '') && +a.n === +b.n;
 
 // ---- the generator Python's random module uses, so both sides draw the same seats ----------------------------
@@ -86,7 +97,7 @@ export function pendingIn(sec, show) {
   for (const row in SECTIONS[sec].rows) for (const q of SECTIONS[sec].rows[row]) if (!T.has(row + q.n) && r.random() < .09) W.add(row + q.n);
   return wait[id] = W;
 }
-export const isPending = (q, show) => isOpen(q.sec, show) && pendingIn(q.sec, show).has(q.row + q.n) && !turned.has(show + '/' + key(q)) && !booked.has(show + '/' + key(q));
+export const isPending = (q, show) => q.suite ? suiteState(q.sec, show) === 'pending' : isOpen(q.sec, show) && pendingIn(q.sec, show).has(q.row + q.n) && !turned.has(show + '/' + key(q)) && !booked.has(show + '/' + key(q));
 // other people's tickets put back on sale, sample data for about one seat in a hundred. Somebody holds the seat, so it is in `taken`,
 // but anyone can buy it for the same price. The same dice as sampleResale in resale.js and resale() in build/avail.py
 const again = {}, dice = s => { let c = crc32(s); c ^= c >>> 16; c = Math.imul(c, 0x85ebca6b); c ^= c >>> 13; c = Math.imul(c, 0xc2b2ae35); c ^= c >>> 16; return (c >>> 0) / 4294967296 };
@@ -94,21 +105,22 @@ export function resaleIn(sec, show) {
   const id = sec + show; if (again[id]) return again[id]; const T = taken(sec, show), L = SECTIONS[sec].list, k = T.size ? .01 * L.length / T.size : 0;
   return again[id] = new Set(L.filter(q => T.has(q.row + q.n) && dice(`${id}:${key(q)}`) < k).map(q => q.row + q.n));
 }
-export const isResale = (q, show) => isOpen(q.sec, show) && resaleIn(q.sec, show).has(q.row + q.n) && !booked.has(show + '/' + key(q));
+export const isResale = (q, show) => q.suite ? suiteState(q.sec, show) === 'resale' : isOpen(q.sec, show) && resaleIn(q.sec, show).has(q.row + q.n) && !booked.has(show + '/' + key(q));
 export function price(sec, row, show) {
-  if (isV(sec)) return standOf(sec, show).price;
+  if (isV(sec)) return standOf(sec, show).price; if (isS(sec)) return SUITE_SHOWS[show].price[SUITE[sec].n - 1];
   const l = sec[0], front = row.charCodeAt(0) - 65 < (l === '2' ? 8 : 4);
   if (isGame(show)) return { 2: [5000, 6500], 4: [2500, 3000], 5: [1000, 1500] }[l][+front];
   return { 2: [9500, 11500], 4: [5500, 6500], 5: [2500, 3500] }[l][+front] + (show === 'rosewire' ? 500 : 0);
 }
 // seats booked on this device: Set of "show/sec/row-n"; standing places booked here: "show/V1" -> how many
 export const booked = new Set(), stood = new Map();
-export const isFree = (q, show) => isOpen(q.sec, show) && !taken(q.sec, show).has(q.row + q.n) && !booked.has(show + '/' + key(q)) && (!pendingIn(q.sec, show).has(q.row + q.n) || turned.get(show + '/' + key(q)) === 'free');
+export const isFree = (q, show) => q.suite ? suiteState(q.sec, show) === 'free' : isOpen(q.sec, show) && !taken(q.sec, show).has(q.row + q.n) && !booked.has(show + '/' + key(q)) && (!pendingIn(q.sec, show).has(q.row + q.n) || turned.get(show + '/' + key(q)) === 'free');
 // what a visitor can choose: a free seat, or one on resale
 export const canBuy = (q, show) => isFree(q, show) || isResale(q, show);
 export function standLeft(id, show) { const s = standOf(id, show); return s.cap - Math.floor(s.cap * (.45 + .45 * twister(crc32(id + show)).random())) - (stood.get(show + '/' + id) || 0) }
 export function info(sec, show) {
   if (isV(sec)) { const s = standOf(sec, show); return { left: Math.max(0, standLeft(sec, show)), resale: 0, total: s.cap, lo: s.price, hi: s.price, level: 'VIP Standing' } }
+  if (isS(sec)) { const w = suiteState(sec, show), p = price(sec, '', show); return { left: +(w === 'free'), resale: +(w === 'resale'), total: 1, lo: p, hi: p, level: PREMIER, state: w, seats: SUITE[sec].seats } }
   const S = SECTIONS[sec]; let left = 0, resale = 0, lo = Infinity, hi = 0;
   for (const q of S.list) if (canBuy(q, show)) { isFree(q, show) ? left++ : resale++; const p = price(sec, q.row, show); lo = Math.min(lo, p); hi = Math.max(hi, p) }
   if (!left && !resale) lo = hi = price(sec, Object.keys(S.rows).at(-1), show);
@@ -117,13 +129,17 @@ export function info(sec, show) {
 // the whole event in one line: places left and the lowest price
 export function sum(show) { const L = [...openOf(show), ...standsOf(show)].map(s => info(s, show)); return { left: L.reduce((a, i) => a + i.left, 0), resale: L.reduce((a, i) => a + i.resale, 0), total: L.reduce((a, i) => a + i.total, 0), lo: Math.min(...L.filter(i => i.left + i.resale).map(i => i.lo)), hi: Math.max(...L.map(i => i.hi)) } }
 
+/** the suites of an event, counted apart: they are booked whole, so they are not among the places above */
+export function suiteSum(show) { const L = suitesOf(show), I = L.map(id => info(id, show)), P = I.map(i => i.lo), S = L.map(id => SUITE[id].seats); return { open: L.length, left: I.reduce((a, i) => a + i.left, 0), resale: I.reduce((a, i) => a + i.resale, 0), lo: Math.min(...P), hi: Math.max(...P), min: Math.min(...S), max: Math.max(...S) } }
+
 // ---- price levels, dearest first. The same colours mean the same level at every event; light is front, dark is back ----
-export const TIER = { V0: '#fbeaa6', V1: '#e6bd4e', 20: '#ffa27a', 21: '#de7650', 40: '#6fd0bf', 41: '#3fa596', 50: '#c3b1f5', 51: '#9a86d6' };
+export const TIER = { S0: '#b4bfd2', V0: '#fbeaa6', V1: '#e6bd4e', 20: '#ffa27a', 21: '#de7650', 40: '#6fd0bf', 41: '#3fa596', 50: '#c3b1f5', 51: '#9a86d6' };
 const lastRow = {}; for (const id of ORDER) { const r = Object.keys(SECTIONS[id].rows).at(-1), l = id[0]; if (!(lastRow[l] > r)) lastRow[l] = r }
-export const tierOf = (sec, row, show) => isV(sec) ? 'V' + +(price(sec, '', show) < Math.max(...standsOf(show).map(s => price(s, '', show)))) : sec[0] + (row.charCodeAt(0) - 65 < (sec[0] === '2' ? 8 : 4) ? 0 : 1);
+export const tierOf = (sec, row, show) => isS(sec) ? 'S0' : isV(sec) ? 'V' + +(price(sec, '', show) < Math.max(...standsOf(show).map(s => price(s, '', show)))) : sec[0] + (row.charCodeAt(0) - 65 < (sec[0] === '2' ? 8 : 4) ? 0 : 1);
 export function tiers(show) {
   const T = {};
   const add = (id, o) => (T[id] ??= { id, color: TIER[id], left: 0, secs: new Set(), ...o });
+  if (SUITE_SHOWS[show]) { const u = suiteSum(show); add('S0', { name: PREMIER, rows: 'Whole suite', price: u.lo, hi: u.hi, left: u.left, resale: u.resale, secs: new Set(suitesOf(show)) }) }
   for (const s of standsOf(show)) { const id = tierOf(s, '', show), t = add(id, { name: 'VIP Standing', rows: id === 'V0' ? 'By the stage' : 'Further back', price: price(s, '', show) }); t.left += info(s, show).left; t.secs.add(s) }
   for (const s of openOf(show)) for (const row in SECTIONS[s].rows) { const id = tierOf(s, row, show), l = s[0], cut = l === '2' ? 'H' : 'D', t = add(id, { name: LEVELS[l], rows: id[1] === '0' ? `Rows A to ${cut}` : `Rows ${String.fromCharCode(cut.charCodeAt(0) + 1)} to ${lastRow[l]}`, price: price(s, row, show) }); t.left += SECTIONS[s].rows[row].filter(q => isFree(q, show)).length; t.secs.add(s) }
   return Object.values(T).sort((a, b) => b.price - a.price);
@@ -139,9 +155,17 @@ export function view(q, show) {
   const st = STAGE[show], d = st.deck, c = st.screen.center, ez = q.eye ?? q.z + EYE;
   const flat = Math.min(...d.map((a, i) => seg(q.x, q.y, a, d[(i + 1) % d.length])));
   const angle = isGame(show) ? Math.max(0, Math.abs(q.y) - 10) * 1.6 + Math.max(0, 9 - Math.abs(q.x)) * .8 : Math.atan2(Math.abs(q.x - c[0]), c[1] - q.y) * 180 / Math.PI;        // 0 = straight on to the main screen, at the game level with the middle of the court
-  return { stage: Math.hypot(flat, ez - st.deck_h), screen: Math.hypot(q.x - c[0], q.y - c[1], ez - c[2]), angle, up: ez, side: sideOf(q, angle, show), limited: !isGame(show) && (angle >= 86 || veiled(q.x, q.y, ez, st)) };
+  return { stage: Math.hypot(flat, ez - st.deck_h), screen: Math.hypot(q.x - c[0], q.y - c[1], ez - c[2]), angle, up: ez, side: isS(q.sec) && angle < 60 && SUITE_SHOWS[show].side.includes(SUITE[q.sec].n) ? 'Side view' : sideOf(q, angle, show), limited: !isS(q.sec) && !isGame(show) && (angle >= 86 || veiled(q.x, q.y, ez, st)) };
 }
 function sideOf(q, a, show) { if (isGame(show)) return Math.abs(q.y) < 12 ? 'Side of the court' : Math.abs(q.x) < 12 ? 'Behind the basket' : 'Corner view'; return a < 28 ? 'Straight view' : a < 60 ? 'Angled view' : a < 86 ? 'Side view' : 'Beside the stage' }
+// looking out of a suite: from a chair in its back row, or standing in the lounge behind the glass
+export const suiteSpot = (id, view, show) => { const s = SUITE[id], b = view === 'lounge' ? 3.6 : 0; return { sec: id, suite: true, n: 1, view: view === 'lounge' ? 'lounge' : 'seats', x: s.eye[0] - s.f[0] * b, y: s.eye[1] - s.f[1] * b, z: s.eye[2] - EYE, eye: s.eye[2] + (b ? .4 : 0) } };
+// a point on the field that a suite shows from above: metres to its right and forward from the middle of its front
+export const fieldAt = (id, x, y) => { const s = SUITE[id]; return [s.x + s.f[1] * x + s.f[0] * y, s.y - s.f[0] * x + s.f[1] * y, 14.9] };
+// where a number stands from above. The suites hide the back rows of these four sections, so their number stands closer to the floor
+const LOWER = new Set(['201', '202', '221', '222']);
+export const labelOf = (id, show) => { if (isS(id)) return fieldAt(id, 0, 1.22); if (isV(id)) return standOf(id, show).label; const s = SECTIONS[id], [x, y, z] = s.label; return LOWER.has(id) ? [x + s.fx * 2.4, y + s.fy * 2.4, z - 1.2] : s.label };
+export const suiteSide = (id, show) => SUITE_SHOWS[show].side.includes(SUITE[id].n);
 // a place to stand: the named spots of an area, or the nearest point inside it to where the visitor tapped
 export const spotAt = (id, show, i = 0) => { const s = standOf(id, show).spots[i]; return { sec: id, stand: true, i, ...s, eye: s.z } };
 export function spotNear(id, show, x, y) {
@@ -176,4 +200,10 @@ export function best(show, { n, max, by, stand }) {
     if (top) out.push(top);
   }
   return out.sort((a, b) => a.score - b.score).slice(0, 4);
+}
+/** suites with room for n guests, the best four. Those that see the stage from the side come only when nothing else is left */
+export function bestSuites(show, { n, by }) {
+  return suitesOf(show).filter(id => SUITE[id].seats >= n && canBuy({ sec: id, suite: true }, show)).map(id => {
+    const v = view(suiteSpot(id, 'seats', show), show), p = price(id, '', show); return { sec: id, suite: true, seats: [suiteAt(id, n)], price: p, score: (by === 'close' ? v.stage + Math.max(0, v.angle - 45) * .35 : by === 'straight' ? v.angle * 1.5 + v.screen * .35 : p / 1000 + v.stage * .12) + (suiteSide(id, show) ? 1e4 : 0), ...v };
+  }).sort((a, b) => a.score - b.score).slice(0, 4);
 }

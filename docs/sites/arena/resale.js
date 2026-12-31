@@ -12,7 +12,7 @@
 //   resaleCard({host, listing, method, reduced, onUnlist(ticket), onDemoSold({ticket, next, refund}), onDemoUnsold(ticket), onBuying(ticket), clock}) -> {update(ticket), state(), destroy()}
 // Marks: resaleMark(ctx, x, y, markSize(gap)) on the picture, resaleSvg(size) for keys and text, class r-seat on a seat of the list.
 // A ticket is the one checkout.js knows, plus resale: {status, price, at, hold, soldAt, refund}. Nothing is stored or sent from here.
-import { codeOf, peso } from './checkout.js?v=3';
+import { codeOf, peso } from './checkout.js?v=4';
 
 // ---- rules ---------------------------------------------------------------------------------------------------------------
 export const CLOSES = 3 * 36e5, HOLD = 10 * 6e4, DEMO = 1e4;
@@ -84,7 +84,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const make = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild };
 const svg = (n, d, s = 1.8) => `<svg width="${n}" height="${n}" viewBox="0 0 ${n} ${n}" fill="none" stroke="currentColor" stroke-width="${s}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = { x: svg(14, '<path d="M2 2l10 10M12 2L2 12"/>'), ok: svg(14, '<path d="M2.500 7.500l3 3 6-6.800"/>', 2.4), back: svg(20, '<path d="M4 10.500l4.200 4.200L16 6"/>', 2.2), tk: svg(20, '<path d="M3 6.500h14v2.200a1.500 1.500 0 0 0 0 2.700v2.100H3v-2.100a1.500 1.500 0 0 0 0-2.700z"/>', 1.7), wait: svg(20, '<circle cx="10" cy="10" r="7"/><path d="M10 6v4.300l2.700 1.700"/>', 1.8) };
-const place = t => t.kind === 'stand' ? String(t.label || `VIP Standing ${String(t.section).replace(/\D/g, '')}`).split(',')[0] : `Row ${t.row}, seat ${t.n}`, under = t => t.kind === 'stand' ? 'Standing place' : `Section ${t.section}`, full = t => `${under(t)}, ${place(t)}`;
+const many = t => `${+t.guests || 1} ${+t.guests === 1 || !t.guests ? 'guest' : 'guests'}`, place = t => t.kind === 'suite' ? String(t.label || `Premier Suite ${String(t.section).replace(/\D/g, '')}`) : t.kind === 'stand' ? String(t.label || `VIP Standing ${String(t.section).replace(/\D/g, '')}`).split(',')[0] : `Row ${t.row}, seat ${t.n}`, under = t => t.kind === 'suite' ? `Whole suite, ${many(t)}` : t.kind === 'stand' ? 'Standing place' : `Section ${t.section}`, full = t => `${under(t)}, ${place(t)}`;
 const pic = t => t.img ? `<img src="${esc(t.img)}" alt="" decoding="async">` : '<i></i>';
 const whenText = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', weekday: 'short', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(ms).map(a => [a.type, a.value])); return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.dayPeriod.toLowerCase()}` };
 const toWhere = m => !m ? 'to how you paid' : /card/i.test(m) ? 'to your card' : /bank/i.test(m) ? 'to your bank' : /centre|store|counter/i.test(m) ? `at the ${m.toLowerCase()}` : `to your ${m}`;

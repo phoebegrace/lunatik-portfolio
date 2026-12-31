@@ -5,7 +5,7 @@
 //   wallet({host, tickets, onOpen(t), onCalendar(t, file), onSave(t, blob), onView(t), onCancel(t), onResell(t), onBrowse(), onShare(tickets, one)})      each returns {destroy()}
 // onCancel, onResell and onShare are optional: their button is there only when the function is. A ticket on resale or sold shows no working code and cannot be shared.
 // onShare is optional: with it a Share button shows. tickets: everything bought for that event; one: the ticket that was open, if one was.
-// items:   {id, event, kind: 'seat' | 'stand', section, row, n, price, img, label}
+// items:   {id, event, kind: 'seat' | 'stand' | 'suite', section, row, n, price, img, label, guests}      a suite is one item and one ticket, with its number of guests
 // tickets: an item with event as {id, name, date, kind, ics, end}, and holder, code, level when known
 // fees: a rate below 1 (.05 = five percent) or an amount in pesos. holdUntil: milliseconds, as Date.now() counts them.
 // onExpire is optional: without it every item is handed to onRemove when the ten minutes are over.
@@ -22,9 +22,10 @@ const svg = (w, h, d, s = 1.8) => `<svg width="${w}" height="${h}" viewBox="0 0 
 const I = { x: svg(14, 14, '<path d="M2 2l10 10M12 2L2 12"/>'), l: svg(16, 12, '<path d="M15 6H2M6.5 1.5L2 6l4.5 4.5"/>'), r: svg(16, 12, '<path d="M1 6h13M9.5 1.5L14 6l-4.5 4.5"/>'), ok: svg(40, 40, '<path d="M9 21l7.5 7.5L32 12"/>', 3.4), no: svg(40, 40, '<path d="M12 12l16 16M28 12L12 28"/>', 3.4), clock: svg(40, 40, '<circle cx="20" cy="20" r="14"/><path d="M20 12v8.500l5.500 3.500"/>', 3) };
 const many = n => `${n} ${n === 1 ? 'ticket' : 'tickets'}`, DEMO = 'Demo checkout. No real payment, no real ticket.';
 export const evOf = (q, event) => q.event && typeof q.event === 'object' ? q.event : event || { id: q.event, name: '', date: '' };
-export const place = q => q.kind === 'stand' ? String(q.label || `VIP Standing ${String(q.section).replace(/\D/g, '')}`).split(',')[0] : `Row ${q.row}, seat ${q.n}`;
-const under = q => q.kind === 'stand' ? 'Standing place' : `Section ${q.section}${q.from === 'resale' ? ', resale' : ''}`;
-const full = q => q.kind === 'stand' ? `${place(q)}, standing place` : `Section ${q.section}, row ${q.row}, seat ${q.n}`;
+const guests = q => `${+q.guests || 1} ${+q.guests === 1 || !q.guests ? 'guest' : 'guests'}`, suite = q => String(q.label || `Premier Suite ${String(q.section).replace(/\D/g, '')}`);
+export const place = q => q.kind === 'suite' ? suite(q) : q.kind === 'stand' ? String(q.label || `VIP Standing ${String(q.section).replace(/\D/g, '')}`).split(',')[0] : `Row ${q.row}, seat ${q.n}`;
+const under = q => q.kind === 'suite' ? `Whole suite, ${guests(q)}${q.from === 'resale' ? ', resale' : ''}` : q.kind === 'stand' ? 'Standing place' : `Section ${q.section}${q.from === 'resale' ? ', resale' : ''}`;
+const full = q => q.kind === 'suite' ? `${suite(q)}, ${guests(q)}` : q.kind === 'stand' ? `${place(q)}, standing place` : `Section ${q.section}, row ${q.row}, seat ${q.n}`;
 
 /** a double tap must not press what has just appeared under the finger: the second tap counts only on the same control */
 const last = { t: -1e9 }, NEAR = 24, TWICE = 380;
@@ -63,7 +64,7 @@ export function openCart({ host, items, event, fees = FEE, holdUntil, onRemove, 
     $('.c-body').innerHTML = over ? `<div class="c-none"><span class="c-badge">${I.clock}</span><h3>Your 10 minutes are up.</h3><p class="c-m">The places are free again. You can pick them once more if nobody else has taken them.</p></div>`
       : L.length ? `<ul class="c-list">${L.map(q => `<li data-id="${esc(q.id)}">${pic(q)}<div><b>${esc(place(q))}</b><span class="c-m">${esc(under(q))}${mixed ? `, ${esc(evOf(q, event).name)}` : ''}</span><span class="c-p">${peso(q.price)}</span></div><button class="c-ic" data-c="drop" aria-label="Remove ${esc(full(q))}">${I.x}</button></li>`).join('')}</ul>`
         : '<div class="c-none"><h3>Nothing in your cart.</h3><p class="c-m">Open a section, look from a seat and choose it. It lands here.</p></div>';
-    $('footer').innerHTML = L.length && !over ? `${lines(L, fees)}<button class="c-btn c-w" data-c="pay">Check out</button>${onDevice ? '<button class="c-link c-dev" data-c="device" aria-haspopup="dialog">Continue on another device</button>' : ''}<p class="c-m c-fine">Up to 4 places for each event.</p>` : '<button class="c-btn c-w" data-c="close">Back to the arena</button>';
+    $('footer').innerHTML = L.length && !over ? `${lines(L, fees)}<button class="c-btn c-w" data-c="pay">Check out</button>${onDevice ? '<button class="c-link c-dev" data-c="device" aria-haspopup="dialog">Continue on another device</button>' : ''}<p class="c-m c-fine">Up to 4 places and one Premier Suite for each event.</p>` : '<button class="c-btn c-w" data-c="close">Back to the arena</button>';
   }
   const shut = (f, ...a) => { if (gone) return; gone = true; api.destroy(); f?.(...a) };
   root.addEventListener('click', e => {
@@ -167,12 +168,12 @@ export async function drawTicket(c, t, { tall = false, scale = 2, no } = {}) {
   x.fillStyle = 'rgba(40,44,54,.34)'; if (tall) for (let i = 18; i < W - 16; i += 7) x.fillRect(i, cut - .7, 3.6, 1.4); else for (let i = 18; i < H - 16; i += 7) x.fillRect(cut - .7, i, 1.4, 3.6);
   const px = tall ? 22 : 28; tx(e.name, px, ph - (tall ? 44 : 50), tall ? 31 : 42, 500, '#fff', 'left', pw - 2 * px); tx(e.date, px, ph - (tall ? 20 : 24), tall ? 14 : 16, 400, '#dfe4ec', 'left', pw - 2 * px);
   // the stub is built around the QR: its left edge is the edge of every line above and below it, its height is the height of the four facts beside it
-  const L = tall ? 22 : cut + 28, E = W - (tall ? 22 : 28), y0 = tall ? cut + 33 : 42, st = t.kind === 'stand', Q = tall ? 176 : 170, qy = tall ? cut + 128 : 142, foot = qy + Q + (tall ? 30 : 32); tx('Phoebe’s Arena', L, y0, 15.5, 600); tx(no || 'Admit one', E, y0, 14, 400, G, 'right');
-  const a = y0 + (tall ? 32 : 34); if (st) { tx('Standing area', L, a, 13, 400, G); tx(place(t), L, a + 39, 38, 500, INK, 'left', E - L) } else { let X = L; for (const [k, v] of [['Section', t.section], ['Row', t.row], ['Seat', t.n]]) { tx(k, X, a, 13, 400, G); X += Math.max(tx(v, X, a + 40, 44, 500), 40) + 30 } }
+  const L = tall ? 22 : cut + 28, E = W - (tall ? 22 : 28), y0 = tall ? cut + 33 : 42, st = t.kind === 'stand', su = t.kind === 'suite', Q = tall ? 176 : 170, qy = tall ? cut + 128 : 142, foot = qy + Q + (tall ? 30 : 32); tx('Phoebe’s Arena', L, y0, 15.5, 600); tx(no || (su ? `Admits ${guests(t)}` : 'Admit one'), E, y0, 14, 400, G, 'right');
+  const a = y0 + (tall ? 32 : 34); if (st || su) { tx(su ? 'Whole suite' : 'Standing area', L, a, 13, 400, G); tx(place(t), L, a + 39, 38, 500, INK, 'left', E - L) } else { let X = L; for (const [k, v] of [['Section', t.section], ['Row', t.row], ['Seat', t.n]]) { tx(k, X, a, 13, 400, G); X += Math.max(tx(v, X, a + 40, 44, 500), 40) + 30 } }
   const code = ticketText(codeOf(t)), edge = 4 * Q / qr(code).size; drawQr(x, code, L - edge, qy - edge, Q + 2 * edge, { dark: INK, light: null });
   // a long name takes two lines and the other facts close up, so that nothing is squeezed or runs into its neighbour
   const X = L + Q + (tall ? 18 : 24), m = E - X, wide = a => { x.font = '500 16px HG, Inter, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '0px'; return x.measureText(a).width }, clip = a => { if (wide(a) <= m) return a; while (a && wide(a + '…') > m) a = a.slice(0, -1); return a.trimEnd() + '…' };
-  const N = ['']; for (const w of String(t.holder || 'Guest').trim().split(/(?<=[\s-])/)) { const l = N.length - 1; !N[l] || wide((N[l] + w).trimEnd()) <= m ? N[l] += w : N.length < 2 ? N.push(w) : N[l] += w } const two = N.length > 1, F = [['Name', clip(N[0].trimEnd())], st ? ['Entry number', t.entry || t.n || 1] : ['Level', t.level || { 2: 'Lower Box', 4: 'Upper Box', 5: 'General Admission' }[String(t.section)[0]] || 'Seat'], ['Entry code', codeOf(t)], ['Sample price', peso(t.price)]];
+  const N = ['']; for (const w of String(t.holder || 'Guest').trim().split(/(?<=[\s-])/)) { const l = N.length - 1; !N[l] || wide((N[l] + w).trimEnd()) <= m ? N[l] += w : N.length < 2 ? N.push(w) : N[l] += w } const two = N.length > 1, F = [['Name', clip(N[0].trimEnd())], st ? ['Entry number', t.entry || t.n || 1] : su ? ['Guests', +t.guests || 1] : ['Level', t.level || { 2: 'Lower Box', 4: 'Upper Box', 5: 'General Admission' }[String(t.section)[0]] || 'Seat'], ['Entry code', codeOf(t)], ['Sample price', peso(t.price)]];
   const step = (Q - 29 - (two ? 18 : 0)) / 3; F.forEach(([k, v], i) => { const y = qy + 10 + i * step + (i && two ? 18 : 0); tx(k, X, y, 13, 400, G); tx(v, X, y + 19, 16, 500, INK, 'left', m) }); if (two) tx(clip(N[1].trimEnd()), X, qy + 47, 16, 500);
   tx('Not valid for entry.', L + tx('Sample ticket.', L, foot, 13, 600) + 5, foot, 13, 400, G);
   x.restore(); return c;
@@ -184,7 +185,7 @@ export function calendarFile(t) {
   const e = evOf(t), q = v => String(v).replace(/([\\,;])/g, '\\$1').replace(/\s*\n\s*/g, ' '), fold = l => { const o = []; while (l.length > 60) { o.push(l.slice(0, 60)); l = ' ' + l.slice(60) } return [...o, l].join('\r\n') };
   return new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Phoebes Arena//Concept//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${hash(t.id + e.id)}@phoebes-arena.invalid`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${e.ics}`, `DTEND:${e.end || e.ics}`, `SUMMARY:${q(e.name)} at Phoebe’s Arena`, `LOCATION:${q('Phoebe’s Arena (concept)')}`, `DESCRIPTION:${q(full(t) + '. Sample ticket, not valid for entry.')}`, 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
 }
-export const slug = t => `${evOf(t).id || 'ticket'}-${t.section}${t.kind === 'stand' ? '' : `-${t.row}${t.n}`}`.toLowerCase();
+export const slug = t => `${evOf(t).id || 'ticket'}-${t.section}${t.kind === 'stand' || t.kind === 'suite' ? '' : `-${t.row}${t.n}`}`.toLowerCase();
 export const keepFile = (name, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) };
 
 // ---- the ticket machine -------------------------------------------------------------------------------------------------

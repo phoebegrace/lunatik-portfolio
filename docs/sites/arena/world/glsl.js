@@ -3,7 +3,7 @@ const head = `precision highp float; precision highp int; precision highp sample
 `;
 const common = `
 uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform vec4 uW; uniform float uNear; uniform sampler2D uDetail;
-uniform vec3 uKeyP, uKeyD, uKeyC, uRimP, uRimC; uniform float uKeyOn; uniform mat4 uSVP; uniform sampler2D uShadow; uniform float uSoft;
+uniform vec3 uKeyP, uKeyD, uKeyC, uRimP, uRimC; uniform float uKeyOn, uKeyTop; uniform mat4 uSVP; uniform sampler2D uShadow; uniform float uSoft;
 uniform vec3 uColA, uColB, uColK; uniform sampler2D uWall; uniform vec4 uWallBox; uniform float uWallE, uShowKind;
 uniform vec4 uRing[4], uBall; uniform vec3 uHaloC; uniform float uDots;       // kind 3 only: rings (y, height, radius, half width of the light), mirror ball, strength of the spots it throws
 const float PI = 3.14159265;
@@ -30,7 +30,7 @@ float shadow(vec3 P, vec3 N){
 vec3 keyLight(vec3 P, vec3 N, vec3 V, float gloss, float spec, out vec3 hi){
   hi = vec3(0.); if (uKeyOn < .001) return vec3(0.);
   vec3 L = uKeyP-P; float d = length(L); L /= d; float c = smoothstep(.80,.93,dot(-L,uKeyD)), nl = max(0.,dot(N,L)), s = shadow(P,N);
-  vec3 e = uKeyC*uKeyOn*c*1700./(d*d); vec3 H = normalize(L+V); hi = e*s*nl*spec*pow(max(0.,dot(N,H)),gloss)*(gloss+8.)/25.;
+  vec3 e = uKeyC*uKeyOn*c*1700./(d*d)*mix(.22,1.,1.-smoothstep(uKeyTop-.3,uKeyTop+.7,P.z)); vec3 H = normalize(L+V); hi = e*s*nl*spec*pow(max(0.,dot(N,H)),gloss)*(gloss+8.)/25.;
   vec3 R = uRimP-P; float dr = length(R); R /= dr; vec3 er = uRimC*uKeyOn*1500./(dr*dr); vec3 H2 = normalize(R+V); float nr = max(0.,dot(N,R)); hi += er*nr*spec*pow(max(0.,dot(N,H2)),gloss)*(gloss+8.)/25.;
   return e*nl*s + er*nr; }
 vec3 ringsAt(vec3 P, vec3 R, float lod){ // the glowing rings, the round wall in the last one and the two screens beside them
@@ -46,6 +46,9 @@ vec3 screenAt(vec3 P, vec3 R, float lod){ // the lit screen as seen in a glossy 
 `;
 const nearCut = `if (uNear > 0.) { float dn = distance(vP,uCam); if (dn < uNear && hash(floor(gl_FragCoord.xy)+.5) > smoothstep(uNear*.93,uNear,dn)) discard; }`;
 
+// the back of the one suite whose lounge is drawn. uCutA: middle of its glass, direction to the floor; uCutB: half width, on or off
+const suiteCut = `if (uCutB.y > .5) { vec2 cd = vP.xy-uCutA.xy; float cy = dot(cd,uCutA.zw), cx = abs(dot(cd,vec2(uCutA.w,-uCutA.z))); if (cy > -4.7 && vP.z > 11.37 && ((cy < .10 && vP.z < 14.7 && cx < uCutB.x-(cy > -.4 && vP.z < 12.89 ? .20 : -.02)) || (uCutB.z > .5 && cy < 1.74 && vP.z > 12.85 && vP.z < 13.79 && cx < uCutB.x-.02))) discard; }`;
+
 export const staticVS = head + common + `
 in vec3 position; in vec3 normal; in vec4 aA; in vec4 aB; uniform vec2 uLS; uniform float uRise, uFade; uniform int uPart;
 out vec3 vP, vN, vL; flat out int vM;
@@ -55,8 +58,9 @@ void main(){ vec3 p = position*60.; vN = normal; vM = int(aA.a*255.+.5);
   gl_Position = uVP*vec4(p,1.); }`;
 
 export const staticFS = head + lit + `
-in vec3 vP, vN, vL; flat in int vM; uniform vec4 uAlb[64]; uniform vec4 uEmi[64]; uniform vec4 uRib; uniform float uFade, uAmp; uniform int uPart; uniform sampler2D uFloor; uniform float uFloorE; out vec4 o;
+in vec3 vP, vN, vL; flat in int vM; uniform vec4 uCutA, uCutB; uniform vec4 uAlb[64]; uniform vec4 uEmi[64]; uniform vec4 uRib; uniform float uFade, uAmp; uniform int uPart; uniform sampler2D uFloor; uniform float uFloorE; out vec4 o;
 void main(){
+  if (uPart != 5) { ${suiteCut} }
   vec4 m = uAlb[vM], e = uEmi[vM]; vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(vN); if (dot(N,V) < 0. && uPart != 0) N = -N;
   if (uFade < 1. && hash(floor(gl_FragCoord.xy)+.5) > uFade) discard;
   if (uPart == 5) { ${nearCut} }
@@ -99,8 +103,8 @@ void main(){
   o = vec4(c+em, 1.); }`;
 
 export const glassFS = head + lit + `
-in vec3 vP, vN, vL; flat in int vM; uniform float uFade, uAmp; out vec4 o;
-void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; float f = .03+.5*pow(1.-abs(dot(normalize(vN),V)),4.); if (D < .6) discard; o = vec4(vL*f*.55, f*.35); }`;
+in vec3 vP, vN, vL; flat in int vM; uniform vec4 uCutA, uCutB; uniform float uFade, uAmp; out vec4 o;
+void main(){ ${suiteCut} vec3 V = uCam-vP; float D = length(V); V /= D; float f = .03+.5*pow(1.-abs(dot(normalize(vN),V)),4.); if (D < .6) discard; o = vec4(vL*f*.55, f*.35); }`;
 
 export const wallVS = head + common + `in vec3 position; in vec2 uv; out vec2 vU; out vec3 vP; void main(){ vU = uv; vP = position*60.; gl_Position = uVP*vec4(vP,1.); }`;
 export const wallFS = head + lit + `in vec2 vU; in vec3 vP; uniform vec2 uCab; out vec4 o;
@@ -141,17 +145,17 @@ void main(){ int i = int(sid+.5); vec4 pl = texelFetch(uPlace,at(i),0), st = tex
   lobes(i, vF, vU, vR); vP = pl.xyz + R*p; vn = n; vN = R*n; vQ = p; vO = vec2(mix(aO.x,aO.y,clamp(fold,0.,1.)), float(kd)); vS = st; vH = fract(sin(float(i)*12.9898)*43758.5453);
   gl_Position = uVP*vec4(vP,1.); }`;
 export const seatFS = head + lit + inst + `
-in vec3 vP, vN, vQ, vF, vU, vR, vn; in vec2 vO; flat in int vM; flat in vec4 vS; flat in float vH; uniform vec3 uMine; uniform float uTint; out vec4 o;
+in vec3 vP, vN, vQ, vF, vU, vR, vn; in vec2 vO; flat in int vM; flat in vec4 vS; flat in float vH; uniform vec3 uMine; uniform float uTint, uFree; out vec4 o;
 void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(vN), n = normalize(vn); if (!gl_FrontFacing) { N = -N; n = -n; }
   float near = smoothstep(16.,5.,D); vec4 d = texture(uDetail, (abs(n.y) > .5 ? vQ.xz : vQ.xy)*3.6); vec4 w = texture(uDetail, vQ.xy*.9+vQ.z*.7+vH*7.);
   float wear = smoothstep(.45,.8,w.g); vec3 alb; float gloss, spec, rough = 0.;
-  int kd = int(vO.y+.5);
+  int kd = int(vO.y+.5); bool su = kd == 1 && uFree > 0. && vM < 2; if (su) kd = 0;       // from above a free suite wears the red of the sections; from the front its chairs are their own blue and the plate says the state
   if (vM == 0) { alb = kd == 0 ? vec3(.1441,.0048,.0144) : kd == 1 ? vec3(.0103,.0252,.1119) : kd == 2 ? vec3(.0630,.0040,.0097) : vec3(.402,.456,.624); N = normalize(N + near*.30*vec3((d.ba-.5)*2.,0.)); alb *= mix(1.,.72+.56*d.r,near*.8); gloss = 8.; spec = .035; }
   else if (vM == 1) { alb = kd == 0 ? vec3(.1022,.0040,.0116) : kd == 2 ? vec3(.0704,.0612,.0561) : vec3(.0103,.0252,.1119); gloss = 26.; spec = .05; }
   else if (vM == 2) { alb = kd == 2 ? vec3(.055,.048,.045) : kd == 3 ? vec3(.0103,.0252,.1119) : mix(vec3(.016,.016,.018), vec3(.085,.007,.012), kd == 0 ? .7*uW.x : 0.); gloss = 30.; spec = .055; }
   else if (vM == 3) { alb = vec3(.07); gloss = 34.; spec = .25; }
   else { alb = vec3(.5); gloss = 20.; spec = .05; }
-  alb *= .88+.24*vH; alb = mix(alb, vec3(.30,.28,.26), wear*max(0.,n.z)*(vM==0?.07:.14)*(1.-.7*uW.x));
+  if (su) alb = mix(vec3(.0103,.0252,.1119), alb, uFree); alb *= .88+.24*vH; alb = mix(alb, vec3(.30,.28,.26), wear*max(0.,n.z)*(vM==0?.07:.14)*(1.-.7*uW.x));
   float dk = vS.g; alb = mix(alb, vM==0||vM==1 ? vec3(.022,.021,.025) : alb*.8, dk*.97);
   alb = mix(alb, uMine, vS.b*.92*(vM==0||vM==1?1.:.25));
   float ao = vO.x*1.35; ao = ao/(1.+max(0.,ao-.7)*.55);
@@ -255,3 +259,40 @@ void main(){ ${nearCut} if (vG.x < 0.) { o = vec4(vec3(.004), 1.); return; }
   for (int i=0;i<4;i++) { float a = i < 2 ? .9 : 2.3; if ((i&1) == 0) a = -a; vec3 l = normalize(vec3(9.*sin(a),-9.*cos(a),-1.5)); float g = max(0.,dot(R,l)); c += (i < 2 ? uColK : uColB*.4)*(pow(g,130.)*24.+pow(g,20.)*.45)*(uW.y+.25*uW.x)*(vG.z > .99 ? 1. : .3); }
   float tw = pow(.5+.5*sin(uTime*1.1*vG.z+vG.y*44.),60.); c += mix(vec3(1.,.86,.62)*4.,vec3(.45,.66,1.)*3.,step(.7,fract(vG.y*7.3)))*smoothstep(.35,.8,tw)*(uW.y+.6*uW.x);
   o = vec4(c, 1.); }`;
+
+// ---- Premier Suites: a coloured field in front of each one for the view from above (part 0), its number plate on the rail (1), a breath of its colour on the glass (2)
+export const suiteVS = head + common + `
+in vec3 position; in vec4 aP; in vec4 aS; in float aN; uniform float uBand, uPlate; out vec2 vU, vZ; flat out int vK; flat out vec4 vS; flat out float vI; out vec3 vP;
+void main(){ vK = int(position.z+.5); vS = aS; vI = aN; vec2 q = position.xy; vec3 r = vec3(aP.w,-aP.z,0.), f = vec3(aP.z,aP.w,0.), c = vec3(aP.xy,0.), p; float w = aS.w;
+  if (vK == 0) { vZ = vec2(w-.36,1.24); p = c + r*q.x*vZ.x*.5 + f*(1.22+q.y*vZ.y*.5) + vec3(0.,0.,14.9); }
+  else if (vK == 1) { vZ = vec2(1.62,.45); p = c - r*q.x*vZ.x*.5 + f*(.74) + vec3(0.,0.,11.43+q.y*vZ.y*.5); }
+  else { vZ = vec2(w-.5,1.4); p = c + r*q.x*vZ.x*.5 + f*(-1.17) + vec3(0.,0.,12.05+q.y*vZ.y*.5); }
+  vU = q; vP = p; gl_Position = uVP*vec4(p,1.); if ((vK == 0 ? uBand : uPlate) < .003 || aS.x > 4.5) gl_Position = vec4(2.,2.,2.,1.); }`;
+export const suiteFS = head + common + `
+in vec2 vU, vZ; flat in int vK; flat in vec4 vS; flat in float vI; in vec3 vP; uniform float uBand, uPlate, uSuE; uniform sampler2D uPlates; uniform vec3 uMine; out vec4 o;
+void main(){ vec2 h = vZ*.5, q = abs(vU*h)-h; float r = vK == 0 ? .22 : vK == 1 ? .07 : .05, d = length(max(q+r,0.))-r, fw = max(fwidth(d),.0005), a = clamp(.5-d/fw,0.,1.); int k = int(vS.x+.5);   // 0 free, 1 taken, 2 yours, 3 pending, 4 resale
+  vec3 c; if (vK == 1) { vec2 t = vec2(vU.x*.5+.5, .5-vU.y*.5), cell = vec2(mod(vI,6.), floor(vI/6.)); c = texture(uPlates, (cell+clamp(t,.01,.99))/vec2(6.,9.)).rgb; c = c*c*sqrt(sqrt(c))*uSuE*(1.+.45*vS.y); a *= uPlate; }
+  else { c = k == 2 ? vec3(.11,.40,.95) : k == 1 || k == 3 ? vec3(.006,.006,.008) : vec3(.17,.0075,.017); if (vK == 0) { if (k == 3 || k == 4) c = mix(c, vec3(.42), step(abs(vU.y),.13)*step(abs(vU.x),.34)); c *= uSuE*(k == 2 ? .9 : 1.35)*(1.+.7*vS.y); a *= uBand*.94; } else { c *= uSuE*(k == 0 || k == 4 ? .55 : .8)*(1.+vS.y); a *= uPlate*(k == 1 || k == 3 ? .55 : .86)*(1.-vS.z); } }
+  if (a < .004) discard; o = vec4(c*a, a); }`;
+
+// ---- the lounge, one model for all suites: baked lamp light, plain colours with a pattern each, a little of the hall through the glass
+export const roomVS = head + common + `
+in vec3 position; in vec3 normal; in vec3 aL; in float aM; uniform vec4 uCutA; uniform vec4 uRoom; uniform float uRoomL; out vec3 vP, vN, vL, vQ; flat out int vM;
+void main(){ vec3 p = position*8.; p.x *= uRoom.y; vQ = p; vec3 n = normal; float x = p.x*uRoom.x; n.x *= uRoom.x; vec2 f = uCutA.zw, r = vec2(f.y,-f.x); vP = vec3(uCutA.xy + r*x + f*p.y, 11.7+p.z); vN = vec3(r*n.x+f*n.y, n.z); vL = dec(aL)*uRoomL; vM = int(aM+.5); gl_Position = uVP*vec4(vP,1.); }`;
+export const roomFS = head + common + `
+in vec3 vP, vN, vL, vQ; flat in int vM; uniform vec4 uMat[24]; uniform float uPat[24]; uniform vec4 uLamp[8]; uniform vec4 uRoom, uCutA, uCutB; uniform vec3 uHall; out vec4 o;
+void main(){ if (uCutB.z < .5 && vQ.y > .07) discard;       // seen from the hall the balcony stays as it is in every other suite
+  vec4 m = uMat[vM]; int k = int(uPat[vM]+.5); if (k == 9) { o = vec4(m.rgb,1.); return; }
+  vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(vN); if (dot(N,V) < 0.) N = -N; vec3 a = abs(N), q = vQ; float gl = m.a, nv = max(0.,dot(N,V)), fr = pow(1.-nv,5.), nf = clamp(1.6-D*.28,0.,1.);
+  vec2 f = uCutA.zw, r = vec2(f.y,-f.x)*uRoom.x; vec3 n = vec3(dot(N.xy,r),dot(N.xy,f),N.z), v = vec3(dot(V.xy,r),dot(V.xy,f),V.z), b = abs(n); vec3 c = m.rgb;
+  vec2 uv = b.z > .6 ? q.xy : b.x > b.y ? q.yz : q.xz;
+  if (k == 1) { float u = b.x > .5 ? q.y : q.x, i = floor((u+.31)/.78); vec2 w = vec2(u*.9+i*.37, q.z*.045+i*.21); float g = texture(uDetail,w).g, h = texture(uDetail,w*vec2(5.,1.6)).r; c *= .84+.72*smoothstep(.15,.85,g)*(.7+.6*h); }
+  else if (k == 2) { float i = floor(q.x/.19), e = abs(fract(q.x/.19)-.5); vec2 w = vec2(q.x*1.1+i*.31, q.y*.06+i*.47); float g = texture(uDetail,w).g, h = texture(uDetail,w*vec2(6.,2.)).r; c *= (.7+.6*fract(i*.618))*(.72+.5*g+.22*(h-.5)); c *= 1.-.5*smoothstep(.485,.5,e)*nf; }
+  else if (k == 3) { vec2 w = uv*.17+vec2(.13,.41); float s = texture(uDetail,w*.6).r; w += (vec2(s, texture(uDetail,w*.7+.5).g)-.5)*.22; float g = textureLod(uDetail,w,2.5).g, l = abs(g-.52), g2 = textureLod(uDetail,w*1.7+.3,2.).r, l2 = abs(g2-.5); float ve = smoothstep(.020,.004,l)+.45*smoothstep(.012,.002,l2); c = mix(c*(.7+.8*s), vec3(.52,.43,.32), clamp(ve,0.,1.)*.62); }
+  else if (k == 4) { float g = texture(uDetail,uv*5.7).r, h = texture(uDetail,uv.yx*.8).g; c *= (.93+.14*h)*mix(1.,.70+.6*g,nf); }
+  vec3 L = vL; float open = max(0.,n.y)*.8+max(0.,n.z)*.35+.10; L += uHall*open/(1.+.35*q.y*q.y); vec3 s = vec3(0.);
+  float e2 = mix(260.,10.,gl); for (int i=0;i<8;i++) { vec3 T = vec3(uLamp[i].x*uRoom.y,uLamp[i].yz)-q; float d = length(T); T /= d; float nl = max(0.,dot(n,T)); if (uLamp[i].w > .5) nl *= smoothstep(.72,.9,T.z); s += vec3(1.,.72,.45)*nl*pow(max(0.,dot(n,normalize(T+v))),e2)*(e2+8.)/25.*(1.-gl)/(d*d+.15); }
+  vec3 R = reflect(-v,n); float win = smoothstep(.05,.5,R.y)*smoothstep(-.05,.25,q.z+R.z*max(0.,-q.y)/max(R.y,.05)-.5); s += (vL*.22*(1.-gl) + uHall*win*(1.-gl)*(k == 2 || k == 3 ? 1.6 : .3))*(.05+.95*fr)/.6;
+  if (k == 5) { o = vec4(vL*(.035+.75*pow(1.-nv,2.5)) + s*.5, 1.); return; }      // glasses: a dark middle and a bright rim
+  c = c*L + s*(.04+.5*fr); if (k == 4) c += m.rgb*vL*pow(1.-nv,3.)*.35; o = vec4(c,1.); }`;
+export const paneFS = head + common + `in vec3 vP, vN, vL, vQ; uniform vec4 uCutA; out vec4 o; void main(){ vec3 V = normalize(uCam-vP); float f = .02+.55*pow(1.-abs(dot(vec3(uCutA.zw,0.),V)),4.); o = vec4(vec3(.16,.105,.062)*f*uW.y, f*.5+.012); }`;

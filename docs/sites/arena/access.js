@@ -221,7 +221,7 @@ async function marks(a, salt, body) {
 const equal = (a, b) => a.length === b.length && !a.reduce((s, v, i) => s | v ^ b[i], 0);
 export async function makeLink({ account, event, queue, cart = [], holdUntil = 0 }) {
   if (!globalThis.crypto?.subtle) throw Error('unsupported'); if (!whole(account)) throw Error('account'); if (!EV.test(event) || !(queue?.s >= 0) || !(queue.t > 0)) throw Error('place');
-  const now = Date.now(), seats = cart.map(q => typeof q === 'string' ? q : `${q.section}/${q.kind === 'stand' ? 'stand' : `${q.row}-${q.n}`}`).filter(q => SEAT.test(q)).slice(0, 12), out = [V], n = (v, k) => { for (let i = k - 1; i >= 0; i--) out.push(Math.floor(v / 256 ** i) % 256) }, w = t => { const b = te.encode(t); out.push(b.length, ...b) };
+  const now = Date.now(), seats = cart.map(q => typeof q === 'string' ? q : `${q.section}/${q.kind === 'stand' ? 'stand' : q.kind === 'suite' ? `suite-${q.guests || 1}` : `${q.row}-${q.n}`}`).filter(q => SEAT.test(q)).slice(0, 12), out = [V], n = (v, k) => { for (let i = k - 1; i >= 0; i--) out.push(Math.floor(v / 256 ** i) % 256) }, w = t => { const b = te.encode(t); out.push(b.length, ...b) };
   w(event); n(queue.s >>> 0, 4); n(Math.round(queue.t), 6); n(queue.in ? 1 : 0, 1); n(now, 6); n(Math.max(0, Math.round(seats.length ? +holdUntil || 0 : 0)), 6); n(seats.length, 1); seats.forEach(w);
   const salt = crypto.getRandomValues(new Uint8Array(16)), body = Uint8Array.from([...out, ...salt]), [a, m] = await marks(account, salt, body), all = Uint8Array.from([...body, ...a, ...m]);
   return `${location.origin}${location.pathname}#${GO}${b64(Uint8Array.from([...all, ...(await sha(all)).slice(0, 4)]))}`;

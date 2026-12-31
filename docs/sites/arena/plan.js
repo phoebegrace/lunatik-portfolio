@@ -1,5 +1,5 @@
 // The seat plan with prices, the numbered plan that stands in for the 3D, the small map, and the drawn view used when 3D is not available.
-import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER } from './model.js?v=6';
+import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER, SUITES, isS, suiteOf, suitesOf, suiteState } from './model.js?v=7';
 const NS = 'http://www.w3.org/2000/svg';
 export const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p?.append(e); return e };
 const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2);
@@ -13,6 +13,7 @@ export function mini(w, show, { lit, seat, cone } = {}) {
   let g = ''; const op = { 2: .26, 4: .17, 5: .11 }, st = STAGE[show];
   for (const id of ORDER) g += isOpen(id, show) ? `<path data-s="${id}" d="${pp(SECTIONS[id].poly)}" ${id === lit ? 'class="on"' : `fill="#fff" fill-opacity="${op[id[0]]}"`}/>` : `<path d="${pp(SECTIONS[id].poly)}" fill="#fff" fill-opacity=".03"/>`;
   st.pens.forEach((o, i) => { const id = standsOf(show)[i]; g += `<path ${id ? `data-s="${id}"` : ''} d="${pp(o)}" ${id && id === lit ? 'class="on"' : `fill="#fff" fill-opacity="${id ? .15 : .08}"`}/>` });
+  if (isS(lit)) for (const id of suitesOf(show)) g += `<path data-s="${id}" d="${pp(suiteOf(id).poly)}" ${id === lit ? 'class="on"' : 'fill="#fff" fill-opacity=".3"'}/>` + (id === lit && !seat ? `<circle class="on" cx="${X(mid(suiteOf(id).poly)[0])}" cy="${Y(mid(suiteOf(id).poly)[1])}" r="4.5"/>` : '');
   g += `<path d="${pp(st.deck)}" fill="#fff" fill-opacity=".85"/>`;
   if (seat) {
     if (cone) {
@@ -26,22 +27,28 @@ export function mini(w, show, { lit, seat, cone } = {}) {
 
 // ---- the seat plan with prices --------------------------------------------------------------------------------------------
 const dz = o => 'M' + o.map(p => f2(p[0]) + ' ' + f2(-p[1])).join('L') + 'Z';
+// On the price plan the two upper levels stand a little further out than they are, so that the suites between them and the 200s have room for a number
+const OUT = 3.4, off = id => id[0] === '4' || id[0] === '5' ? OUT : 0, moved = (id, P) => { const o = off(id), { fx, fy } = SECTIONS[id]; return o ? P.map(p => [p[0] - fx * o, p[1] - fy * o]) : P };
+const tile = id => { const s = suiteOf(id), w = s.w / 2 - .22, [a, b] = [1.1, -3.7]; return [[-w, a], [w, a], [w, b], [-w, b]].map(([x, y]) => [s.x + s.f[1] * x + s.f[0] * y, s.y - s.f[0] * x + s.f[1] * y]) };
 // a row as a line that runs past both ends; the section outline trims it
 const rowLine = R => { const a = R[0], b = R[1] || a, y = R.at(-2) || a, z = R.at(-1), ext = (p, q, k) => { const l = Math.hypot(p.x - q.x, p.y - q.y) || 1; return [p.x + (p.x - q.x) / l * k, p.y + (p.y - q.y) / l * k] }; const s = R.length > 1 ? [ext(a, b, 4), ...R.map(q => [q.x, q.y]), ext(z, y, 4)] : [[a.x - a.fy * 4, a.y + a.fx * 4], [a.x + a.fy * 4, a.y - a.fx * 4]]; return 'M' + s.map(p => f2(p[0]) + ' ' + f2(-p[1])).join('L') };
 const COURT = (() => { const arc = s => `M-6.6 ${s * 14}V${s * 11}A6.75 6.75 0 0 ${s > 0 ? 1 : 0} 6.6 ${s * 11}V${s * 14}`; return `M-7.5 -14H7.5V14H-7.5ZM-7.5 0H7.5M1.8 0A1.8 1.8 0 1 1 -1.8 0A1.8 1.8 0 1 1 1.8 0M-2.45 -14V-8.2H2.45V-14M-2.45 14V8.2H2.45V14${arc(1)}${arc(-1)}` })();
 export function priceArt(show, uid = 'pp') {
   const st = STAGE[show]; let defs = '', g = '', txt = '';
   for (const id of ORDER) {
-    const S = SECTIONS[id], d = dz(S.poly); if (!isOpen(id, show)) { g += `<path class="shut" d="${d}"/>`; continue }
-    const K = Object.keys(S.rows), tier = r => tierOf(id, r, show), back = K.filter(r => tier(r)[1] === '1'), front = K.filter(r => tier(r)[1] === '0'), line = L => L.map(r => rowLine(S.rows[r])).join('');
+    const S = SECTIONS[id], poly = moved(id, S.poly), d = dz(poly); if (!isOpen(id, show)) { g += `<path class="shut" d="${d}"/>`; continue }
+    const K = Object.keys(S.rows), tier = r => tierOf(id, r, show), back = K.filter(r => tier(r)[1] === '1'), front = K.filter(r => tier(r)[1] === '0'), o = off(id), line = L => L.map(r => rowLine(o ? S.rows[r].map(q => ({ ...q, x: q.x - S.fx * o, y: q.y - S.fy * o })) : S.rows[r])).join('');
     defs += `<clipPath id="${uid}${id}"><path d="${d}"/></clipPath>`;
     g += `<g data-s="${id}" clip-path="url(#${uid}${id})"><path data-t="${tier((back.length ? back : front)[0])}" fill="${TIER[tier((back.length ? back : front)[0])]}" d="${d}"/>${back.length ? `<path data-t="${tier(front[0])}" stroke="${TIER[tier(front[0])]}" stroke-width="2.7" d="${line(front)}"/><path data-t="${tier(back[0])}" stroke="${TIER[tier(back[0])]}" stroke-width=".9" d="${line(back)}"/>` : ''}<path class="rim" d="${d}"/></g>`;
-    const [x, y] = mid(S.poly); txt += `<text data-n="${id}" x="${f2(x)}" y="${f2(-y)}" dy=".35em">${id}</text>`;
+    const [x, y] = mid(poly); txt += `<text data-n="${id}" x="${f2(x)}" y="${f2(-y)}" dy=".35em">${id}</text>`;
   }
   st.pens.forEach((o, i) => { const id = standsOf(show)[i]; if (!id) { g += `<path class="side" d="${dz(o)}"/>`; return } const t = tierOf(id, '', show), l = standOf(id, show).label; g += `<g data-s="${id}"><path data-t="${t}" fill="${TIER[t]}" d="${dz(o)}"/></g>`; txt += `<text class="v" data-n="${id}" x="${f2(l[0])}" y="${f2(-l[1])}" dy=".35em">${id}</text>` });
-  const game = isGame(show); if (!game) for (const l in LEVELS) { const M = ORDER.filter(id => id[0] === l && !isOpen(id, show)).map(id => mid(SECTIONS[id].poly)); if (!M.length) continue; const cx = M.reduce((a, p) => a + p[0], 0) / M.length, y = M.map(p => [Math.abs(p[0] - cx), p[1]]).sort((a, b) => a[0] - b[0]).slice(0, 2).reduce((a, p) => a + p[1] / Math.min(2, M.length), 0); txt += `<text class="cl" x="${f2(cx)}" y="${f2(-y)}" dy=".35em">Closed</text>` }
+  // the suites between the 200s and the 400s: one field each. A suite is one thing to book, so its field also says when it is gone
+  for (const { id, n } of SUITES) { const poly = tile(id), w = suiteState(id, show); if (w === 'closed') { g += `<path class="shut" d="${dz(poly)}"/>`; continue } g += `<g data-s="${id}" class="su ${GONE(w)}"><path data-t="S0" fill="${TIER.S0}" d="${dz(poly)}"/><path class="rim" d="${dz(poly)}"/></g>`; const [x, y] = mid(poly); txt += `<text class="su ${GONE(w)}" data-n="${id}" x="${f2(x)}" y="${f2(-y)}" dy=".35em">${n}</text>` }
+  const game = isGame(show); if (!game) for (const l in LEVELS) { const M = ORDER.filter(id => id[0] === l && !isOpen(id, show)).map(id => mid(moved(id, SECTIONS[id].poly))); if (!M.length) continue; const cx = M.reduce((a, p) => a + p[0], 0) / M.length, y = M.map(p => [Math.abs(p[0] - cx), p[1]]).sort((a, b) => a[0] - b[0]).slice(0, 2).reduce((a, p) => a + p[1] / Math.min(2, M.length), 0); txt += `<text class="cl" x="${f2(cx)}" y="${f2(-y)}" dy=".35em">Closed</text>` }
   return `<defs>${defs}</defs><path class="floor" d="M-16.8 -30.6H16.8V30.6H-16.8Z"/>${g}<path class="deck" d="${dz(st.deck)}"/>${game ? `<path class="lines" d="${COURT}"/>` : ''}<path class="sel" d=""/><g class="tx">${txt}<text class="st" x="0" y="${game ? 3.9 : f2(-(st.deck[0][1] + st.deck[1][1]) / 2)}" dy=".35em">${game ? 'Court' : 'Stage'}</text></g>`;
 }
+const GONE = w => w === 'free' || w === 'resale' ? '' : 'gone';
 function mid(P) { let a = 0, x = 0, y = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c }); return [x / a / 3, y / a / 3] }
 export class PricePlan {
   constructor(host, { onPick, onHover }) {
@@ -60,12 +67,13 @@ export class PricePlan {
   setShow(show) { if (this.show === show) return; this.show = show; this.g.innerHTML = priceArt(show); this.z = 1; this.ox = this.oy = 0; this.draw() }
   zoom(z, c) { z = Math.max(1, Math.min(5, z)); c ??= [this.cx, this.cy]; const k = z / this.z; this.ox = (c[0] - this.cx) - ((c[0] - this.cx) - this.ox) * k; this.oy = (c[1] - this.cy) - ((c[1] - this.cy) - this.oy) * k; this.z = z; this.draw(); this.onZoom?.(z) }
   draw() {
-    const W = this.host.clientWidth, H = this.host.clientHeight, p = this.pad, w = W - p.l - p.r, h = H - p.t - p.b; if (w < 40 || h < 40) return; const k0 = Math.min(w / 99.5, h / 111.5), k = k0 * this.z; this.cx = p.l + w / 2; this.cy = p.t + h / 2;
-    const mx = Math.max(0, 49.7 * k - w / 2 + 20) * (this.z > 1 ? 1 : 0), my = Math.max(0, 55.7 * k - h / 2 + 20) * (this.z > 1 ? 1 : 0); this.ox = Math.max(-mx, Math.min(mx, this.ox)); this.oy = Math.max(-my, Math.min(my, this.oy));
-    this.g.setAttribute('transform', `translate(${f1(this.cx + this.ox)} ${f1(this.cy + this.oy)}) scale(${k.toFixed(3)})`); const fs = Math.min(2.35, 17 / k); if (Math.abs(fs - (this.fs || 0)) > .02) { this.fs = fs; this.g.querySelector('.tx')?.setAttribute('font-size', fs.toFixed(2)) }
+    const W = this.host.clientWidth, H = this.host.clientHeight, p = this.pad, w = W - p.l - p.r, h = H - p.t - p.b; if (w < 40 || h < 40) return; const k0 = Math.min(w / 106.3, h / 118.3), k = k0 * this.z; this.cx = p.l + w / 2; this.cy = p.t + h / 2;
+    const mx = Math.max(0, 53.1 * k - w / 2 + 20) * (this.z > 1 ? 1 : 0), my = Math.max(0, 59.1 * k - h / 2 + 20) * (this.z > 1 ? 1 : 0); this.ox = Math.max(-mx, Math.min(mx, this.ox)); this.oy = Math.max(-my, Math.min(my, this.oy));
+    this.g.setAttribute('transform', `translate(${f1(this.cx + this.ox)} ${f1(this.cy + this.oy)}) scale(${k.toFixed(3)})`); const fs = Math.min(2.35, 17 / k); if (Math.abs(fs - (this.fs || 0)) > .02) { this.fs = fs; this.g.querySelector('.tx')?.setAttribute('font-size', fs.toFixed(2)) } this.g.classList.toggle('far', k < 4.4)
   }
+  refresh(mine = () => false) { for (const e of this.g.querySelectorAll('.su')) { const id = e.dataset.s || e.dataset.n, m = mine(id); e.classList.toggle('my', m); e.classList.toggle('gone', !m && !!GONE(suiteState(id, this.show))) } }
   light(t) { this.g.classList.toggle('some', !!t); this.g.querySelectorAll('[data-t]').forEach(e => e.classList.toggle('hi', !!t && t.includes(e.dataset.t))) }
-  select(id) { this.g.querySelector('.sel').setAttribute('d', id ? dz(isV(id) ? standOf(id, this.show).poly : SECTIONS[id].poly) : '') }
+  select(id) { this.g.querySelector('.sel').setAttribute('d', id ? dz(isV(id) ? standOf(id, this.show).poly : isS(id) ? tile(id) : moved(id, SECTIONS[id].poly)) : '') }
 }
 
 // ---- plan -----------------------------------------------------------------------------------------------------------
@@ -92,19 +100,19 @@ export class Plan {
   hit(e) {
     const R = this.svg.getBoundingClientRect(), [x, y] = this.world(e.clientX - R.left, e.clientY - R.top);
     if (isV(this.sec)) { const P = standOf(this.sec, this.show)?.poly; if (P && e.target.dataset?.s === this.sec) return { sec: this.sec, spot: [x, y] } }
-    else if (this.sec) { let b, m = .42; for (const q of SECTIONS[this.sec].list) { const d = Math.hypot(q.x - x, q.y - y); if (d < m) { m = d; b = q } } if (b) return { sec: this.sec, seat: b } }
+    else if (this.sec && !isS(this.sec)) { let b, m = .42; for (const q of SECTIONS[this.sec].list) { const d = Math.hypot(q.x - x, q.y - y); if (d < m) { m = d; b = q } } if (b) return { sec: this.sec, seat: b } }
     const s = e.target.dataset?.s || document.elementsFromPoint(e.clientX, e.clientY).find(n => n.dataset?.s && this.svg.contains(n))?.dataset.s;
     return s ? { sec: s } : null;
   }
   setShow(show) {
-    this.show = show; if (this.sec && (isV(this.sec) ? !standOf(this.sec, show) : !isOpen(this.sec, show))) this.sec = null;   // the last event may have had an area this one has not
-    const st = STAGE[show]; this.ids = [...ORDER.filter(id => isOpen(id, show)), ...standsOf(show)]; this.blocks.innerHTML = ORDER.filter(id => !isOpen(id, show)).map(id => `<path class="shut" d="${dz(SECTIONS[id].poly)}"/>`).join('') + this.ids.map(id => `<path data-s="${id}" class="blk ${isV(id) ? 'v' : ''}" d="${dz(isV(id) ? standOf(id, show).poly : SECTIONS[id].poly)}"/>`).join('');
-    this.names.innerHTML = this.ids.map(id => `<text font-size="15">${id}</text>`).join(''); this.lab = Object.fromEntries(this.ids.map((id, i) => [id, this.names.children[i]])); this.stageT.textContent = isGame(show) ? 'Court' : 'Stage';
+    this.show = show; if (this.sec && (isV(this.sec) ? !standOf(this.sec, show) : !isOpen(this.sec, show))) this.sec = null; const shape = id => isV(id) ? standOf(id, show).poly : isS(id) ? suiteOf(id).poly : SECTIONS[id].poly;   // the last event may have had an area this one has not
+    const st = STAGE[show]; this.ids = [...ORDER.filter(id => isOpen(id, show)), ...standsOf(show), ...suitesOf(show)]; this.blocks.innerHTML = ORDER.filter(id => !isOpen(id, show)).map(id => `<path class="shut" d="${dz(SECTIONS[id].poly)}"/>`).join('') + SUITES.filter(s => !isOpen(s.id, show)).map(s => `<path class="shut" d="${dz(suiteOf(s.id).poly)}"/>`).join('') + this.ids.map(id => `<path data-s="${id}" class="blk ${isV(id) ? 'v' : isS(id) ? 'su' : ''}" d="${dz(shape(id))}"/>`).join('');
+    this.names.innerHTML = this.ids.map(id => `<text font-size="15">${isS(id) ? id.slice(1) : id}</text>`).join(''); this.lab = Object.fromEntries(this.ids.map((id, i) => [id, this.names.children[i]])); this.stageT.textContent = isGame(show) ? 'Court' : 'Stage';
     this.stage.innerHTML = (standsOf(show).length ? '' : st.pens.map(o => `<path class="pen" d="${dz(o)}"/>`).join('')) + `<path class="deck" d="${dz(st.deck)}"/>`; this.refresh(); this.fit(true);
   }
   refresh() {
     if (!this.show) return; let h = '';
-    for (const id of this.ids) { if (isV(id)) { h += `<path class="cr" d="${crowd(id, this.show)}"/>`; continue } let a = '', b = '', m = ''; for (const q of SECTIONS[id].list) { const p = 'M' + quad(q) + 'Z'; if (this.mine(q)) m += p; else if (isFree(q, this.show) || isResale(q, this.show)) a += p; else { b += p; if (isPending(q, this.show)) a += 'M' + quad(q, .2, .2, 0) + 'Z' } } h += `<path class="t" d="${b}"/><path class="f" d="${a}"/>${m ? `<path class="m" d="${m}"/>` : ''}` }
+    for (const id of this.ids) { if (isS(id)) { const q = { sec: id, suite: true, n: 1 }, w = suiteState(id, this.show); this.blocks.querySelector(`[data-s="${id}"]`).setAttribute('class', `blk su ${this.mine(q) ? 'my' : w === 'free' || w === 'resale' ? 'fr' : 'tk'}`); this.lab[id].setAttribute('class', this.mine(q) ? 'nm' : ''); continue } if (isV(id)) { h += `<path class="cr" d="${crowd(id, this.show)}"/>`; continue } let a = '', b = '', m = ''; for (const q of SECTIONS[id].list) { const p = 'M' + quad(q) + 'Z'; if (this.mine(q)) m += p; else if (isFree(q, this.show) || isResale(q, this.show)) a += p; else { b += p; if (isPending(q, this.show)) a += 'M' + quad(q, .2, .2, 0) + 'Z' } } h += `<path class="t" d="${b}"/><path class="f" d="${a}"/>${m ? `<path class="m" d="${m}"/>` : ''}` }
     this.seats.innerHTML = h; this.near.innerHTML = ''; this.nums();
   }
   dim(fn) { this.blocks.querySelectorAll('.blk').forEach(p => p.classList.toggle('dim', !fn(p.dataset.s))) }
@@ -112,6 +120,7 @@ export class Plan {
     const W = this.W = this.host.clientWidth, H = this.H = this.host.clientHeight, p = this.pad, w = W - p.left - p.right, h = H - p.top - p.bottom; this.cx = p.left + w / 2; this.cy = p.top + h / 2;
     if (!this.sec) return { x: 0, y: 0, r: 0, k: Math.min(w / 101, h / 114) };
     if (isV(this.sec)) { const P = standOf(this.sec, this.show).poly, X = P.map(p => p[0]), Y = P.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); return { x: (a + b) / 2, y: (c + d) / 2, r: 0, k: Math.min(w / (b - a + 13), h / (d - c + 11), 60) } }
+    if (isS(this.sec)) { const s = suiteOf(this.sec), P = s.poly, x = P.reduce((a, p) => a + p[0], 0) / 4, y = P.reduce((a, p) => a + p[1], 0) / 4, r = Math.PI / 2 - Math.atan2(-s.f[1], s.f[0]); return { x, y, r: Math.atan2(Math.sin(r), Math.cos(r)), k: Math.min(w / (s.w * 3.4), h / 13, 60) } }
     const S = SECTIONS[this.sec]; let r = Math.PI / 2 - Math.atan2(-S.fy, S.fx); r = Math.atan2(Math.sin(r), Math.cos(r));   // turn the section so the floor is at the bottom
     const c = Math.cos(r), s = Math.sin(r); let a = 1e9, b = -1e9, d = 1e9, e = -1e9;
     for (const q of S.list) { const X = q.x * c + q.y * s, Y = q.x * s - q.y * c; a = Math.min(a, X); b = Math.max(b, X); d = Math.min(d, Y); e = Math.max(e, Y) }
@@ -127,13 +136,13 @@ export class Plan {
     const { x, y, k, r } = this.v; this.svg.setAttribute('viewBox', `0 0 ${this.W} ${this.H}`);
     this.g.setAttribute('transform', `translate(${f2(this.cx)} ${f2(this.cy)}) scale(${k.toFixed(4)}) rotate(${(r * 180 / Math.PI).toFixed(3)}) translate(${f2(-x)} ${f2(y)})`);
     const fs = Math.max(9, Math.min(15, k * 1.9));
-    for (const id of this.ids || []) { const c = isV(id) ? standOf(id, this.show).label : [SECTIONS[id].x, SECTIONS[id].y], [a, b] = this.screen(...c), t = this.lab[id]; t.style.transform = `translate(${f1(a)}px,${f1(b + fs * .35)}px) scale(${((this.sec ? 15 : fs) / 15).toFixed(3)})`; t.style.opacity = id === this.sec ? 0 : 1 }
+    for (const id of this.ids || []) { const su = isS(id), c = isV(id) ? standOf(id, this.show).label : su ? mid(suiteOf(id).poly) : [SECTIONS[id].x, SECTIONS[id].y], [a, b] = this.screen(...c), t = this.lab[id]; t.style.transform = `translate(${f1(a)}px,${f1(b + fs * .35)}px) scale(${((this.sec ? 15 : su ? fs * .72 : fs) / 15).toFixed(3)})`; t.style.opacity = su ? k > 7.5 || this.sec ? 1 : 0 : id === this.sec ? 0 : 1 }
     const [a, b] = this.screen(0, isGame(this.show) ? -4 : 24); this.stageT.setAttribute('x', f1(a)); this.stageT.setAttribute('y', f1(b + 5)); this.stageT.style.display = this.sec ? 'none' : ''; this.rows.style.display = 'none';
   }
   nums() {
     this.near.innerHTML = this.rows.innerHTML = ''; if (!this.sec || !this.W) return;
     if (isV(this.sec)) { if (this.spot) this.near.innerHTML = `<circle class="me" cx="${f2(this.spot.x)}" cy="${f2(-this.spot.y)}" r="${f2(11 / this.v.k)}" stroke-width="${f2(3.5 / this.v.k)}"/>`; return }
-    this.rows.style.display = ''; const k = this.v.k, S = SECTIONS[this.sec]; let h = '', sel = '';
+    if (isS(this.sec)) return; this.rows.style.display = ''; const k = this.v.k, S = SECTIONS[this.sec]; let h = '', sel = '';
     for (const row in S.rows) {
       const R = S.rows[row], ends = R.length > 1 ? [[R[0], R[1]], [R.at(-1), R.at(-2)]] : [[R[0], R[0]]];
       for (const [q, p] of ends) { const [a, b] = this.screen(q.x + (q.x - p.x) * 1.35, q.y + (q.y - p.y) * 1.35); h += `<text class="rl" x="${f1(a)}" y="${f1(b + 4)}">${row}</text>` }

@@ -1,20 +1,22 @@
 // From the account to the ticket: who may choose, the cart and its ten minutes, the one open window, the link to another device,
 // checkout, ticket machine, profile, sharing and resale. app.js draws the arena and asks here; each screen is a module of its own
 // and is loaded the first time it is needed.
-import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, standOf, isV, isOpen, placeName, info, isResale, canBuy, booked, stood, standLeft, turned, price } from './model.js?v=6';
+import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, standOf, isV, isS, isOpen, placeName, info, isResale, canBuy, booked, stood, standLeft, turned, price, suiteAt, suiteOf, PREMIER } from './model.js?v=7';
 import * as K from './store.js?v=3';
 
 export const HOLD = 10 * 60e3;
 const sheet = href => document.querySelector(`link[href="${href}"]`) ? null : new Promise(r => { const l = document.createElement('link'); Object.assign(l, { rel: 'stylesheet', href, onload: r, onerror: r }); document.head.append(l); setTimeout(r, 4000) });
 const PARTS = {
   home: () => [import('./home.js?v=8'), sheet('home.css?v=6')], artist: () => [import('./artist.js?v=5')],
-  access: () => [import('./access.js?v=2'), sheet('access.css?v=2')], queue: () => [import('./queue.js?v=3'), sheet('queue.css?v=2')], checkout: () => [import('./checkout.js?v=3'), sheet('checkout.css?v=2')],
-  profile: () => [import('./profile.js?v=6'), sheet('profile.css?v=2')], resale: () => [import('./resale.js?v=3'), sheet('resale.css?v=2')], share: () => [import('./share.js?v=3'), sheet('share.css?v=2')],
+  access: () => [import('./access.js?v=3'), sheet('access.css?v=2')], queue: () => [import('./queue.js?v=3'), sheet('queue.css?v=2')], checkout: () => [import('./checkout.js?v=4'), sheet('checkout.css?v=2')],
+  profile: () => [import('./profile.js?v=7'), sheet('profile.css?v=2')], resale: () => [import('./resale.js?v=4'), sheet('resale.css?v=2')], share: () => [import('./share.js?v=4'), sheet('share.css?v=2')],
 }, got = {};
 export const load = n => got[n] ||= Promise.all(PARTS[n]()).then(([m]) => got[n].m = m).catch(e => { delete got[n]; throw e });
 export const loaded = n => got[n]?.m;
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, realSeat = (q, h) => !!q && (isV(q.sec) ? !!standOf(q.sec, h) : Object.hasOwn(SECTIONS, q.sec) && !!seatOf(q.sec, q.row, q.n));
-export const unkey = k => { const m = /^(\w+)\/([A-Z])-(\d+)$/.exec(k); if (m) return seatOf(m[1], m[2], +m[3]); const v = /^(V\d+)\/stand(?:-(\d+))?$/.exec(k); return v && { sec: v[1], stand: true, n: +(v[2] || 1) } };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, realSeat = (q, h) => !!q && (isV(q.sec) ? !!standOf(q.sec, h) : isS(q.sec) ? !!suiteOf(q.sec) && isOpen(q.sec, h) : Object.hasOwn(SECTIONS, q.sec) && !!seatOf(q.sec, q.row, q.n));
+export const unkey = k => { const m = /^(\w+)\/([A-Z])-(\d+)$/.exec(k); if (m) return seatOf(m[1], m[2], +m[3]); const v = /^(V\d+)\/stand(?:-(\d+))?$/.exec(k); if (v) return { sec: v[1], stand: true, n: +(v[2] || 1) }; const s = /^(S\d+)\/suite(?:-(\d+))?$/.exec(k); return s && suiteAt(s[1], s[2]) };
+// a suite is kept with its guests, so that they are not lost on the way
+const packed = q => q.suite ? `${q.sec}/suite-${q.guests}` : key(q);
 export const eventOf = h => { const e = EVENTS[h] || { name: 'Past event', date: '' }, { date, kind, ics, end, ticket } = e; return { id: h, name: fullName(e), date, kind, ics, end, ...(ticket ? { ticket } : {}) } };
 
 /** S: the page's state. page: { say, go, route, paint, top, redraw, shotFor, plain, motion, calm, home, stopLine } */
@@ -26,30 +28,32 @@ export function booking(S, page) {
   const missing = () => page.say('This part did not load. Check your connection and try again.');
 
   // ---- orders: they belong to the account that bought them; the places they hold are gone for everyone on this device
-  const sold = q => q.resale?.status === 'sold', plain = (q, h) => { const p = page.plain({ sec: q.section, row: q.row, n: q.n, stand: q.kind === 'stand' }, h); return { img: p.src, note: p.note } };
+  const sold = q => q.resale?.status === 'sold', plain = (q, h) => { const p = page.plain({ sec: q.section, row: q.row, n: q.n, stand: q.kind === 'stand', suite: q.kind === 'suite' }, h); return { img: p.src, note: p.note } };
   function rebook() {
     S.orders = S.all.filter(o => (o.owner || null) === mail()); booked.clear(); stood.clear(); own.clear(); count.clear();
-    for (const o of S.all) for (const q of o.items) { const mine = S.orders.includes(o) && !sold(q), k = o.show + '/' + (q.kind === 'stand' ? q.section : `${q.section}/${q.row}-${q.n}`); if (q.kind === 'stand') stood.set(k, (stood.get(k) || 0) + 1); else { booked.add(k); if (mine) own.add(k) } if (mine) count.set(o.show, (count.get(o.show) || 0) + 1) }
+    for (const o of S.all) for (const q of o.items) { const mine = S.orders.includes(o) && !sold(q), k = o.show + '/' + (q.kind === 'stand' ? q.section : q.kind === 'suite' ? q.section + '/suite' : `${q.section}/${q.row}-${q.n}`); if (q.kind === 'stand') stood.set(k, (stood.get(k) || 0) + 1); else { booked.add(k); if (mine) own.add(k) } if (mine && q.kind !== 'suite') count.set(o.show, (count.get(o.show) || 0) + 1) }
   }
   const keepOrders = () => { const ok = K.keepOrders(S.all, plain); if (!ok) page.say('This browser does not keep tickets, so save them as pictures.'); return ok };
   /** an order as the screens want it: the event inside, a name on every ticket, resale in the profile's words */
-  const show = o => { const event = eventOf(o.show), v = { ...o, event, items: o.items.map(q => ({ ...q, event, holder: q.holder || o.holder || S.me?.name || 'Guest', method: o.method, level: q.kind === 'stand' ? 'VIP Standing' : LEVELS[q.section[0]], ...(q.kind === 'stand' ? { label: placeName(q.section) } : {}) })) }; return loaded('resale') ? loaded('resale').forProfile(v) : v };
+  const show = o => { const event = eventOf(o.show), v = { ...o, event, items: o.items.map(q => ({ ...q, event, holder: q.holder || o.holder || S.me?.name || 'Guest', method: o.method, level: q.kind === 'stand' ? 'VIP Standing' : q.kind === 'suite' ? PREMIER : LEVELS[q.section[0]], ...(q.kind === 'stand' || q.kind === 'suite' ? { label: placeName(q.section) } : {}) })) }; return loaded('resale') ? loaded('resale').forProfile(v) : v };
   const shown = () => S.orders.map(show);
 
   // ---- cart: up to four places for each event, tickets already held counted, and ten minutes for all of them
-  const held = h => count.get(h) || 0, room = h => MAX - held(h) - S.picks[h].length, may = h => !!S.me && proved(S.me) && !S.guest && K.passed(h);
+  const held = h => count.get(h) || 0, room = h => MAX - held(h) - S.picks[h].filter(q => !q.suite).length,
+    // one suite for each event, besides the four places: the one that is held, or the one in the cart
+    suite = h => { const k = [...own].find(k => k.startsWith(h + '/S')); return k ? { id: k.split('/')[1], own: true } : S.picks[h].filter(q => q.suite).map(q => ({ id: q.sec }))[0] || null }, may = h => !!S.me && proved(S.me) && !S.guest && K.passed(h);
   function tidy() {
     let lost = 0; for (const h in SHOWS) {
       const was = Array.isArray(S.picks[h]) ? S.picks[h] : [], n = {}, P = []; if (S.hold[h] && S.hold[h] <= Date.now()) { S.hold[h] = 0; S.picks[h] = []; lost += was.length; continue }
-      if (may(h)) for (const q of was) { if (P.length + held(h) >= MAX || !realSeat(q, h)) continue; if (isV(q.sec)) { const c = n[q.sec] = (n[q.sec] || 0) + 1; if (c <= standLeft(q.sec, h)) P.push({ sec: q.sec, stand: true, n: c }) } else { const s = seatOf(q.sec, q.row, q.n); if (canBuy(s, h) && !P.includes(s)) P.push(s) } }
+      if (may(h)) for (const q of was) { if (!realSeat(q, h)) continue; if (isS(q.sec)) { const s = suiteAt(q.sec, q.guests); if (canBuy(s, h) && !P.some(p => p.suite) && ![...own].some(k => k.startsWith(h + '/S'))) P.push(s); continue } if (P.filter(p => !p.suite).length + held(h) >= MAX) continue; if (isV(q.sec)) { const c = n[q.sec] = (n[q.sec] || 0) + 1; if (c <= standLeft(q.sec, h)) P.push({ sec: q.sec, stand: true, n: c }) } else { const s = seatOf(q.sec, q.row, q.n); if (canBuy(s, h) && !P.includes(s)) P.push(s) } }
       lost += was.length - P.length; S.picks[h] = P; S.hold[h] = P.length ? S.hold[h] || Date.now() + HOLD : 0;
     } return lost;
   }
-  const keys = () => Object.fromEntries(Object.entries(S.picks).map(([h, P]) => [h, P.map(key)])), fromKeys = o => Object.fromEntries(Object.keys(SHOWS).map(h => [h, (Array.isArray(o?.[h]) ? o[h] : []).map(q => typeof q === 'string' ? unkey(q) : q).filter(Boolean)]));
+  const keys = () => Object.fromEntries(Object.entries(S.picks).map(([h, P]) => [h, P.map(packed)])), fromKeys = o => Object.fromEntries(Object.keys(SHOWS).map(h => [h, (Array.isArray(o?.[h]) ? o[h] : []).map(q => typeof q === 'string' ? unkey(q) : q).filter(Boolean)]));
   function saveCart() { for (const h in SHOWS) S.hold[h] = S.picks[h].length ? S.hold[h] || Date.now() + HOLD : 0; K.put('sessionStorage', 'pa-picks', keys()); K.put('sessionStorage', 'pa-hold', S.hold); if (ses?.active && !taken) ses.save() }
   function lapse(h, quiet) { if (!S.picks[h].length) return; S.picks[h] = []; S.hold[h] = 0; S.last = null; saveCart(); page.redraw(); page.paint(false); if (!quiet) page.say('Your 10 minutes are up. The places are free again.') }
   setInterval(() => { for (const h in SHOWS) if (S.hold[h] && S.hold[h] <= Date.now() && !(over && ['cart', 'checkout'].includes(over.kind) && over.show === h)) lapse(h); const e = document.querySelector('[data-hold]'); if (e) { const t = clock(e.dataset.hold); if (e.textContent !== t) e.textContent = t } }, 500);
-  const item = q => { const h = S.show, s = page.have(q) || page.plain(q, h); return { id: key(q), kind: q.stand ? 'stand' : 'seat', section: q.sec, row: q.row, n: q.n, price: price(q.sec, q.row, h), img: s.src, ...(q.stand ? { label: placeName(q.sec) } : {}), ...(!q.stand && isResale(q, h) ? { from: 'resale' } : {}) } };
+  const item = q => { const h = S.show, s = page.have(q) || page.plain(q, h); return { id: key(q), kind: q.stand ? 'stand' : q.suite ? 'suite' : 'seat', section: q.sec, row: q.row, n: q.suite ? undefined : q.n, price: price(q.sec, q.row, h), img: s.src, ...(q.stand || q.suite ? { label: placeName(q.sec) } : {}), ...(q.suite ? { guests: q.guests } : {}), ...(!q.stand && isResale(q, h) ? { from: 'resale' } : {}) } };
   // in the arena the cart of its own event; on the other pages whichever cart holds something
   const button = any => { const h = any && !S.picks[S.show].length ? Object.keys(SHOWS).find(h => S.picks[h].length) || S.show : S.show, n = S.picks[h].length; return n ? `<a class="btn q s" id="cartb" href="#${h}/cart" aria-label="Cart, ${plural(n, 'place')}, held for ten minutes"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.500h14v2.600a1.900 1.900 0 0 0 0 3.800v2.600H2v-2.600a1.900 1.900 0 0 0 0-3.800zM11.500 5.700v1.500M11.500 9.300v1.500M11.500 12.900v1.300"/></svg><b>${n}</b><span data-hold="${h}">${clock(h)}</span></a>` : '' };
 
@@ -88,7 +92,7 @@ export function booking(S, page) {
   // the tickets are kept before the machine starts, so closing the page while it prints loses nothing
   function buy(h, P, items, pics, way, m) {
     const at = Date.now(), id = at.toString(36), n = {}, entry = q => { const i = info(q.sec, h); n[q.sec] = (n[q.sec] || 0) + 1; return i.total - i.left + n[q.sec] }, T = m.sums(items);
-    const o = { no: 'PA-' + id.toUpperCase(), id, at, show: h, owner: mail(), holder: S.me.name, method: way, fees: T.fee, items: P.map((q, i) => { const s = pics.get(q) || page.have(q) || page.plain(q, h), e = q.stand ? { entry: entry(q) } : {}; return { id: `${id}-${i + 1}`, kind: items[i].kind, section: q.sec, row: q.row, n: q.stand ? e.entry : q.n, ...e, price: items[i].price, img: s.src, note: s.note || '', ...(items[i].from ? { from: 'resale' } : {}) } }) };
+    const o = { no: 'PA-' + id.toUpperCase(), id, at, show: h, owner: mail(), holder: S.me.name, method: way, fees: T.fee, items: P.map((q, i) => { const s = pics.get(q) || page.have(q) || page.plain(q, h), e = q.stand ? { entry: entry(q) } : q.suite ? { guests: q.guests, label: placeName(q.sec) } : {}; return { id: `${id}-${i + 1}`, kind: items[i].kind, section: q.sec, row: q.row, n: q.stand ? e.entry : q.suite ? undefined : q.n, ...e, price: items[i].price, img: s.src, note: s.note || '', ...(items[i].from ? { from: 'resale' } : {}) } }) };
     S.all.unshift(o); S.picks[h] = []; S.hold[h] = 0; S.last = null; rebook(); keepOrders(); cutLink(h); ses?.lock(0); saveCart(); page.redraw(); history.replaceState(null, '', '#profile/tickets'); print = true;
     open('print', h, () => { const T = show(o).items; return m.printTickets({ host: layerHost, tickets: T, reduced: page.calm(), sound: S.set.sound, onSound: sound, onDone() { print = false; done(); page.route() }, onShare: L => share(L) }) });
   }
@@ -113,7 +117,7 @@ export function booking(S, page) {
     if (over?.kind === 'profile') return void over.api?.update({ tab, account: S.me, orders: shown(), settings: S.set, leaveText: leaveText() });
     return open('profile', null, async () => { const [m] = await Promise.all([load('profile'), load('resale')]);
       return m.openProfile({ host: layerHost, tab, account: S.me, orders: shown(), settings: S.set, reduced: page.device, leaveText: leaveText(), onTab: t => history.replaceState(null, '', '#profile/' + t), onSaveAccount: saveAccount, onSettings: setting, onShare: L => share(L), onResell: resell,
-        onView(t) { isOpen(t.section, t.event.id) && SHOWS[t.event.id] ? page.go(`${t.event.id}/${t.section}/${t.kind === 'stand' ? 'stand' : `${t.row}-${t.n}`}`) : page.say('This section is closed now, so its view is not shown.') }, onBrowse: () => page.go('events'), onLogout: logout, onDelete: wipe, onClose: () => page.go(page.home() || 'home') }) });
+        onView(t) { isOpen(t.section, t.event.id) && SHOWS[t.event.id] ? page.go(`${t.event.id}/${t.section}/${t.kind === 'stand' ? 'stand' : t.kind === 'suite' ? 'seats' : `${t.row}-${t.n}`}`) : page.say(`This ${t.kind === 'suite' ? 'suite' : 'section'} is closed now, so its view is not shown.`) }, onBrowse: () => page.go('events'), onLogout: logout, onDelete: wipe, onClose: () => page.go(page.home() || 'home') }) });
   }
   function setting(s) { S.set = s; K.keepSettings(mail(), s); page.motion() }
   const sound = on => setting({ ...S.set, sound: on });
@@ -175,7 +179,7 @@ export function booking(S, page) {
   const cutLink = h => { const L = K.get('sessionStorage', 'pa-link', {}) || {}; delete L[h]; K.put('sessionStorage', 'pa-link', L) };
   let linking = false; async function link(h) {
     if (linking) return; const place = K.placeOf(h); if (!place || !S.me) return; linking = true;
-    try { const m = await load('access'), cart = S.picks[h].map(q => q.stand ? q.sec + '/stand' : key(q)), k = JSON.stringify([mail(), S.me.mobile, place, cart, S.hold[h]]), L = K.get('sessionStorage', 'pa-link', {}) || {}; let a = L[h]; if (!(a?.k === k && a.until > Date.now())) { a = { k, url: await m.makeLink({ account: S.me, event: h, queue: place, cart, holdUntil: S.hold[h] }), until: Date.now() + 30 * 60e3 }; K.put('sessionStorage', 'pa-link', { ...L, [h]: a }) } sub(end => m.openLinkPanel({ host: gate, url: a.url, reduced: page.calm(), onClose: end })) } catch (e) { page.say(e.message === 'unsupported' ? 'This browser cannot make a link.' : 'The link could not be made. Try again.') } finally { linking = false }
+    try { const m = await load('access'), cart = S.picks[h].map(q => q.stand ? q.sec + '/stand' : packed(q)), k = JSON.stringify([mail(), S.me.mobile, place, cart, S.hold[h]]), L = K.get('sessionStorage', 'pa-link', {}) || {}; let a = L[h]; if (!(a?.k === k && a.until > Date.now())) { a = { k, url: await m.makeLink({ account: S.me, event: h, queue: place, cart, holdUntil: S.hold[h] }), until: Date.now() + 30 * 60e3 }; K.put('sessionStorage', 'pa-link', { ...L, [h]: a }) } sub(end => m.openLinkPanel({ host: gate, url: a.url, reduced: page.calm(), onClose: end })) } catch (e) { page.say(e.message === 'unsupported' ? 'This browser cannot make a link.' : 'The link could not be made. Try again.') } finally { linking = false }
   }
   async function follow(host) {
     const hash = location.hash, still = () => host.isConnected && location.hash === hash; let m; try { m = await load('access') } catch { if (still()) again(host, () => follow(host)); return } if (!still()) return;
@@ -198,6 +202,6 @@ export function booking(S, page) {
 
   // ---- start
   S.picks = fromKeys(K.get('sessionStorage', 'pa-picks', {})); S.hold = K.get('sessionStorage', 'pa-hold', {}) || {}; if (S.me) claim(); rebook(); const lost = tidy(); saveCart();
-  return { own, ok: () => proved(S.me), mail, may, step, need, want, after, room, held, tidy, saveCart, button, item, cart, checkout, profile, close, account, follow, link, logout, begin, ready, sound, leaveText, lost, closeForm() { form?.destroy(); form = null },
+  return { own, ok: () => proved(S.me), mail, may, step, need, want, after, room, suite, held, tidy, saveCart, button, item, cart, checkout, profile, close, account, follow, link, logout, begin, ready, sound, leaveText, lost, closeForm() { form?.destroy(); form = null },
     get over() { return over }, get printing() { return print }, get busy() { return !!(over || note || subs.length) }, get ses() { return ses } };
 }

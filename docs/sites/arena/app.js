@@ -1,7 +1,7 @@
-import * as M from './model.js?v=6';
-import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER } from './model.js?v=6';
-import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=6';
-import { booking, load, unkey } from './book.js?v=7';
+import * as M from './model.js?v=7';
+import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER, SUITES, SUITE_SHOWS, PREMIER, isS, suiteOf, suitesOf, suiteAt, suiteState, suiteSpot, suiteSide, suitePic, suiteSum, bestSuites, fieldAt, labelOf } from './model.js?v=7';
+import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=7';
+import { booking, load, unkey } from './book.js?v=8';
 import * as K from './store.js?v=3';
 import { openMenu } from './menu.js?v=5';
 
@@ -10,11 +10,11 @@ const gsap = window.gsap, device = matchMedia('(prefers-reduced-motion:reduce)')
 window.ScrollTrigger && gsap.registerPlugin(window.ScrollTrigger);
 const plural = (n, w = 'seat') => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`, esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) };
 
-const S = { from: null, wide: false, show: 'afterlight', mode: 'aerial', sec: null, seat: null, lit: '203', finder: null, levels: { V: 1, 2: 1, 4: 1, 5: 1 }, max: null, best: { n: 2, max: null, by: 'close', stand: false }, tap: 'see', row: {}, spot: {}, last: null, pin: null, cmp: false, near: false, yaw: 0, tier: null, psec: null, page: '', at: '', tab: 'tickets' };
+const S = { from: null, wide: false, show: 'afterlight', mode: 'aerial', sec: null, seat: null, lit: '203', finder: null, levels: { V: 1, 2: 1, S: 1, 4: 1, 5: 1 }, max: null, best: { n: 2, max: null, by: 'close', stand: false, suite: false, guests: 8 }, guests: {}, tap: 'see', row: {}, spot: {}, last: null, pin: null, cmp: false, near: false, yaw: 0, tier: null, psec: null, page: '', at: '', tab: 'tickets' };
 // who is signed in, the cart, checkout and tickets live in book.js; it reaches the arena through these
 const B = booking(S, { say: m => say(m), go: (h, x) => go(h, x), route: () => route(), paint: a => paint(a), shotFor: q => shot(q), have: q => shots.get(S.show + key(q)), plain: (q, h) => stand(q, h), calm: () => reduced, device, home: () => S.at, up: () => booted,
   motion() { const was = reduced; setCalm(); if (was !== reduced) renew() }, stopLine() { queue?.destroy(); queue = null },
-  redraw(sec) { sec && !isV(sec) ? states(sec) : allStates(); plan0?.show && plan0.refresh(); dirty = 9 },
+  redraw(sec) { setSuites(); sec && !isV(sec) ? states(sec) : allStates(); plan0?.show && plan0.refresh(); dirty = 9 },
   // a layer over the arena is gone: the arena itself never went away
   unlay() { if (!S.at || ['home', 'events'].includes(S.at) || S.page === S.at) return go(S.at || 'home', true); history.replaceState(null, '', '#' + S.at); document.title = S.name; paint(false) } });
 const setCalm = () => { reduced = S.set.motion === undefined ? device : !S.set.motion; root.classList.toggle('calm', reduced); if (plan0) plan0.reduced = reduced };
@@ -22,20 +22,24 @@ const setCalm = () => { reduced = S.set.motion === undefined ? device : !S.set.m
 const picks = () => S.picks[S.show], picked = q => picks().some(p => same(p, q)), isBooked = q => B.own.has(S.show + '/' + key(q)), mine = q => picked(q) || isBooked(q), inArea = id => picks().filter(q => q.sec === id).length;
 // one's own places wait like anybody else's while they are being paid for
 const stateOf = q => isBooked(q) ? 'mine' : picked(q) ? S.paying === S.show ? 'pending' : 'mine' : isFree(q, S.show) ? 'free' : isResale(q, S.show) ? 'resale' : isPending(q, S.show) ? 'pending' : 'taken', state3 = q => ({ pending: 'taken', resale: 'free' })[stateOf(q)] || stateOf(q), pr = q => price(q.sec, q.row, S.show), total = P => php(P.reduce((a, q) => a + pr(q), 0)), portrait = () => body.classList.contains('portrait');
-const url = q => q.stand ? `#${S.show}/${q.sec}/stand` : `#${S.show}/${q.sec}/${q.row}-${q.n}`, name = q => q.stand ? 'VIP ' + q.sec.slice(1) : `${q.row} ${q.n}`, long = q => q.stand ? 'Standing place' : `Row ${q.row}, seat ${q.n}`, full = q => `${placeName(q.sec)}, ${q.stand ? 'standing place' : long(q).toLowerCase()}`;
+const url = q => q.stand ? `#${S.show}/${q.sec}/stand` : q.suite ? `#${S.show}/${q.sec}/${q.view || 'seats'}` : `#${S.show}/${q.sec}/${q.row}-${q.n}`, name = q => q.stand ? 'VIP ' + q.sec.slice(1) : q.suite ? 'Suite ' + q.sec.slice(1) : `${q.row} ${q.n}`, long = q => q.stand ? 'Standing place' : q.suite ? placeName(q.sec) : `Row ${q.row}, seat ${q.n}`, full = q => q.suite ? placeName(q.sec) : `${placeName(q.sec)}, ${q.stand ? 'standing place' : long(q).toLowerCase()}`;
 const RESALE = 'Resale, same price, new ticket made for you.', leftOf = i => `${i.left} ${i.resale ? `free, ${i.resale} resale` : 'left'}`;
-const things = P => plural(P.length, P.every(q => q.stand) ? 'place' : P.some(q => q.stand) ? 'ticket' : 'seat'), goal = () => isGame(S.show) ? 'court' : 'stage', ids = () => [...openOf(S.show), ...standsOf(S.show)], levelOf = id => isV(id) ? 'VIP Standing' : LEVELS[id[0]];
+const things = P => { const N = P.filter(q => !q.suite), s = P.length > N.length ? '1 suite' : ''; return N.length ? things_(N) + (s && ' and ' + s) : s || things_(N) };
+const things_ = P => plural(P.length, P.every(q => q.stand) ? 'place' : P.some(q => q.stand) ? 'ticket' : 'seat'), goal = () => isGame(S.show) ? 'court' : 'stage', ids = () => [...openOf(S.show), ...standsOf(S.show), ...suitesOf(S.show)];
+// every level that is open, from the floor up
+const LV = () => [...(standsOf(S.show).length ? [['V', 'VIP Standing']] : []), ['2', LEVELS[2]], ['S', PREMIER], ['4', LEVELS[4]], ['5', LEVELS[5]]];
 const span = () => { const s = sum(S.show); return [Math.floor(s.lo / 500) * 500, Math.ceil(s.hi / 500) * 500] };
 const viewed = new Set(), shots = new Map();
-let views = {}; const viewsP = fetch('views/index.json?v=6').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
+let views = {}; const viewsP = fetch('views/index.json?v=7').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
 function photoOf(sec, show = S.show, q) {
+  if (isS(sec)) { const p = suitePic(sec, show, q?.view), v = p && views[show]?.[p.key]; return v?.file ? { sec, from: p.id, own: p.own, by: p.by, view: v.view, yaw: v.yaw, pitch: v.pitch, src: 'views/' + v.file } : null }
   let v = views[show]?.[sec]; if (!v) return null; const L = Array.isArray(v) ? v : [v]; v = (q && L.find(a => a.row === q.row && +a.n === +q.n)) || L[0]; if (!v?.file) return null;
   return { sec, row: v.row, n: +v.n, spot: v.spot, yaw: v.yaw, pitch: v.pitch, src: /^views\//.test(v.file) ? v.file : 'views/' + (v.file.includes('/') ? v.file : show + '/' + v.file) };
 }
 // a seat that has a photo is faced exactly the way the photo was taken, so one melts into the other
 const aim = q => { const p = photoFor(q); return p?.exact && p.yaw !== undefined ? { yaw: p.yaw, pitch: p.pitch } : {} };
-const photoFor = q => { const p = photoOf(q.sec, S.show, q); return p && { ...p, exact: q.stand ? !!p.spot && q.x !== undefined && Math.hypot(p.spot[0] - q.x, p.spot[1] - q.y) < .3 : p.row === q.row && p.n === q.n } };
-const photoText = (p, sec) => p.spot ? `Detailed view from another spot in ${placeName(sec)}` : `Detailed view from section ${sec}, row ${p.row}, seat ${p.n}`;
+const photoFor = q => { const p = photoOf(q.sec, S.show, q); return p && { ...p, exact: q.suite ? p.own : q.stand ? !!p.spot && q.x !== undefined && Math.hypot(p.spot[0] - q.x, p.spot[1] - q.y) < .3 : p.row === q.row && p.n === q.n } };
+const photoText = (p, sec) => p.from ? p.own ? '' : `Picture from ${placeName(p.from)}, ${p.by}` : p.spot ? `Detailed view from another spot in ${placeName(sec)}` : `Detailed view from section ${sec}, row ${p.row}, seat ${p.n}`;
 // where the visitor stands in an area: the spot tapped last, else the one with a photo, else the front
 function spotOf(id, show = S.show) { const k = show + '/' + id; if (S.spot[k]) return S.spot[k]; const p = photoOf(id, show); if (!p?.spot) return spotAt(id, show, 0); const [x, y, z] = p.spot, i = standOf(id, show).spots.findIndex(s => Math.hypot(s.x - x, s.y - y) < .3); return { sec: id, stand: true, i, x, y, z, eye: z, yaw: p.yaw } }
 
@@ -48,11 +52,15 @@ const I = { u: svg(14, 9, '<path d="M2 2l5 5 5-5"/>'), plus: svg(16, 16, '<path 
 const layer = $('#layer'), scene = $('#scene'), stage = $('#stage'), ui = $('#ui'), map = $('#map'), tags = $('#tags'), marks = $('#marks'), photo = $('#photo'), drawn = $('#drawn'), planHost = $('#planHost'), veil = $('#veil');
 const box = { W: 0, H: 0, x: 0, y: 0, w: 0, h: 0, cam: '' }, T = { s: 1, x: 0, y: 0 }; let P2 = {}, bounds;
 const proj = (M, [x, y, z]) => { const r = M.map(m => m[0] * x + m[1] * y + m[2] * z + m[3]); return [(r[0] / r[3] + 1) / 2, (1 - r[1] / r[3]) / 2, r[3]] };
-const outline = id => isV(id) ? standOf(id, S.show).poly.map(p => [...p, 1.1]) : SECTIONS[id].outline, labelAt = id => isV(id) ? standOf(id, S.show).label : SECTIONS[id].label;
+// too little room for the numbers of the suites: phones, and small windows
+const tightS = () => !P2.S13 || box.cam === 'phone' || Math.abs(P2.S13.c[1] - P2.S12.c[1]) * box.h < 20;
+// the field of a suite, seen from above, as the live 3D draws it
+const fieldOf = (id, a = .18, y0 = .6, y1 = 1.84) => { const w = suiteOf(id).w / 2 - a; return [[-w, y1], [w, y1], [w, y0], [-w, y0]].map(([x, y]) => fieldAt(id, x, y)) };
+const outline = id => isS(id) ? fieldOf(id) : isV(id) ? standOf(id, S.show).poly.map(p => [...p, 1.1]) : SECTIONS[id].outline, labelAt = id => labelOf(id, S.show);
 function project() {
   const M = CAMERAS[box.cam]; P2 = {}; let a = 1, b = 0, c = 1, d = 0;
   for (const id of ORDER) for (const p of SECTIONS[id].outline.map(p => proj(M, p))) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]) }
-  for (const id of ids()) P2[id] = { o: outline(id).map(p => proj(M, p)), c: proj(M, labelAt(id)) };
+  for (const id of ids()) P2[id] = { o: outline(id).map(p => proj(M, p)), c: proj(M, labelAt(id)), ...(isS(id) ? { h: fieldOf(id, 0, ...(box.cam === 'phone' ? [-.9, 3.1] : [-.1, 2.4])).map(p => proj(M, p)) } : {}) };
   bounds = [a, b, c, d]; setTags();
 }
 const toPx = p => [box.x + T.x + p[0] * box.w * T.s, box.y + T.y + p[1] * box.h * T.s];
@@ -63,7 +71,7 @@ function aerialT() {
   const aw = (b - a + (box.cam === 'phone' ? .03 : rim)) * w, ah = (d - c + (box.cam === 'phone' ? .02 : .05)) * h, s = Math.min(1.12, (R - L) / aw, (B - Tp) / ah);
   return { s, x: (L + R) / 2 - x - (a + b) / 2 * w * s, y: (Tp + B) / 2 - y - (c + d) / 2 * h * s };
 }
-const setT = t => { Object.assign(T, t); layer.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.s})`; gHit?.setAttribute('transform', `translate(${box.x + T.x} ${box.y + T.y}) scale(${T.s})`); place() };
+const setT = t => { Object.assign(T, t); layer.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.s})`; for (const g of [gHit, gMask?.lastElementChild]) g?.setAttribute('transform', `translate(${box.x + T.x} ${box.y + T.y}) scale(${T.s})`); place() };
 const flyT = (t, d = 1.2, ease = 'power3.inOut') => { gsap.killTweensOf(T); if (!D(d)) { setT(t); return Promise.resolve() } return gsap.to(T, { ...t, duration: d, ease, onUpdate: () => setT({}) }) };
 function layout() {
   const W = box.W = stage.clientWidth, H = box.H = stage.clientHeight; if (!W || !H) return; const up = W < 760 || W / H < .85, cam = up ? 'phone' : 'desktop', r = up ? 1080 / 2340 : 16 / 9, flip = cam !== box.cam;
@@ -82,7 +90,7 @@ const plateFile = (show, cam = box.cam) => `img/${cam === 'phone' ? 'phone' : 'a
 const plate = instant => ['account', ...PAGES].includes(S.mode) ? plateP : plateP = plate_(instant);
 async function plate_(instant) {
   const src = plateFile(S.show); if (src === plateSrc) return; plateSrc = src; const im = new Image(); im.src = src;
-  try { await im.decode() } catch { if (src === plateSrc) { body.classList.add('noplate'); gsap.set([...plates, goneC], { opacity: 0 }) } return } if (src !== plateSrc) return;
+  try { await im.decode() } catch { if (src === plateSrc) { body.classList.add('noplate'); $('#world').style.visibility = ''; gsap.set([...plates, goneC], { opacity: 0 }) } return } if (src !== plateSrc) return;
   const a = plates[front], b = plates[front ^= 1]; b.src = src; try { await b.decode() } catch { } b.style.zIndex = 2; a.style.zIndex = 1; body.classList.remove('noplate'); gsap.killTweensOf([...plates, goneC], 'opacity'); drawGone();
   if (!['aerial', 'events'].includes(S.mode)) { gsap.set(a, { opacity: 0 }); gsap.set([b, goneC], { opacity: S.mode === 'section' && !live() ? .1 : 0 }); return }
   if (reduced || instant) { gsap.set([b, goneC], { opacity: 1 }); gsap.set(a, { opacity: 0 }); return }
@@ -93,29 +101,33 @@ const plateTo = (o, d = .5) => { const b = plates[front]; gsap.killTweensOf([...
 // ---- the seats that cannot be had, seen from above: drawn dark over the picture, one's own in blue. It fades together with the picture
 const goneC = $('#gone'); let goneSig = '';
 function drawGone() {
-  if (!box.w || !box.cam || S.mode !== 'aerial') return; const k = Math.min(2, devicePixelRatio || 1) * Math.max(1, aerialT().s), W = Math.min(2800, Math.round(box.w * k)), H = Math.round(W * box.h / box.w), L = openOf(S.show), sig = [S.show, box.cam, W, H, ...L.map(s => { const i = info(s, S.show); return i.left + '.' + i.resale }), picks().length, B.own.size].join();
+  if (!box.w || !box.cam || S.mode !== 'aerial') return; const k = Math.min(2, devicePixelRatio || 1) * Math.max(1, aerialT().s), W = Math.min(2800, Math.round(box.w * k)), H = Math.round(W * box.h / box.w), L = openOf(S.show), sig = [S.show, box.cam, W, H, ...L.map(s => { const i = info(s, S.show); return i.left + '.' + i.resale }), picks().length, B.own.size, suitesOf(S.show).map(s => suiteWord(s)[0]).join('')].join();
   if (sig === goneSig) return; goneSig = sig; goneC.width = W; goneC.height = H; const g = goneC.getContext('2d'), M = CAMERAS[box.cam], put = (P) => { g.moveTo(P[0][0] * W, P[0][1] * H); for (let i = 1; i < P.length; i++) g.lineTo(P[i][0] * W, P[i][1] * H); g.closePath() };
   // a seat from above is its cushion and its back: [side, forward, up] in metres
   const parts = [[[-.25, .3, .48], [.25, .3, .48], [.25, -.2, .48], [-.25, -.2, .48]], [[-.25, -.18, .46], [.25, -.18, .46], [.25, -.3, .95], [-.25, -.3, .95]]];
   for (const [who, fill] of [['taken', 'rgba(11,12,17,.86)'], ['mine', ACCENT || '#8accff']]) { g.beginPath(); for (const s of L) for (const q of SECTIONS[s].list) { const st = stateOf(q); if ((st === 'pending' ? 'taken' : st) !== who) continue; for (const P of parts) put(P.map(([a, f, u]) => proj(M, [q.x - q.fy * a + q.fx * f, q.y + q.fx * a + q.fy * f, q.z + u]))) } g.fillStyle = fill; g.fill() }
+  // the suites: one field each, red, dark or blue like a seat
+  for (const id of suitesOf(S.show)) { const w = suiteWord(id); g.beginPath(); put(P2[id].o); g.fillStyle = w === 'mine' ? ACCENT : w === 'free' || w === 'resale' ? 'rgb(182,30,48)' : 'rgb(15,16,21)'; g.fill() }
 }
 
 // ---- section numbers and the lit section ------------------------------------------------------------------------------------------
 // Every number is tied to a point of the hall in metres. From above that point is found in the still picture (P2 and T), on the way
 // down in the live 3D (world.points), so a number stays on its section through every move. Only transform and opacity change per frame.
-const passes = id => { const i = info(id, S.show); return !!S.levels[id[0]] && i.lo <= (S.max ?? 1e9) && i.left + i.resale > 0 };
+const passes = id => { if (isS(id)) { const w = suiteWord(id); return !!S.levels.S && (S.max ?? 1e9) >= span()[1] && w !== 'taken' && w !== 'pending' } const i = info(id, S.show); return !!S.levels[id[0]] && i.lo <= (S.max ?? 1e9) && i.left + i.resale > 0 };
 const kNow = () => box.w * T.s, size = k => box.cam === 'phone' ? clamp(7.6 * k / 390, k < 330 ? 7 : 8, 15) : clamp(10.5 * k / 1440, 8.5, 15);
-let gHit, gLit, tag = [], seen = null, holes = [], tagT = 0, fsRest = 10, settleR = 0, nearSeat = null;
+let gHit, gLit, gMask, tag = [], seen = null, holes = [], tagT = 0, fsRest = 10, settleR = 0, nearSeat = null;
 function setTags() {
-  if (!gHit) { gHit = el('g', {}, map); gLit = el('g', {}, map) }
-  const I_ = ids(); gHit.innerHTML = ''; for (const id of I_) el('path', { class: 'h', 'data-s': id }, gHit);
-  tags.innerHTML = I_.map(id => `<b data-s="${id}" class="l${id[0]}">${id}</b>`).join(''); tag = I_.map((id, i) => ({ id, e: tags.children[i], hit: gHit.children[i], P: labelAt(id), o: 0, to: 0, b: 1, dim: false, z: isV(id) ? 1.45 : id[0] === '2' ? 1.14 : 1 })); seen = null;
-  if (!P2[S.lit]) S.lit = '203';
+  if (!gHit) { gMask = el('mask', { id: 'sumask', maskUnits: 'userSpaceOnUse', x: -9999, y: -9999, width: 29999, height: 29999 }, el('defs', {}, map)); gHit = el('g', {}, map); gLit = el('g', {}, map) }
+  const I_ = ids(); gHit.innerHTML = ''; gMask.innerHTML = '<rect x="-9999" y="-9999" width="29999" height="29999" fill="#fff"/><path/>'; for (const id of I_) el('path', { class: 'h', 'data-s': id }, gHit);
+  tags.innerHTML = I_.map(id => `<b data-s="${id}" class="l${id[0]}">${isS(id) ? id.slice(1) : id}</b>`).join(''); tag = I_.map((id, i) => ({ id, e: tags.children[i], hit: gHit.children[i], P: labelAt(id), o: 0, to: 0, b: 1, dim: false, z: isS(id) ? .92 : isV(id) ? 1.45 : id[0] === '2' ? 1.14 : 1 })); seen = null;
+  if (!P2[S.lit]) S.lit = '203'; setSuites();
 }
 // sizes and hit shapes for a window size: the only place that costs layout
 function drawMap() {
   if (!bounds || !tag.length) return; fsRest = size(box.w * (S.mode === 'aerial' && !away ? T.s : aerialT().s));
-  for (const t of tag) { t.e.style.fontSize = (fsRest * t.z).toFixed(2) + 'px'; t.w = t.id.length * .6 * fsRest * t.z; t.hit.setAttribute('d', 'M' + P2[t.id].o.map(p => (p[0] * box.w).toFixed(1) + ' ' + (p[1] * box.h).toFixed(1)).join('L') + 'Z') }
+  for (const t of tag) { t.e.style.fontSize = (fsRest * t.z).toFixed(2) + 'px'; t.w = (isS(t.id) ? t.id.length - 1 : t.id.length) * .6 * fsRest * t.z; t.hit.setAttribute('d', 'M' + (P2[t.id].h || P2[t.id].o).map(p => (p[0] * box.w).toFixed(1) + ' ' + (p[1] * box.h).toFixed(1)).join('L') + 'Z') }
+  // a lit section behind the suites is tinted around their fields, so that red stays red
+  gMask.lastElementChild.setAttribute('d', suitesOf(S.show).map(id => 'M' + P2[id].o.map(p => (p[0] * box.w).toFixed(1) + ' ' + (p[1] * box.h).toFixed(1)).join('L') + 'Z').join(''));
   setT({}); dims(); light(S.lit, true); drawGone();
 }
 // what covers the picture: numbers go out before they slide under a panel
@@ -133,21 +145,21 @@ function place() {
   tag.forEach((t, i) => {
     let o = 1, g = 1, x, y; if (three) { const p = seen.p[i]; if (p.depth < 2) { t.to = t.o = 0; t.gone = true; return } x = box.x + T.x + p.x * T.s; y = box.y + T.y + p.y * T.s; g = clamp(Math.pow(P2[t.id].c[2] / p.depth, .42), .8, 1.75); o = lerp(.72 * (1 - sstep(36, 66, p.depth)), 1, high) * sit * (t.id === open ? high : 1); t.d = p.depth } else { [x, y] = toPx(P2[t.id].c); t.d = 0 }
     t.gone = t.cut = false; t.x = x; t.y = y; t.b += ((t.id === S.lit && high > .5 ? 1.4 : 1) - t.b) * (reduced ? 1 : fast); t.s = k * g * t.b; const w = t.w * t.s / 2, h = fsRest * t.z * t.s * .42;
-    if (few && t.id[0] !== '2' && !isV(t.id) && t.id !== S.lit) o = 0; if (t.dim && !away) o *= .28;
+    if (few && t.id[0] !== '2' && !isV(t.id) && t.id !== S.lit) o = 0; if (isS(t.id)) { if (tightS() && t.id !== S.lit && (!three || kNow() < 700)) o = 0 } else if (t.dim && !away) o *= .28;
     if (x < w || x > box.W - w || y < h || y > box.H - h) o = 0; else if (three && holes.some(r => x + w > r[0] - 6 && x - w < r[2] + 6 && y + h > r[1] - 4 && y - h < r[3] + 4)) { o = 0; t.cut = true }
     t.to = o; t.hw = w; t.hh = h; if (o > .02) L.push(t);
   });
   // never one number on another: the lit one first, then the nearest
   if (three || moved) { L.sort((a, b) => (b.id === S.lit) - (a.id === S.lit) || a.d - b.d); const K = []; for (const t of L) { const m = t.on === false ? 5 : 0; if (K.some(a => Math.abs(a.x - t.x) < a.hw + t.hw + m && Math.abs(a.y - t.y) < a.hh + t.hh + m)) { t.to = 0; t.on = false } else { K.push(t); t.on = true } } } 
   let busy = false; for (const t of tag) { if (t.gone) { if (t.e.style.opacity !== '0') t.e.style.opacity = 0; continue } t.o += (t.to - t.o) * (t.cut ? quick : fast); if (Math.abs(t.to - t.o) < .012) t.o = t.to; else busy = true; if (Math.abs(t.b - (t.id === S.lit && high > .5 ? 1.4 : 1)) > .004) busy = true; t.e.style.opacity = t.o.toFixed(3); if (t.o > 0) t.e.style.transform = `translate(${t.x.toFixed(2)}px,${t.y.toFixed(2)}px) translate(-50%,-50%) scale(${t.s.toFixed(3)})` }
-  const g = gLit.lastElementChild; if (g && S.lit && P2[S.lit]) { let P = null; if (!three) P = P2[S.lit].o.map(toPx); else if (seen.lit.length && seen.lit.every(p => p.depth > 1)) P = seen.lit.map(p => [box.x + T.x + p.x * T.s, box.y + T.y + p.y * T.s]); { const v = P ? (high * sit * (away && !live() ? 0 : 1)).toFixed(3) : 0; for (const c of g.children) c.style.opacity = v } if (P && high > 0) { const d = 'M' + P.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z'; for (const c of g.children) if (c.tagName === 'path' && !c.classList.contains('lead')) c.setAttribute('d', d) } g.classList.toggle('fly', away || gsap.isTweening(T)) }
+  const g = gLit.lastElementChild; if (g && S.lit && P2[S.lit]) { let P = null; if (!three) P = P2[S.lit].o.map(toPx); else if (seen.lit.length && seen.lit.every(p => p.depth > 1)) P = seen.lit.map(p => [box.x + T.x + p.x * T.s, box.y + T.y + p.y * T.s]); { const v = P ? (high * sit * (away && !live() ? 0 : 1)).toFixed(3) : 0; for (const c of g.children) c.style.opacity = v } if (P && high > 0) { const d = 'M' + P.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z'; for (const c of g.children) if (c.tagName === 'path' && !c.classList.contains('lead')) c.setAttribute('d', d) } g.classList.toggle('fly', away || gsap.isTweening(T)); if (three) for (const c of g.querySelectorAll('[mask]')) c.removeAttribute('mask') }
   if (busy && !settleR && !flying()) settleR = requestAnimationFrame(() => { settleR = 0; place() });
 }
 function dims() { for (const t of tag) { t.dim = !passes(t.id); t.hit.classList.toggle('dim', t.dim) } place() }
 function light(id, force) {
   if (id === S.lit && !force) return; S.lit = id; if (!gLit) return; [...gLit.children].forEach(o => force || away ? o.remove() : gsap.to(o, { opacity: 0, duration: D(.22), onComplete: () => o.remove() }));
   if (id && P2[id]) {
-    const g = el('g', { class: 'lit' }, gLit); el('path', { class: 'a' }, g); el('path', { class: 'b' }, g); el('path', { class: 'c', 'stroke-width': portrait() ? 1.8 : 2.4 }, g);
+    const g = el('g', { class: isS(id) ? 'lit su' : 'lit' }, gLit); for (const k of ['a', 'b']) el('path', { class: k, ...(id[0] === '2' && !flying() ? { mask: 'url(#sumask)' } : {}) }, g); el('path', { class: 'c', 'stroke-width': portrait() ? 1.8 : 2.4 }, g);
     const c = !portrait() && !S.finder && S.mode === 'aerial' && !away && $('.card'); if (c) { const o = stage.getBoundingClientRect(), r = c.getBoundingClientRect(), n = P2[id].o.map(toPx).reduce((a, p) => p[0] < a[0] ? p : a), y = n[1]; if (y > r.top - o.top + 14 && y < r.bottom - o.top - 14 && n[0] - r.right > 20) { el('path', { class: 'lead', d: `M${r.right - o.left} ${y}H${n[0]}` }, g); el('circle', { cx: n[0], cy: y, r: 4.5, fill: '#fff' }, g) } }
     if (!force) gsap.from(g, { opacity: 0, duration: D(.22) });
   }
@@ -155,19 +167,20 @@ function light(id, force) {
   $$('.li.on').forEach(b => b.classList.remove('on')); $(`.li[data-s="${id}"]`)?.classList.add('on'); place();
 }
 const over = e => e.target.dataset?.s;
-map.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const s = over(e); if (s && s !== S.lit) light(s); intent() });
+map.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const s = over(e); if (s && s !== S.lit) light(s); if (isS(s)) { const r = stage.getBoundingClientRect(); suiteTip(s, [e.clientX - r.left, e.clientY - r.top]) } else if (hovS) suiteTip(null); intent() });
+map.addEventListener('pointerleave', () => suiteTip(null));
 map.addEventListener('click', e => { const s = over(e); if (!s) return; if (e.pointerType === 'mouse' || s === S.lit && armed === s) go(`${S.show}/${s}`); else { armed = s; light(s); intent() } }); let armed = null;
 
 // ---- 3D ------------------------------------------------------------------------------------------------------------------------------
-let W3 = null, wState = 'idle', wPct = 0, dirty = 0; const force2d = new URLSearchParams(location.search).get('3d') === '0', lacks = new Set(), live = () => !!W3 && !lacks.has(S.show) && !(isV(S.sec) && !W3.toSpot);   // an event or a standing area the 3D does not know falls back to the drawn plan
+let W3 = null, wState = 'idle', wPct = 0, dirty = 0; const force2d = new URLSearchParams(location.search).get('3d') === '0', lacks = new Set(), live = () => !!W3 && !lacks.has(S.show) && !(isV(S.sec) && !W3.toSpot) && !(isS(S.sec) && !W3.toSuite);   // an event or a standing area the 3D does not know falls back to the drawn plan
 function intent() { if (wState === 'idle' && !force2d) world() }
 async function world() {
   wState = 'loading'; const made = reduced;
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw 0;
-    const m = await import('./world.js?v=6');
-    const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
-    for (const id of ORDER) w.setStates(id, (row, n) => state3(seatOf(id, row, n))); await w.setShow(S.show); W3 = w; if (w.show !== S.show) lacks.add(S.show); wState = 'ready'; W3.resize();
+    const m = await import('./world.js?v=7');
+    const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, suites: SUITES, onSuiteTap: id => { if (S.mode === 'section' && id !== S.sec && P2[id]) go(`${S.show}/${id}`) }, onSuiteHover: id => S.mode === 'section' && suiteTip(id !== S.sec ? id : null), onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
+    for (const id of ORDER) w.setStates(id, (row, n) => state3(seatOf(id, row, n))); await w.setShow(S.show); W3 = w; setSuites(); if (w.show !== S.show) lacks.add(S.show); wState = 'ready'; W3.resize();
     if (S.mode === 'aerial') { await W3.toAerial({ instant: true }); if (S.mode === 'aerial') W3?.pause(); else scenes(true) } else scenes(true);
   } catch { wState = 'failed'; W3 = null }
   loading(); if (made !== reduced) return renew(); if (S.mode === 'seat') paint(false);
@@ -190,30 +203,32 @@ function frame() {
 // the picture must not jump when the covered area changes, so a new frame is handed over once the camera is already moving
 let fr = {}; const setFrame = f => { fr = f; W3.setFrame(f) };
 function travel(fn) { const f = frame(), diff = Object.keys(f).some(k => Math.abs(f[k] - (fr[k] ?? -1)) > 1); if (!diff) return fn(); if (W3.mode === 'aerial') { setFrame(f); return fn() } fn(); setFrame(f); return fn() }
-const states = sec => { if (!W3) return; W3.setStates(sec, (row, n) => state3(seatOf(sec, row, n))); W3.refresh(sec); dirty = 9 };
+const states = sec => { if (isS(sec)) return setSuites(); if (!W3) return; W3.setStates(sec, (row, n) => state3(seatOf(sec, row, n))); W3.refresh(sec); dirty = 9 };
 const show2 = (e, on, d = .5) => { gsap.killTweensOf(e); if (on) e.style.visibility = 'visible'; return gsap.to(e, { opacity: on ? 1 : 0, duration: D(d), ease: 'power1.inOut', onComplete() { if (!on) e.style.visibility = 'hidden' } }) };
 
 let tok = 0; const wait = ms => new Promise(r => setTimeout(r, ms));
 const tagsOn = (v, d = .3) => { gsap.killTweensOf(tags); gsap.to(tags, { opacity: v ? 1 : 0, duration: D(d) }) };
+// the still picture lies over the live one: without this the live one shows as a line along its edge
+const rest = () => { if (!body.classList.contains('noplate')) $('#world').style.visibility = 'hidden' };
 async function scenes(late, cut) {
   const t = ++tok, off = bare(S.mode), up = S.mode === 'aerial'; scene.classList.remove('soft'); hover(null); marksOn(false); loading(); map.classList.toggle('off', !up); measure();
-  tagsOn(up || (!off && live())); gsap.to(map, { overwrite: true, autoAlpha: up || (!off && live()) ? 1 : 0, duration: D(.3) }); $('#world').style.visibility = !up && !off && !live() ? 'hidden' : '';
+  tagsOn(up || (!off && live())); gsap.to(map, { overwrite: true, autoAlpha: up || (!off && live()) ? 1 : 0, duration: D(.3) }); $('#world').style.visibility = (up ? !away && !body.classList.contains('noplate') : !off && !live()) ? 'hidden' : '';
   if (off) return void (W3 && wait(700).then(() => t === tok && W3?.pause()));
   const o = { instant: reduced || (late && !up) };
   if (up) {
     show2(planHost, false); show2(photo, false); show2(drawn, false); plan0?.focus(null);
-    if (cut || (away && !live())) { if (away && W3) W3.toAerial({ instant: true }).then(() => t === tok && W3?.pause()); if (cut) { drawGone(); gsap.set([plates[front], goneC], { opacity: 1 }); away = false; flyT(aerialT(), 0); drawMap(); return } }
-    if (live() && away) { W3.resume(); flyT(aerialT(), 1.4); await W3.toAerial(o); if (t !== tok) return; await plateTo(1, .5); if (t !== tok) return; away = false; W3?.pause(); drawMap() }
-    else { plateTo(1, .7); await flyT(aerialT(), 1.1); if (t !== tok) return; away = false; drawMap() }
+    if (cut || (away && !live())) { if (away && W3) W3.toAerial({ instant: true }).then(() => t === tok && W3?.pause()); if (cut) { drawGone(); gsap.set([plates[front], goneC], { opacity: 1 }); away = false; rest(); flyT(aerialT(), 0); drawMap(); return } }
+    if (live() && away) { W3.resume(); flyT(aerialT(), 1.4); await W3.toAerial(o); if (t !== tok) return; await plateTo(1, .5); if (t !== tok) return; away = false; W3?.pause(); rest(); drawMap() }
+    else { plateTo(1, .7); await flyT(aerialT(), 1.1); if (t !== tok) return; away = false; rest(); drawMap() }
     return;
   }
-  const home = { s: 1, x: 0, y: 0 }, V = isV(S.sec);
+  const home = { s: 1, x: 0, y: 0 }, V = isV(S.sec), U = isS(S.sec);
   planHost.style.pointerEvents = live() ? 'none' : '';
   if (live()) {
     const top = W3.mode === 'aerial' && !late && !reduced; if (!away) seen = null; W3.resume(); away = true; if (late) await wait(120); if (t !== tok) return; plateTo(0, late ? .6 : .34); if (top) { await wait(260); if (t !== tok) return } flyT(home, late ? 0 : 1.2); if (planHost.style.opacity > 0) show2(planHost, false, .6);
     show2(photo, false, .3); show2(drawn, false, .5); S.near = false;
-    if (S.mode === 'section') { states(S.sec); await travel(() => W3.toSection(S.sec, o)); if (t !== tok) return; marksOn(true) }
-    else { const q = S.seat; states(q.sec); if (!Object.keys(views).length) await Promise.race([viewsP, wait(400)]); if (t !== tok) return; const hop = W3.mode === 'seat' && atSec !== q.sec && !o.instant; if (hop) { await gsap.to(veil, { opacity: 1, duration: .3 }); if (t !== tok) return void gsap.to(veil, { opacity: 0, duration: .3 }) } atSec = q.sec; const w = { ...o, ...aim(q), ...(hop ? { instant: true } : {}) }; await travel(() => V ? W3.toSpot({ x: q.x, y: q.y, z: q.z, yaw: q.yaw, ...aim(q) }, w) : W3.toSeat({ sec: q.sec, row: q.row, n: q.n }, w)); if (hop) gsap.to(veil, { opacity: 0, duration: .6, delay: .05 }); if (t !== tok) return; await viewsP; if (t !== tok) return; viewed.add(V ? q.sec : key(q)); arrive(q) }
+    if (S.mode === 'section') { states(S.sec); await travel(() => U ? W3.toSuite(S.sec, o) : W3.toSection(S.sec, o)); if (t !== tok) return; if (!U) marksOn(true) }
+    else { const q = S.seat; states(q.sec); if (!Object.keys(views).length) await Promise.race([viewsP, wait(400)]); if (t !== tok) return; const hop = W3.mode === 'seat' && atSec !== q.sec && !o.instant; if (hop) { await gsap.to(veil, { opacity: 1, duration: .3 }); if (t !== tok) return void gsap.to(veil, { opacity: 0, duration: .3 }) } atSec = q.sec; const w = { ...o, ...aim(q), ...(hop ? { instant: true } : {}) }; let there = true; await travel(async () => { if (U) return there = await (q.view === 'lounge' ? W3.toLounge(q.sec, w) : W3.toSuiteSeat(q.sec, w)); return V ? W3.toSpot({ x: q.x, y: q.y, z: q.z, yaw: q.yaw, ...aim(q) }, w) : W3.toSeat({ sec: q.sec, row: q.row, n: q.n }, w) }); if (hop) gsap.to(veil, { opacity: 0, duration: .6, delay: .05 }); if (t !== tok) return; await viewsP; if (t !== tok) return; viewed.add(V ? q.sec : key(q)); if (!there) { S.near = true; if (photoFor(q)) await showPhoto(photoFor(q)); if (t !== tok) return; paint(false) } else arrive(q) }
   } else {
     away = true; place();
     if (S.mode === 'section') {
@@ -225,14 +240,16 @@ async function scenes(late, cut) {
 let away = false, atSec = null;   // a jump between far-apart seats dips to black instead of crossing the hall
 function arrive(q) { const p = photoFor(q); if (p?.exact) showPhoto(p); if (S.mode === 'seat') paint(false) }
 const V_ = '?v=5';
-async function showPhoto(p) { const im = new Image(); im.src = p.src + V_; try { await im.decode() } catch { return false } if (S.mode !== 'seat' || S.seat.sec !== p.sec) return false; photo.src = im.src; photo.style.objectPosition = lean(p) + '% 50%'; fitPhoto(); await show2(photo, true, .8); return true }
+async function showPhoto(p) { const im = new Image(); im.src = p.src + V_; try { await im.decode() } catch { return false } if (S.mode !== 'seat' || S.seat.sec !== p.sec || p.from && S.seat.view !== (p.view === 'lounge' ? 'lounge' : 'seats')) return false; photo.src = im.src; photo.style.objectPosition = lean(p) + '% 50%'; fitPhoto(); await show2(photo, true, .8); return true }
 // without the 3D an upright screen shows only a slice of the picture: the slice with the performers in it
 const slice = () => portrait() ? Math.max(280, ($('.seatp')?.offsetTop || box.H) + 36) : box.H;
 function lean(p) {
-  const w = slice() * 16 / 9, q = p.spot ? { x: p.spot[0], y: p.spot[1] } : seatOf(p.sec, p.row, p.n); if (w <= box.W + 1 || p.yaw === undefined || !q) return 50; let t = Math.atan2(-q.x, STAGE[S.show].focus[1] - q.y) - p.yaw * Math.PI / 180; t = Math.atan2(Math.sin(t), Math.cos(t)); t = Math.sign(t) * Math.min(.45, Math.max(0, Math.abs(t) - .157));
+  const w = slice() * 16 / 9, q = p.from ? suiteOf(p.from) : p.spot ? { x: p.spot[0], y: p.spot[1] } : seatOf(p.sec, p.row, p.n); if (w <= box.W + 1 || p.yaw === undefined || !q) return 50; let t = Math.atan2(-q.x, STAGE[S.show].focus[1] - q.y) - p.yaw * Math.PI / 180; t = Math.atan2(Math.sin(t), Math.cos(t)); t = Math.sign(t) * Math.min(.45, Math.max(0, Math.abs(t) - .157));
   return Math.max(0, Math.min(100, ((.5 + Math.tan(t) / 1.756) * w - box.W / 2) / (w - box.W) * 100));
 }
-function fitPhoto() { const o = photo.style; o.pointerEvents = live() ? 'none' : ''; o.transform = ''; if (!live()) { o.maskImage = o.inset = o.width = o.height = o.left = o.top = ''; if (portrait()) { o.height = slice() + 'px'; o.maskImage = 'linear-gradient(#000 86%,transparent)' } return } const l = W3.still(), h = l.h * box.h, w = h * 16 / 9; o.inset = 'auto'; o.width = w + 'px'; o.height = h + 'px'; o.left = box.x + l.x * box.w - w / 2 + 'px'; o.top = box.y + l.y * box.h - h / 2 + 'px'; const X = l.dx * box.w, Y = l.dy * box.h; o.transform = `translate(${X.toFixed(2)}px,${Y.toFixed(2)}px)`;
+// a finished picture lies over the live view at the size of its own lens; inside a lounge that is a wider one
+const still_ = () => W3.still(S.seat?.view === 'lounge' ? 2 * 15 / 36 * 16 / 9 : undefined);
+function fitPhoto() { const o = photo.style; o.pointerEvents = live() ? 'none' : ''; o.transform = ''; if (!live()) { o.maskImage = o.inset = o.width = o.height = o.left = o.top = ''; if (portrait()) { o.height = slice() + 'px'; o.maskImage = 'linear-gradient(#000 86%,transparent)' } return } const l = still_(), h = l.h * box.h, w = h * 16 / 9; o.inset = 'auto'; o.width = w + 'px'; o.height = h + 'px'; o.left = box.x + l.x * box.w - w / 2 + 'px'; o.top = box.y + l.y * box.h - h / 2 + 'px'; const X = l.dx * box.w, Y = l.dy * box.h; o.transform = `translate(${X.toFixed(2)}px,${Y.toFixed(2)}px)`;
   // where the picture ends inside the window it melts into the live view instead of stopping at an edge
   const x = parseFloat(o.left) + X, y = parseFloat(o.top) + Y, g = (to, a, b) => `linear-gradient(to ${to},${a > 1 ? 'transparent' : '#000'},#000 ${a > 1 ? 9 : 0}%,#000 ${b > 1 ? 91 : 100}%,${b > 1 ? 'transparent' : '#000'})`; o.maskImage = x > 1 || y > 1 || x + w < box.W - 1 || y + h < box.H - 1 ? g('right', x, box.W - x - w) + ',' + g('bottom', y, box.H - y - h) : 'none'; o.maskComposite = 'intersect' }
 const drawSeat = () => S.seat && drawView(drawn, S.seat, S.show, S.yaw);
@@ -240,7 +257,7 @@ onWorld('pointermove', e => { if (e.buttons && S.mode === 'seat' && !S.near && +
 for (const e of [photo, drawn]) { let x0 = null, p0 = 50; e.addEventListener('pointerdown', v => { x0 = v.clientX; p0 = e === photo ? parseFloat(photo.style.objectPosition) || 50 : S.yaw; e.setPointerCapture(v.pointerId) }); e.addEventListener('pointermove', v => { if (x0 === null) return; const d = v.clientX - x0; if (e === photo) photo.style.objectPosition = Math.max(0, Math.min(100, p0 - d / 3)) + '% 50%'; else { S.yaw = Math.max(-.8, Math.min(.8, p0 + d / 500)); drawSeat() } }); for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, () => x0 = null) }
 
 // the photo sways with the pointer exactly like the live view under it
-gsap.ticker.add(() => { if (S.mode !== 'seat' || !live() || !W3.still || S.near || !(+photo.style.opacity > 0)) return; const l = W3.still(); photo.style.transform = `translate(${(l.dx * box.w).toFixed(2)}px,${(l.dy * box.h).toFixed(2)}px)` });
+gsap.ticker.add(() => { if (S.mode !== 'seat' || !live() || !W3.still || S.near || !(+photo.style.opacity > 0)) return; const l = still_(); photo.style.transform = `translate(${(l.dx * box.w).toFixed(2)}px,${(l.dy * box.h).toFixed(2)}px)` });
 
 // dots, crosses, ticks and row letters over the 3D seats
 const mc = marks.getContext('2d'); let mOn = false, probe = '';
@@ -286,6 +303,12 @@ function standAt(x, y) { const p = spotNear(S.sec, S.show, x, y); if (!p) return
 // tooltip
 const tip = $('#tip'); let hov = null;
 function hover(q, xy) { if (q !== hov) { dirty = 2; $('.st.hot', ui)?.classList.remove('hot'); if (q) $(`.st[data-q="${key(q)}"]`, ui)?.classList.add('hot') } hov = q; if (!q || touch || !['section', 'aerial'].includes(S.mode)) { tip.hidden = true; return } const s = stateOf(q); tip.innerHTML = `<b>Section ${q.sec}, row ${q.row}, seat ${q.n}</b><span class="m">${isBooked(q) ? 'Your booked seat' : s === 'taken' ? 'Taken' : s === 'pending' ? 'Pending, someone is checking out' : php(pr(q)) + (s === 'mine' ? ', in your cart' : s === 'resale' ? ', resale' : '')}</span><svg width="20" height="9"><path d="M0 0h20l-8 7.4q-2 1.6-4 0z" fill="rgba(15,17,22,.86)"/></svg>`; tip.hidden = false; placeTip(xy); $('#world').style.cursor = s === 'taken' || s === 'pending' ? '' : 'pointer' }
+let hovS = null;
+function suiteTip(id, xy) {
+  if (!id || touch || !['section', 'aerial'].includes(S.mode)) { if (hovS) { hovS = null; if (!hov) tip.hidden = true } return } hovS = id; const i = info(id, S.show);
+  tip.innerHTML = `<b>${placeName(id)}</b><span class="m">${suiteSays(id)}${['free', 'resale'].includes(suiteWord(id)) ? `, ${php(i.lo)} for the whole suite` : ''}</span><svg width="20" height="9"><path d="M0 0h20l-8 7.4q-2 1.6-4 0z" fill="rgba(15,17,22,.86)"/></svg>`; tip.hidden = false;
+  const s = !xy && W3?.suites?.[id], q = s && W3.points([s.label])[0]; placeTip(xy || (q && [q.x * T.s + box.x + T.x, q.y * T.s + box.y + T.y]) || [box.W / 2, box.H / 2]);
+}
 function placeTip(xy) { const p = xy || (live() && mOn ? at(hov) : plan0 && S.mode === 'section' ? plan0.screen(hov.x, hov.y) : null); if (!p) { tip.hidden = true; return } const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${Math.max(8, Math.min(box.W - w - 8, p[0] - w / 2)).toFixed(1)}px,${Math.max(8, p[1] - h - 26).toFixed(1)}px)` }
 
 // fallback plan inside the stage
@@ -296,11 +319,24 @@ function plan2d() { if (!plan0) { plan0 = new Plan(planHost, { gsap, reduced, on
 const PEND = 'Pending, someone is checking out. It may open again.', nope = q => say(isPending(q, S.show) ? `${long(q)}. ${PEND}` : `${long(q)} is taken.`);
 function tapSeat(q) { if (!q || S.mode !== 'section') return; if (isBooked(q)) return say(`${long(q)} is already yours.`); if (!picked(q) && !canBuy(q, S.show)) return nope(q); if (S.tap === 'pick' && !portrait() && B.may(S.show)) toggle(q); else go(url(q)) }
 function toggle(q, quiet) {
+  if (q.suite) return takeSuite(q);
   if (q.stand) return step(q.sec, -1); const P = picks(), i = P.findIndex(p => same(p, q));
   if (i >= 0) P.splice(i, 1); else { if (!canBuy(q, S.show)) return false; if (!B.need(S.show, url(q).slice(1))) return false; if (B.room(S.show) < 1) { full_(); return false } P.push(q) }
   S.last = i >= 0 ? P.at(-1) || null : q; if (!quiet) $('#sr').textContent = i >= 0 ? `${long(q)} removed` : `${long(q)} chosen, ${things(P)} in total`; changed(q.sec); return true;
 }
 const full_ = () => { const h = B.held(S.show); say(h >= MAX ? `You already have ${h} tickets for this event. ${MAX} is the most.` : h ? `${MAX} is the most for one event, with the ${h === 1 ? 'ticket' : `${h} tickets`} you already have.` : `${MAX} is the most for one event. Remove one to choose another.`) };
+// ---- Premier Suites: booked whole, with the number of guests
+const suiteQ = id => ({ sec: id, suite: true, n: 1 }), suiteWord = id => stateOf(suiteQ(id)), inCart = id => picks().find(q => q.suite && q.sec === id);
+const suiteSays = id => isBooked(suiteQ(id)) ? 'Your booked suite' : { free: 'Free', taken: 'Taken', pending: 'Pending, someone is checking out', resale: 'Resale, same price', mine: 'In your cart' }[suiteWord(id)];
+const guestsOf = id => inCart(id)?.guests || S.guests[S.show + '/' + id] || suiteOf(id).seats;
+/** the colours of the suites, in the live 3D and on their numbers */
+function setSuites() { W3?.setSuiteStates?.(id => isOpen(id, S.show) ? suiteWord(id) : 'closed'); for (const t of tag) if (isS(t.id)) t.e.classList.toggle('mi', suiteWord(t.id) === 'mine') }
+function takeSuite(q) {
+  const P = picks(), i = P.findIndex(p => same(p, q)), n = placeName(q.sec);
+  if (i >= 0) P.splice(i, 1); else { if (!canBuy(q, S.show)) return false; if (!B.need(S.show, `${S.show}/${q.sec}`)) return false; const h = B.suite(S.show); if (h) return say(h.own ? `You already have ${placeName(h.id)} for this event. One suite is the most.` : `One suite is the most for one event. Remove ${placeName(h.id)} first.`), false; P.push(suiteAt(q.sec, q.guests || guestsOf(q.sec))) }
+  S.last = i >= 0 ? P.at(-1) || null : P.at(-1); $('#sr').textContent = i >= 0 ? `${n} removed` : `${n} chosen for ${plural(P.at(-1).guests, 'guest')}`; changed(q.sec); return true;
+}
+function setGuests(id, d) { const n = clamp(guestsOf(id) + d, 1, suiteOf(id).seats), q = inCart(id); S.guests[S.show + '/' + id] = n; if (q) { q.guests = n; B.saveCart() } $('#sr').textContent = plural(n, 'guest'); paint(false) }
 // standing places have no number: an area simply holds one more or one less
 function step(id, d) { const P = picks(), n = inArea(id); if (d > 0) { if (!B.need(S.show, `${S.show}/${id}/stand`)) return false; if (B.room(S.show) < 1) return full_(), false; if (n >= info(id, S.show).left) return say('No more places here.'), false; const q = { sec: id, stand: true, n: n + 1 }; P.push(q); S.last = q } else { const i = P.findLastIndex(q => q.sec === id); if (i < 0) return false; P.splice(i, 1); S.last = P.at(-1) || null } $('#sr').textContent = `${plural(inArea(id), 'place')} in ${placeName(id)}, ${things(P)} in total`; changed(); return true }
 function changed(sec) { B.saveCart(); if (sec) states(sec); plan0?.show && plan0.refresh(); paint(false); dirty = 9 }
@@ -308,23 +344,27 @@ function changed(sec) { B.saveCart(); if (sec) states(sec); plan0?.show && plan0
 let down_ = false; for (const n of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(n, () => down_ = n === 'pointerdown', true);
 function drift() {
   setTimeout(drift, 24000 + Math.random() * 20000); if (document.hidden || down_ || turned.size > 11 || !['aerial', 'section', 'seat'].includes(S.mode) || B.busy || S.finder || gsap.isTweening(T)) return;
+  if (isS(S.sec) || Math.random() < .08) { const L = suitesOf(S.show).filter(id => stateOf(suiteQ(id)) === 'pending'), id = isS(S.sec) ? S.sec : L[0]; if (L.includes(id)) settle(suiteQ(id), Math.random() < .45 ? 'free' : 'taken'); return }
   const O = openOf(S.show), sec = S.sec && !isV(S.sec) ? S.sec : O[Math.floor(Math.random() * O.length)], L = SECTIONS[sec].list.filter(q => isPending(q, S.show)); if (!L.length) return; settle(L[Math.floor(Math.random() * L.length)], Math.random() < .45 ? 'free' : 'taken');
 }
 function settle(q, end) {
-  turned.set(S.show + '/' + key(q), end); K.put('sessionStorage', 'pa-turned', [...turned]); states(q.sec); dirty = 9; if (S.sec !== q.sec) return; plan0?.show && plan0.refresh(); if (S.mode === 'section' || (S.mode === 'seat' && !S.cmp && S.seat.row === q.row)) paint(false);
+  turned.set(S.show + '/' + key(q), end); K.put('sessionStorage', 'pa-turned', [...turned]); states(q.sec); dirty = 9; if (S.sec !== q.sec) return; plan0?.show && plan0.refresh(); if (S.mode === 'section' || (S.mode === 'seat' && !S.cmp && S.seat.row === q.row)) paint(false); if (q.suite) return void ($('#sr').textContent = `${long(q)} ${end === 'free' ? 'is free again' : 'is now taken'}`);
   $('#sr').textContent = `${long(q)} ${end === 'free' ? 'is free again' : 'is now taken'}`; const e = $(`.st[data-q="${key(q)}"],.strip [data-q="${key(q)}"]`, ui); if (e && !reduced) gsap.fromTo(e, { opacity: .25 }, { opacity: 1, duration: 1, clearProps: 'opacity' });
 }
 let sayT; function say(m) { const t = $('#toast'); t.textContent = m; clearTimeout(sayT); gsap.to(t, { autoAlpha: 1, y: 0, startAt: { y: 14 }, duration: D(.3) }); sayT = setTimeout(() => gsap.to(t, { autoAlpha: 0, y: 8, duration: D(.3) }), 3200) }
 
 // ---- panels --------------------------------------------------------------------------------------------------------------------------------
-const word = id => isV(id) ? 'place' : 'seat', openText = id => `Open ${isV(id) ? placeName(id) : 'section ' + id}`;
-const card = () => { const id = S.lit || '203', i = info(id, S.show); return portrait()
+const word = id => isV(id) ? 'place' : 'seat', openText = id => `Open ${isV(id) || isS(id) ? placeName(id) : 'section ' + id}`;
+const card = () => { const id = S.lit || '203', i = info(id, S.show); if (isS(id)) return suiteCard(id, i); return portrait()
   ? `<div data-card><div class="row"><span class="big">${placeName(id)}</span><span class="big"><span class="m sm" style="font-weight:400;letter-spacing:0">From</span> ${php(i.lo)}</span></div><div class="m" style="margin-top:2px">${i.level}, ${i.resale ? leftOf(i) : plural(i.left, word(id)) + ' left'}</div><a class="btn w" style="margin-top:12px" href="#${S.show}/${id}">${openText(id)}</a></div>`
   : `<a class="card glass" data-card href="#${S.show}/${id}" aria-label="${openText(id)}, ${i.level}, ${i.left} of ${i.total} ${word(id)}s left${i.resale ? `, ${i.resale} on resale` : ''}, from ${php(i.lo)}"><span><span class="big" style="display:block">${placeName(id)}</span><span class="m" style="display:block">${isV(id) ? 'No seats, on the floor' : i.level}</span><span class="m sm" style="display:block;margin-top:6px">${i.left} of ${i.total} ${i.resale ? `free, ${i.resale} resale` : `${word(id)}s left`}</span></span><span class="r"><span class="m sm" style="display:block">From</span><span class="big">${php(i.lo)}</span></span></a>` };
+const suiteCard = (id, i) => portrait()
+  ? `<div data-card><div class="row"><span class="big">${placeName(id)}</span><span class="big">${php(i.lo)}</span></div><div class="m" style="margin-top:2px">${suiteSays(id)}. ${i.seats} seats, booked whole</div><a class="btn w" style="margin-top:12px" href="#${S.show}/${id}">${openText(id)}</a></div>`
+  : `<a class="card glass cs" data-card href="#${S.show}/${id}" aria-label="${openText(id)}, ${suiteSays(id).toLowerCase()}, ${i.seats} seats, ${php(i.lo)} for the whole suite"><span style="flex:1"><span class="big" style="display:block">${placeName(id)}</span><span class="row"><span class="m">${suiteWord(id) === 'pending' ? 'Pending' : suiteSays(id)}</span><span class="big">${php(i.lo)}</span></span><span class="m sm row"><span>Lounge and ${i.seats} seats</span><span>Whole suite</span></span></span></a>`;
 const review = (c = '') => picks().length ? `<a class="btn ${c}" data-k="cart" href="#${S.show}/cart">Cart, ${things(picks())}</a>` : '';
 // looking around needs nothing. Choosing needs an account and a turn, so whoever has none sees the way there instead
 const join = (c = '') => { const s = B.step(S.show); return s ? `<button class="btn ${c}" data-act="join" data-k="join">${s === 'window' ? 'Use this window' : K.inLine(S.show) ? 'Back to the line' : 'Join the line'}</button>` : '' };
-function chips(sec) { return picks().length ? `<div class="picks" role="group" aria-label="Chosen places">${picks().map(q => `<span class="pk"><a href="${url(q)}" aria-label="See the view from ${full(q)}">${q.sec === sec || q.stand ? '' : q.sec + ' '}${name(q)}</a><button class="x" data-act="drop" data-q="${key(q)}" aria-label="Remove ${full(q)}">${I.x}</button></span>`).join('')}</div>` : '' }
+function chips(sec) { return picks().length ? `<div class="picks" role="group" aria-label="Chosen places">${picks().map(q => `<span class="pk"><a href="${url(q)}" aria-label="See the view from ${full(q)}">${q.sec === sec || q.stand || q.suite ? '' : q.sec + ' '}${name(q)}</a><button class="x" data-act="drop" data-q="${key(q)}" aria-label="Remove ${full(q)}">${I.x}</button></span>`).join('')}</div>` : '' }
 function rowNow(sec) { const R = SECTIONS[sec].rows, free = r => R[r].some(free_); return S.row[sec] = R[S.row[sec]] ? S.row[sec] : S.last?.sec === sec ? S.last.row : Object.keys(R).find(free) || 'A' }
 // one row, big enough for a thumb. Seat 1 is on the right, as in the picture above it: the camera faces the stand
 function strip(sec) {
@@ -338,7 +378,7 @@ const flat = {}; function flatOf(sec) {
   return flat[sec] = { at, w: Math.max(...P.map(p => p[0])) - x0, h: Math.max(...P.map(p => p[1])) - y0 };
 }
 function seatMap(sec) {
-  const F = flatOf(sec), R = SECTIONS[sec].rows, cur = S.last?.sec === sec && !S.last.stand ? key(S.last) : S.from?.sec === sec ? key(S.from) : null; let first = cur;
+  const F = flatOf(sec), R = SECTIONS[sec].rows, cur = S.last?.sec === sec && !S.last.stand && !S.last.suite ? key(S.last) : S.from?.sec === sec ? key(S.from) : null; let first = cur;
   const pos = ([x, y]) => `--x:${x.toFixed(2)};--y:${y.toFixed(2)}`, word = q => isBooked(q) ? 'already yours' : picked(q) ? 'in your cart' : free_(q) ? php(pr(q)) + (isResale(q, S.show) ? ', resale' : '') : stateOf(q);
   return `<div class="smap" data-w="${F.w}" data-h="${F.h}">${Object.entries(R).map(([row, L]) => `<div role="group" aria-label="Row ${row}">${L.map(q => { const s = stateOf(q), k = key(q); first ??= k; return `<button class="st ${s === 'mine' ? isBooked(q) ? 'bk' : 'y' : s === 'free' ? 'f' : s === 'resale' ? 'r' : s === 'pending' ? 'p' : 't'} ${S.from && same(S.from, q) ? 'was' : ''}" style="${pos(F.at.get(q))}" data-act="mapseat" data-q="${k}" data-k="m${k}" tabindex="${k === first ? 0 : -1}" aria-label="Row ${row}, seat ${q.n}, ${word(q)}" ${picked(q) ? 'aria-pressed="true"' : ''} ${s === 'taken' || s === 'pending' ? 'aria-disabled="true"' : ''}>${['taken', 'pending', 'resale'].includes(s) ? '' : q.n}</button>` }).join('')}</div>${(() => { const a = F.at.get(L[0]), z = F.at.get(L.at(-1)); return `<i class="rl" style="${pos(a)};--d:1" aria-hidden="true">${row}</i><i class="rl" style="${pos(z)};--d:-1" aria-hidden="true">${row}</i>` })()}`).join('')}</div>`;
 }
@@ -350,6 +390,8 @@ const free_ = q => canBuy(q, S.show);
 // the nearest free seat further along: this row first, then the rest of the section
 const nextFree = q => { const L = SECTIONS[q.sec].list, i = L.indexOf(q); return [...L.slice(i + 1), ...L.slice(0, i)].find(s => free_(s) && !picked(s)) || null };
 const planBtn = (c = 'q') => `<a class="btn ${c}" href="#${S.show}/plan" data-k="plan">Seat plan and prices</a>`;
+// the way to the suites from above. It also tells what the ring of small fields is
+const suiteBtn = (t, c = '') => `<button class="btn q ${c}" data-act="finder" data-tab="best" data-suite="1" data-k="suites" aria-label="${PREMIER}">${t}</button>`;
 const H = {
   home() { return '' }, about() { return '' },
   account() { return '<div class="ah"></div>' }, link() { return '<div class="ah"></div>' }, profile() { return '' },
@@ -359,15 +401,15 @@ const H = {
   plan() { return planPage() }, line() { return '<div class="qh"></div>' },
   aerial() {
     const s = SHOWS[S.show];
-    const intro = `<div class="intro"><h1 tabindex="-1">Pick your ${isGame(S.show) ? 'seat' : 'spot'} from above.</h1><p class="ev"><b>${s.artist ? `<a href="#${S.show}/about" data-k="about" aria-label="${fullName(s)}, about the group">${fullName(s)} ${I.r}</a>` : fullName(s)}</b> <span class="m">${portrait() ? s.short : s.date}</span></p>${portrait() ? '' : `<div class="go">${join()}<button class="btn ${B.step(S.show) ? 'q' : ''}" data-act="finder" data-tab="list" data-k="find">Choose a section</button><button class="btn q" data-act="finder" data-tab="best" data-k="best">Best seats</button>${planBtn()}</div>`}</div>`;
-    if (portrait()) return S.finder ? finder() : intro + `<div class="sheet glass">${card()}<div class="btns">${B.step(S.show) ? planBtn('q s').replace('Seat plan and prices', 'Plan and prices') + join('q s') : planBtn('q s')}</div><div class="btns"><button class="btn q s" data-act="finder" data-tab="list" data-k="find">All sections</button><button class="btn q s" data-act="finder" data-tab="best" data-k="best">Best seats</button></div></div>`;
-    return S.finder ? finder() : intro + card() + `<a class="more" href="#below" data-act="more">What each level sees ${I.d}</a><p class="key"><i></i>Free<i class="t"></i>Taken</p>`;
+    const intro = `<div class="intro"><h1 tabindex="-1">Pick your ${isGame(S.show) ? 'seat' : 'spot'} from above.</h1><p class="ev"><b>${s.artist ? `<a href="#${S.show}/about" data-k="about" aria-label="${fullName(s)}, about the group">${fullName(s)} ${I.r}</a>` : fullName(s)}</b> <span class="m">${portrait() ? s.short : s.date}</span></p>${portrait() ? '' : `<div class="go">${join()}<button class="btn ${B.step(S.show) ? 'q' : ''}" data-act="finder" data-tab="list" data-k="find">Choose a section</button><button class="btn q" data-act="finder" data-tab="best" data-suite="" data-k="best">Best seats</button>${planBtn()}${join() ? '' : suiteBtn(PREMIER)}</div>`}</div>`;
+    if (portrait()) return S.finder ? finder() : intro + `<div class="sheet glass">${card()}<div class="btns">${B.step(S.show) ? planBtn('q s').replace('Seat plan and prices', 'Plan and prices') + join('q s') : planBtn('q s')}</div><div class="btns"><button class="btn q s" data-act="finder" data-tab="list" data-k="find">All sections</button><button class="btn q s" data-act="finder" data-tab="best" data-suite="" data-k="best">Best seats</button>${suiteBtn('Suites', 's')}</div></div>`;
+    return S.finder ? finder() : intro + card() + `<a class="more" href="#below" data-act="more">What each level sees ${I.d}</a><p class="key"><button class="link" data-act="finder" data-tab="best" data-suite="1" data-k="ksuites">${tightS() ? '' : `Numbers 1 to ${SUITES.length}: `}${PREMIER}</button><i></i>Free<i class="t"></i>Taken</p>`;
   },
   section() {
-    if (isV(S.sec)) return area(); const s = S.sec, i = info(s, S.show), P = picks(), here = SECTIONS[s].list.filter(mine).length, last = S.last && picked(S.last) ? S.last : P.at(-1), first = P.length === 1 && !viewed.has(key(P[0]));
+    if (isS(S.sec)) return suitePanel(); if (isV(S.sec)) return area(); const s = S.sec, i = info(s, S.show), P = picks(), here = SECTIONS[s].list.filter(mine).length, last = S.last && picked(S.last) ? S.last : P.at(-1), first = P.length === 1 && !viewed.has(key(P[0]));
     const free = SECTIONS[s].list.filter(q => isFree(q, S.show) && !picked(q)).length, rs = SECTIONS[s].list.filter(q => stateOf(q) === 'resale').length, wait_ = SECTIONS[s].list.filter(q => stateOf(q) === 'pending').length, tk = i.total - free - rs - wait_ - here, go_ = join(portrait() ? '' : 'w');
     if (portrait()) return `<div class="sheet glass sec-s ${S.wide ? 'tall' : ''}"><div class="row" style="align-items:center"><div><h2 tabindex="-1" style="font-size:24px">Section ${s}</h2><div class="m">${i.level}, ${leftOf(i)}</div></div>${arrows(s)}</div>${S.wide ? `<div class="mid">${seatMap(s)}</div>` : ''}<div style="margin-top:8px">${strip(s)}</div>
-      ${P.length ? `<div class="btns"><a class="btn q" href="${url(last)}">See from ${last.sec === s || last.stand ? '' : last.sec + ' '}${name(last)}</a>${review()}</div>` : go_ ? `<div class="btns">${go_}</div>` : ''}<button class="link" style="width:100%;justify-content:center;margin:4px 0 -8px" data-act="wide" data-k="wide" aria-expanded="${S.wide}">${S.wide ? 'Show one row' : `Show all ${i.total} seats`}</button></div>`;
+      ${P.length ? `<div class="btns"><a class="btn q" href="${url(last)}">See from ${last.sec === s || last.stand || last.suite ? '' : last.sec + ' '}${name(last)}</a>${review()}</div>` : go_ ? `<div class="btns">${go_}</div>` : ''}<button class="link" style="width:100%;justify-content:center;margin:4px 0 -8px" data-act="wide" data-k="wide" aria-expanded="${S.wide}">${S.wide ? 'Show one row' : `Show all ${i.total} seats`}</button></div>`;
     const lg = (a, b, c) => `<span>${a}<b>${c}</b> ${b}</span>`, words = P.length ? '' : go_ ? `<p class="m sm" style="margin-bottom:12px">Tap a free seat to look from it. To choose seats, join the line first.</p>${go_}` : `<p class="m sm">${S.tap === 'see' ? `Tap a free seat to look from it.` : `Tap up to ${MAX} free seats.`} The list and the picture show the same seats.</p>`;
     return `<div class="panel glass wide"><div class="hd"><h2 tabindex="-1">Section ${s}</h2>${arrows(s)}</div><div class="m" style="margin-top:2px">${SHOWS[S.show].name}. ${i.level}, ${i.total} seats</div>
       <div class="mid">${seatMap(s)}</div><div class="lg2">${lg('<i class="f"></i>', 'free', free)}${lg('<i class="r"></i>', 'resale', rs)}${lg('<i class="p"></i>', 'pending', wait_)}${lg('<i class="t"></i>', 'taken', tk)}${lg('<i class="y"></i>', 'yours', here)}</div>
@@ -376,7 +418,7 @@ const H = {
       ${P.length ? (first ? `<div class="nb" style="margin:0"><a class="btn q" href="${url(last)}">See the view</a>${review()}</div>` : review('w')) : ''}</div></div>`;
   },
   seat() {
-    if (isV(S.sec)) return standing(); const q = S.seat, v = view(q, S.show), p = picked(q), bk = isBooked(q), free = free_(q), rs = !p && isResale(q, S.show), ph = photoFor(q), pin = S.pin, pd = !bk && !p && isPending(q, S.show);
+    if (isS(S.sec)) return suiteLook(); if (isV(S.sec)) return standing(); const q = S.seat, v = view(q, S.show), p = picked(q), bk = isBooked(q), free = free_(q), rs = !p && isResale(q, S.show), ph = photoFor(q), pin = S.pin, pd = !bk && !p && isPending(q, S.show);
     if (S.cmp && pin) return compare();
     const main = bk ? `<a class="btn w" style="margin-top:14px" href="#profile/tickets">This seat is yours</a>` : !free ? `<button class="btn w" style="margin-top:14px" disabled>${pd ? 'Someone is checking out' : 'This seat is taken'}</button>` : p ? `<a class="btn w" style="margin-top:14px" data-k="main" href="#${S.show}/cart">Cart, ${things(picks())}</a>` : `<button class="btn w" style="margin-top:14px" data-act="choose" data-k="main">${B.step(S.show) && !S.guest ? 'Join the line to choose' : 'Choose this seat'}</button>`;
     // the seats right beside this one, taken or not: nothing is jumped over in silence
@@ -407,16 +449,47 @@ function standing() {
     <div style="margin-top:10px">${spotChips()}</div></div>
     <div class="here glass">${mini(portrait() ? 92 : 168, S.show, { lit: q.sec, seat: q, cone: 1 })}<div class="sm m" style="margin-top:6px">Tap to stand elsewhere</div></div>${!ph?.exact && !live() && wState !== 'loading' ? '<div class="pill glass">Drawn view</div>' : ''}`;
 }
-const slide = (id, v, k) => { const [a, b] = span(), x = v ?? b; return `<input id="${id}" type="range" min="${a}" max="${b}" step="500" value="${x}" data-in="${k}" style="--p:${(x - a) / (b - a) * 100}%">` }, FL = () => ({ ...(standsOf(S.show).length ? { V: 'Standing' } : {}), 2: 'Lower Box', 4: 'Upper Box', 5: 'General' });
-function finder() {
-  const t = S.finder; return `<div class="finder glass" role="region" aria-label="Find seats"><header><h2 tabindex="-1" style="font-size:24px">${t === 'list' ? 'Sections' : 'Best seats for me'}</h2><button class="ic" data-act="close" aria-label="Close">${I.x}</button></header>
-  <div class="tabs" role="group" aria-label="How to find seats"><button data-act="finder" data-tab="list" data-k="fl" aria-pressed="${t === 'list'}">Sections</button><button data-act="finder" data-tab="best" data-k="fb" aria-pressed="${t === 'best'}">Best for me</button></div>
-  ${t === 'list' ? `<div class="fl"><div class="chips" role="group" aria-label="Level">${Object.entries(FL()).sort((a, b) => (b[0] === 'V') - (a[0] === 'V')).map(([k, v]) => `<button class="chip" style="flex:1;padding:0 4px" data-act="level" data-l="${k}" data-k="lv${k}" aria-pressed="${!!S.levels[k]}">${v}</button>`).join('')}</div><div><label class="lab" for="mx"><span>Price up to</span><output id="mxo">${php(S.max ?? span()[1])}</output></label>${slide('mx', S.max, 'max')}</div></div><div class="list">${secList()}</div>`
-    : `<div class="fl"><div><div class="lab"><span>Together</span></div><div class="chips" role="group" aria-label="Seats together">${[1, 2, 3, 4].map(n => `<button class="chip" style="flex:1;padding:0" data-act="bn" data-n="${n}" data-k="bn${n}" aria-pressed="${S.best.n === n}">${n}</button>`).join('')}</div></div><div><label class="lab" for="bm"><span>Each up to</span><output id="bmo">${php(S.best.max ?? span()[1])}</output></label>${slide('bm', S.best.max, 'bmax')}</div><div class="chips" role="group" aria-label="What matters most">${[['close', 'Closest'], ['straight', 'Straight on'], ['cheap', 'Cheapest']].map(([k, v]) => `<button class="chip" style="flex:1;padding:0 6px" data-act="by" data-v="${k}" data-k="by${k}" aria-pressed="${S.best.by === k}">${v}</button>`).join('')}</div>${standsOf(S.show).length ? `<button class="chip" data-act="standok" data-k="standok" aria-pressed="${S.best.stand}">Standing is fine</button>` : ''}</div><div class="list" aria-live="polite">${recs()}</div>`}</div>`;
+// ---- a suite: from its front, from one of its seats, and from inside the lounge -----------------------------------------------------------------------
+const VIEW = { seats: 'From the seats', lounge: 'Inside the lounge' };
+const guestStep = id => { const n = guestsOf(id), most = suiteOf(id).seats; return `<div class="step" role="group" aria-label="Guests in ${placeName(id)}"><span>Guests<small>Up to ${most}</small></span><button data-act="guest" data-d="-1" data-k="g-" aria-label="One guest less" ${n > 1 ? '' : 'disabled'}>${I.minus}</button><b aria-live="polite">${n}</b><button data-act="guest" data-d="1" data-k="g+" aria-label="One guest more" ${n < most ? '' : 'disabled'}>${I.plus}</button></div>` };
+/** what can be done with it now: the same words as for a seat */
+function suiteDo(id) {
+  const w = suiteWord(id); if (isBooked(suiteQ(id))) return '<a class="btn w" href="#profile/tickets">This suite is yours</a>'; if (inCart(id)) return `${guestStep(id)}<a class="btn w" style="margin-top:10px" data-k="main" href="#${S.show}/cart">Cart, ${things(picks())}</a>`;
+  if (w === 'taken' || w === 'pending') return `<button class="btn w" disabled>${w === 'pending' ? 'Someone is checking out' : 'This suite is taken'}</button>`;
+  return B.step(S.show) && !S.guest ? '<button class="btn w" data-act="suite" data-k="main">Join the line to choose</button>' : `${guestStep(id)}<button class="btn w" style="margin-top:10px" data-act="suite" data-k="main">Choose this suite</button>`;
 }
-const secList = () => { const L = ids().filter(passes); return L.length ? Object.entries({ ...(standsOf(S.show).length ? { V: 'VIP Standing' } : {}), ...LEVELS }).sort((a, b) => (b[0] === 'V') - (a[0] === 'V')).map(([k, v]) => { const G = L.filter(s => s[0] === k); return G.length ? `<h3>${v}, ${plural(G.length, k === 'V' ? 'area' : 'section')}</h3>` + G.map(s => { const i = info(s, S.show); return `<a class="li ${s === S.lit ? 'on' : ''}" href="#${S.show}/${s}" data-s="${s}" data-k="li${s}"><b>${s}</b><span class="m">${i.left} of ${i.total} ${i.resale ? `free, ${i.resale} resale` : 'left'}</span><span><span class="vh">from </span>${php(i.lo)}</span></a>` }).join('') : '' }).join('') : '<p class="m" style="padding:12px">No section fits. Raise the price or add a level.</p>' };
+const dropSuite = id => inCart(id) ? '<button class="btn q s" data-act="suite" data-k="un">Remove suite</button>' : '';
+const suiteNote = id => { const w = suiteWord(id), L = []; if (w === 'pending' && !inCart(id)) L.push(PEND); if (w === 'resale') L.push(RESALE); if (suiteSide(id, S.show)) L.push('This suite sees the stage from the side.'); return L.map(t => `<p class="sm" style="margin-top:8px">${t}</p>`).join('') };
+const suiteShots = id => `<div class="sv">${Object.entries(VIEW).map(([v, t]) => { const p = photoOf(id, S.show, { view: v }); return `<a href="#${S.show}/${id}/${v}" data-k="v${v}" aria-label="${t}, ${placeName(id)}">${p ? `<img src="${p.src + V_}" alt="" decoding="async">` : '<i></i>'}<span>${t}</span>${p && !p.own ? `<small>Picture: Suite ${p.from.slice(1)}</small>` : ''}</a>` }).join('')}</div>`;
+const tag_ = id => { const w = suiteWord(id); return w === 'free' ? '' : `<span class="tkn">${isBooked(suiteQ(id)) ? 'Yours' : { taken: 'Taken', pending: 'Pending', resale: 'Resale', mine: 'In your cart' }[w]}</span>` };
+function suitePanel() {
+  const id = S.sec, i = info(id, S.show), n = placeName(id);
+  if (portrait()) return `<div class="sheet glass sec-s suite"><div class="row" style="align-items:center"><div><h2 tabindex="-1" style="font-size:24px">${n}</h2><div class="m">${inCart(id) ? '' : { taken: 'Taken. ', pending: 'Pending. ', resale: 'Resale. ', free: 'Free. ' }[suiteWord(id)] || ''}${i.seats} seats, ${php(i.lo)}</div></div>${arrows(id)}</div>${suiteNote(id)}${suiteShots(id)}<div style="margin-top:12px">${suiteDo(id)}</div>${dropSuite(id) && `<div class="xt">${dropSuite(id)}</div>`}</div>`;
+  return `<div class="panel glass suite"><div class="hd"><h2 tabindex="-1">${n}</h2>${arrows(id)}</div><div class="m" style="margin-top:4px">Between Lower and Upper Box</div>
+    <div class="mid">${suiteShots(id)}<p class="note">Private lounge with sofas behind glass, and ${i.seats} seats of its own in two rows.</p>${suiteNote(id)}<div class="mapbox">${mini(200, S.show, { lit: id })}</div></div>
+    <div class="bot"><div class="row" style="margin-bottom:12px;align-items:center"><span><span class="big">${php(i.lo)}</span><span class="m sm" style="display:block">Whole suite</span></span>${tag_(id)}</div>${suiteDo(id)}${dropSuite(id) && `<div class="xt">${dropSuite(id)}</div>`}</div></div>`;
+}
+function suiteLook() {
+  const q = S.seat, id = q.sec, v = view(q, S.show), i = info(id, S.show), ph = photoFor(q), far = ph && !ph.exact; let note = '';
+  if (far) note = S.near || !live() ? `<div class="pill glass"><span>View from ${placeName(ph.from)}, ${ph.by}</span>${live() ? ` <button class="link" style="color:#fff;white-space:nowrap" data-act="near">Back to Suite ${id.slice(1)}</button>` : ''}</div>` : `<button class="pill glass" data-act="near" data-k="near">Detailed view from ${placeName(ph.from)}, ${ph.by}</button>`; else if (!ph && !live() && wState !== 'loading') note = '<div class="pill glass">Drawn view</div>';
+  return `<div class="seatp glass suite"><div class="row"><h2 tabindex="-1">${placeName(id)}</h2>${tag_(id)}</div><div class="m" style="margin-top:3px"><span style="white-space:nowrap">${php(i.lo)}</span> for the whole suite, <span style="white-space:nowrap">${i.seats} seats</span></div>${q.view === 'seats' ? facts(v) : ''}${suiteNote(id)}
+    <div class="chips" role="group" aria-label="Where to look from" style="margin:14px 0 10px">${Object.entries(VIEW).map(([k, t]) => `<button class="chip" style="flex:1;padding:0 6px" data-act="look" data-v="${k}" data-k="lk${k}" aria-pressed="${q.view === k}">${t}</button>`).join('')}</div>${suiteDo(id)}${dropSuite(id) && `<div class="xt">${dropSuite(id)}</div>`}</div>
+    <div class="here glass">${mini(portrait() ? 92 : 168, S.show, { lit: id, seat: q, cone: 1 })}<div class="sm m" style="margin-top:6px">You are here</div></div>${note}`;
+}
+function suiteRecs() {
+  recL = bestSuites(S.show, { n: S.best.guests, by: S.best.by }); if (recL.length) queueMicrotask(() => light(recL[0].sec));
+  return recL.length ? recL.map((r, i) => `<div class="rec" data-s="${r.sec}"><span class="big" style="font-size:18px">${placeName(r.sec)}</span><span style="font-weight:500">${php(r.price)}</span><span class="m sm" style="grid-column:1/-1">Whole suite with lounge, ${suiteOf(r.sec).seats} seats. ${r.stage.toFixed(0)} m to the ${goal()}. ${r.side}.${suiteWord(r.sec) === 'resale' ? ' On resale, same price.' : ''}</span><div class="acts"><button class="btn s" data-act="take" data-i="${i}" data-k="tk${i}">Take this suite</button><a class="btn q s" href="#${S.show}/${r.sec}/seats">See the view</a></div></div>`).join('') : `<p class="m" style="padding:12px">No free suite for ${plural(S.best.guests, 'guest')}. Try fewer guests.</p>`;
+}
+const slide = (id, v, k) => { const [a, b] = span(), x = v ?? b; return `<input id="${id}" type="range" min="${a}" max="${b}" step="500" value="${x}" data-in="${k}" style="--p:${(x - a) / (b - a) * 100}%">` }, FL = () => LV().map(([k, v]) => [k, { V: 'Standing', 2: 'Lower', S: 'Suites', 4: 'Upper', 5: 'General' }[k] || v]);
+function finder() {
+  const t = S.finder; return `<div class="finder glass" role="region" aria-label="Find seats"><header><h2 tabindex="-1" style="font-size:24px">${t === 'list' ? 'Sections' : S.best.suite ? PREMIER : 'Best seats for me'}</h2><button class="ic" data-act="close" aria-label="Close">${I.x}</button></header>
+  <div class="tabs" role="group" aria-label="How to find seats"><button data-act="finder" data-tab="list" data-k="fl" aria-pressed="${t === 'list'}">Sections</button><button data-act="finder" data-tab="best" data-k="fb" aria-pressed="${t === 'best'}">Best for me</button></div>
+  ${t === 'list' ? `<div class="fl"><div class="chips" role="group" aria-label="Level">${FL().map(([k, v]) => `<button class="chip" style="flex:1;padding:0 4px" data-act="level" data-l="${k}" data-k="lv${k}" aria-pressed="${!!S.levels[k]}">${v}</button>`).join('')}</div><div><label class="lab" for="mx"><span>Price up to</span><output id="mxo">${php(S.max ?? span()[1])}</output></label>${slide('mx', S.max, 'max')}</div></div><div class="list">${secList()}</div>`
+    : `<div class="fl"><div class="chips" role="group" aria-label="What to book">${[[false, 'Seats'], [true, 'A whole suite']].map(([v, t]) => `<button class="chip" style="flex:1" data-act="bsuite" data-v="${v}" data-k="bs${v}" aria-pressed="${S.best.suite === v}">${t}</button>`).join('')}</div>${S.best.suite ? `<div class="step" role="group" aria-label="Guests"><span>Guests</span><button data-act="bg" data-d="-1" data-k="bg-" aria-label="One guest less" ${S.best.guests > 1 ? '' : 'disabled'}>${I.minus}</button><b aria-live="polite">${S.best.guests}</b><button data-act="bg" data-d="1" data-k="bg+" aria-label="One guest more" ${S.best.guests < suiteSum(S.show).max ? '' : 'disabled'}>${I.plus}</button></div>` : `<div><div class="lab"><span>Together</span></div><div class="chips" role="group" aria-label="Seats together">${[1, 2, 3, 4].map(n => `<button class="chip" style="flex:1;padding:0" data-act="bn" data-n="${n}" data-k="bn${n}" aria-pressed="${S.best.n === n}">${n}</button>`).join('')}</div></div><div><label class="lab" for="bm"><span>Each up to</span><output id="bmo">${php(S.best.max ?? span()[1])}</output></label>${slide('bm', S.best.max, 'bmax')}</div>`}<div class="chips" role="group" aria-label="What matters most">${[['close', 'Closest'], ['straight', 'Straight on'], ['cheap', 'Cheapest']].map(([k, v]) => `<button class="chip" style="flex:1;padding:0 6px" data-act="by" data-v="${k}" data-k="by${k}" aria-pressed="${S.best.by === k}">${v}</button>`).join('')}</div>${standsOf(S.show).length && !S.best.suite ? `<button class="chip" data-act="standok" data-k="standok" aria-pressed="${S.best.stand}">Standing is fine</button>` : ''}</div><div class="list" aria-live="polite">${recs()}</div>`}</div>`;
+}
+const secList = () => { const L = ids().filter(passes); return L.length ? LV().map(([k, v]) => { const G = L.filter(s => s[0] === k); if (k === 'S' && G.length) return `<h3>${v}, ${G.length} to book, each one whole</h3>` + G.map(s => { const i = info(s, S.show); return `<a class="li ${s === S.lit ? 'on' : ''}" href="#${S.show}/${s}" data-s="${s}" data-k="li${s}" aria-label="${placeName(s)}, ${i.seats} seats, ${suiteSays(s).toLowerCase()}, ${php(i.lo)}"><b>${s.slice(1)}</b><span class="m">${i.seats} seats${suiteWord(s) === 'free' ? '' : suiteWord(s) === 'mine' ? ', yours' : ', resale'}</span><span>${php(i.lo)}</span></a>` }).join(''); return G.length ? `<h3>${v}, ${plural(G.length, k === 'V' ? 'area' : 'section')}</h3>` + G.map(s => { const i = info(s, S.show); return `<a class="li ${s === S.lit ? 'on' : ''}" href="#${S.show}/${s}" data-s="${s}" data-k="li${s}"><b>${s}</b><span class="m">${i.left} of ${i.total} ${i.resale ? `free, ${i.resale} resale` : 'left'}</span><span><span class="vh">from </span>${php(i.lo)}</span></a>` }).join('') : '' }).join('') : '<p class="m" style="padding:12px">No section fits. Raise the price or add a level.</p>' };
 let recL = [];
-function recs() { recL = best(S.show, { ...S.best, max: S.best.max ?? 1e9 }); if (recL.length) queueMicrotask(() => light(recL[0].sec)); return recL.length ? recL.map((r, i) => { const a = r.seats[0].n, b = r.seats.at(-1).n; return `<div class="rec" data-s="${r.sec}"><span class="big" style="font-size:18px">${r.stand ? placeName(r.sec) : `${r.sec}, row ${r.row}, ${a === b ? 'seat ' + a : `seats ${a} ${b - a > 1 ? 'to' : 'and'} ${b}`}`}</span><span style="font-weight:500">${php(r.price * r.seats.length)}</span><span class="m sm" style="grid-column:1/-1">${r.stand ? `${plural(r.seats.length, 'standing place')}, no seat. ${r.stage.toFixed(0)} m to the stage from the front.` : `${LEVELS[r.sec[0]]}. ${r.stage.toFixed(0)} m to the ${goal()}. ${r.side}.${r.seats.some(q => isResale(q, S.show)) ? ' On resale, same price.' : ''}`}</span><div class="acts"><button class="btn s" data-act="take" data-i="${i}" data-k="tk${i}">Take ${a === b ? r.stand ? 'this place' : 'this seat' : 'these'}</button><a class="btn q s" href="${url(r.seats[r.seats.length >> 1])}">See the view</a></div></div>` }).join('') : `<p class="m" style="padding:12px">No ${plural(S.best.n)} together at that price. Try fewer seats or a higher price.</p>` }
+function recs() { if (S.best.suite) return suiteRecs(); recL = best(S.show, { ...S.best, max: S.best.max ?? 1e9 }); if (recL.length) queueMicrotask(() => light(recL[0].sec)); return recL.length ? recL.map((r, i) => { const a = r.seats[0].n, b = r.seats.at(-1).n; return `<div class="rec" data-s="${r.sec}"><span class="big" style="font-size:18px">${r.stand ? placeName(r.sec) : `${r.sec}, row ${r.row}, ${a === b ? 'seat ' + a : `seats ${a} ${b - a > 1 ? 'to' : 'and'} ${b}`}`}</span><span style="font-weight:500">${php(r.price * r.seats.length)}</span><span class="m sm" style="grid-column:1/-1">${r.stand ? `${plural(r.seats.length, 'standing place')}, no seat. ${r.stage.toFixed(0)} m to the stage from the front.` : `${LEVELS[r.sec[0]]}. ${r.stage.toFixed(0)} m to the ${goal()}. ${r.side}.${r.seats.some(q => isResale(q, S.show)) ? ' On resale, same price.' : ''}`}</span><div class="acts"><button class="btn s" data-act="take" data-i="${i}" data-k="tk${i}">Take ${a === b ? r.stand ? 'this place' : 'this seat' : 'these'}</button><a class="btn q s" href="${url(r.seats[r.seats.length >> 1])}">See the view</a></div></div>` }).join('') : `<p class="m" style="padding:12px">No ${plural(S.best.n)} together at that price. Try fewer seats or a higher price.</p>` }
 function compare() {
   const A = S.pin, B = S.seat, one = q => { const v = view(q, S.show), p = picked(q); return `<article><img data-shot="${key(q)}" alt="View from section ${q.sec}, ${long(q)}" ${shotAttr(q)}><div class="in"><div class="row"><h2>${long(q)}</h2><span class="big">${php(pr(q))}</span></div><div class="m" style="margin-top:3px">Section ${q.sec}. ${v.side}. ${v.stage.toFixed(0)} m to the ${goal()}, ${v.limited ? 'limited view' : v.screen.toFixed(0) + ` m to the ${isGame(S.show) ? 'scoreboard' : 'screen'}`}.</div><small class="m" data-note="${key(q)}">${shots.get(S.show + key(q))?.note || ''}</small>${free_(q) ? `<button class="btn w ${p ? 'q' : ''}" data-act="both" data-q="${key(q)}">${p ? 'In your cart' : 'Choose ' + name(q)}</button>` : `<button class="btn w" disabled>${isPending(q, S.show) ? 'Pending' : 'Taken'}</button>`}</div></article>` };
   return `<h2 class="vh" tabindex="-1">Compare two views</h2><div class="cmp">${one(A)}${one(B)}</div>`;
@@ -432,11 +505,11 @@ function planPage() {
 }
 function planList() {
   const G = {}; for (const t of tiers(S.show)) (G[t.name] ??= []).push(t);
-  return `<div class="ppt" role="group" aria-label="Prices. Choose one to light up its sections">${Object.entries(G).map(([n, L]) => `<h2>${n}</h2><div class="pg">${L.map(t => `<button data-act="tier" data-t="${t.id}" data-k="t${t.id}" aria-pressed="${S.tier === t.id}">${sw(t.id)}<b>${php(t.price)}</b><span class="m">${t.rows}<span class="cm">, </span></span><span class="m lf">${t.left.toLocaleString('en-US')} left</span></button>`).join('')}</div>`).join('')}</div>
-    <div class="ppf"><p class="m sm">${isGame(S.show) ? 'Every section is open. The floor stands round the court are not sold here.' : 'Dark sections are behind the stage and closed.'}</p><label><span class="vh">Go to a section</span><select data-psel><option value="">${portrait() ? 'Section' : 'Choose a section'}</option>${standsOf(S.show).length ? `<optgroup label="VIP Standing">${standsOf(S.show).map(id => `<option value="${id}">${placeName(id)}</option>`).join('')}</optgroup>` : ''}${Object.entries(LEVELS).map(([k, v]) => `<optgroup label="${v}">${openOf(S.show).filter(s => s[0] === k).map(s => `<option value="${s}">Section ${s}</option>`).join('')}</optgroup>`).join('')}</select></label></div>`;
+  return `<div class="ppt" role="group" aria-label="Prices. Choose one to light up its sections">${Object.entries(G).map(([n, L]) => L[0].id === 'S0' ? `<h2 class="sh">${n}</h2><div class="pg one">${L.map(t => `<button data-act="tier" data-t="S0" data-k="tS0" aria-pressed="${S.tier === 'S0'}">${sw('S0')}<b><span class="sn">${n}, </span>${php(t.price)} to ${php(t.hi)}</b><span class="m">${t.rows}, one price<span class="cm">, </span></span><span class="m lf">${t.left} free${t.resale ? `, ${t.resale} resale` : ''}</span></button>`).join('')}</div>` : `<h2>${n}</h2><div class="pg">${L.map(t => `<button data-act="tier" data-t="${t.id}" data-k="t${t.id}" aria-pressed="${S.tier === t.id}">${sw(t.id)}<b>${php(t.price)}</b><span class="m">${t.rows}<span class="cm">, </span></span><span class="m lf">${t.left.toLocaleString('en-US')} left</span></button>`).join('')}</div>`).join('')}</div>
+    <div class="ppf"><p class="m sm">${isGame(S.show) ? 'Every section and suite is open. Suites in grey are taken. The floor stands round the court are not sold here.' : 'Dark sections and suites are behind the stage and closed. Suites in grey are taken.'}</p><label><span class="vh">Go to a section</span><select data-psel><option value="">${portrait() ? 'Section' : 'Choose a section'}</option>${standsOf(S.show).length ? `<optgroup label="VIP Standing">${standsOf(S.show).map(id => `<option value="${id}">${placeName(id)}</option>`).join('')}</optgroup>` : ''}<optgroup label="${PREMIER}">${suitesOf(S.show).map(id => `<option value="${id}">${placeName(id)}</option>`).join('')}</optgroup>${Object.entries(LEVELS).map(([k, v]) => `<optgroup label="${v}">${openOf(S.show).filter(s => s[0] === k).map(s => `<option value="${s}">Section ${s}</option>`).join('')}</optgroup>`).join('')}</select></label></div>`;
 }
 function planSec(id) {
-  const i = info(id, S.show), n = inArea(id); let rows;
+  const i = info(id, S.show), n = inArea(id); if (isS(id)) return `<div class="pps"><button class="link" data-act="allprices" data-k="allp">${I.l} All prices</button><h2 class="big2">${placeName(id)}</h2><p class="m">${suiteSays(id)}</p><ul><li>${sw('S0')}<span>Whole suite<br><span class="m sm">${i.seats} seats, up to ${i.seats} guests</span></span><b>${php(i.lo)}</b></li></ul><a class="btn w" data-k="open" href="#${S.show}/${id}">${openText(id)}</a></div>`; let rows;
   if (isV(id)) rows = [[tierOf(id, '', S.show), 'Each person', i.lo, i.left, 0]];
   else { const G = {}, R = SECTIONS[id].rows; for (const row in R) { const t = tierOf(id, row, S.show), g = G[t] ??= [row, row, price(id, row, S.show), 0, 0]; g[1] = row; g[3] += R[row].filter(q => isFree(q, S.show)).length; g[4] += R[row].filter(q => isResale(q, S.show)).length } rows = Object.entries(G).map(([t, [a, b, p, l, z]]) => [t, a === b ? `Row ${a}` : `Rows ${a} to ${b}`, p, l, z]) }
   return `<div class="pps"><button class="link" data-act="allprices" data-k="allp">${I.l} All prices</button><h2 class="big2">${placeName(id)}</h2><p class="m">${isV(id) ? 'On the floor, standing only' : i.level}${n ? `. ${n} in your cart` : ''}</p>
@@ -444,7 +517,7 @@ function planSec(id) {
 }
 function planShow() {
   if (!pp) { pp = new PricePlan(ppHost, { onPick: id => { S.psec = id; S.tier = null; paint(false); $('.big2', ui)?.scrollIntoView({ block: 'nearest' }) }, onHover: id => { if (!S.tier) pp.light(null); pp.g.querySelector('.hov')?.classList.remove('hov'); if (id) pp.g.querySelector(`g[data-s="${id}"]`)?.classList.add('hov') } }) }
-  $('.ppm', ui).append(ppHost); pp.setShow(S.show); pp.light(S.tier && [S.tier]); pp.select(S.psec); const l = $('.ppl', ui).getBoundingClientRect(), o = stage.getBoundingClientRect(); pp.pad = portrait() ? { l: 4, r: 4, t: 4, b: 4 } : { l: 16, r: 16, t: box.H < 560 ? 10 : 24, b: box.H < 560 ? 10 : 24 }; pp.draw();
+  $('.ppm', ui).append(ppHost); pp.setShow(S.show); pp.refresh(id => suiteWord(id) === 'mine'); pp.light(S.tier && [S.tier]); pp.select(S.psec); const l = $('.ppl', ui).getBoundingClientRect(), o = stage.getBoundingClientRect(); pp.pad = portrait() ? { l: 4, r: 4, t: 4, b: 4 } : { l: 16, r: 16, t: box.H < 560 ? 10 : 24, b: box.H < 560 ? 10 : 24 }; pp.draw();
 }
 // ---- the top line (menu.js): events, seat plan, cart, account ------------------------------------------------------------------------------------
 const first = () => S.me.name.split(' ')[0];
@@ -453,7 +526,7 @@ const tickets = k => { if (!SHOWS[k]) return go(k); if (B.step(k)) B.need(k, k);
 const top = openMenu({ host: $('.top'), on: { tickets, signOut: () => B.logout() } });
 const listing = () => Object.entries(LISTED).map(([id, e]) => { const on = !!SHOWS[id], i = on && sum(id); return { id, name: e.name, title: e.title, short: e.short, img: e.img ? e.img + '?v=2' : picOf(id), sale: on, ...(on ? { from: php(i.lo), left: i.left, unit: isGame(id) ? 'seat' : 'place' } : {}) } });
 function paintTop() {
-  const m = S.mode, small = portrait() || box.W < 1000, back = { section: [S.show, 'Whole arena'], plan: [S.show, 'Whole arena'], seat: S.cmp ? [url(S.seat).slice(1), 'Close comparison', 'uncmp'] : [`${S.show}/${S.seat?.sec}`, `${portrait() ? '' : 'Back to '}${S.seat?.stand ? placeName(S.seat.sec) : (portrait() ? 'Section ' : 'section ') + S.seat?.sec}`] }[m];
+  const m = S.mode, small = portrait() || box.W < 1000, back = { section: [S.show, 'Whole arena'], plan: [S.show, 'Whole arena'], seat: S.cmp ? [url(S.seat).slice(1), 'Close comparison', 'uncmp'] : [`${S.show}/${S.seat?.sec}`, `${portrait() ? '' : 'Back to '}${S.seat?.stand || S.seat?.suite ? placeName(S.seat.sec) : (portrait() ? 'Section ' : 'section ') + S.seat?.sec}`] }[m];
   top.paint({ events: listing, me: S.me, known: S.known, mode: m, show: m === 'about' ? S.page : S.show, current: ['aerial', 'plan', 'section', 'seat', 'about'].includes(m), plan: `#${S.show}/plan`, back, small, bare: ['line', 'profile'].includes(m), account: !['account', 'link'].includes(m), lose: S.me ? B.leaveText() : '',
     cart: ['home', 'about', 'events', 'aerial', 'plan', 'section', 'seat'].includes(m) ? B.button(PAGES.includes(m) || m === 'events') : '' });
 }
@@ -500,7 +573,7 @@ async function openEvent(k, from, swap) {
 
 let painted = '';
 function paint(anim = true) {
-  const id = [S.mode, S.sec, S.mode === 'seat' && key(S.seat), S.finder, S.cmp, S.mode === 'seat' && S.seat.stand && 'stand', ['plan', 'line'].includes(S.mode) && S.show, S.mode === 'about' && S.page].join(), fresh = id !== painted, hadFocus = ui.contains(document.activeElement), k = document.activeElement?.dataset?.k, sc = $$('.rows,.strip,.list,.mid-c', ui).map(e => [e.className.split(' ')[0], e.scrollLeft, e.scrollTop]);
+  const id = [S.mode, S.sec, S.mode === 'seat' && key(S.seat), S.finder, S.cmp, S.mode === 'seat' && S.seat.stand && 'stand', S.mode === 'seat' && S.seat.view, ['plan', 'line'].includes(S.mode) && S.show, S.mode === 'about' && S.page].join(), fresh = id !== painted, hadFocus = ui.contains(document.activeElement), k = document.activeElement?.dataset?.k, sc = $$('.rows,.strip,.list,.mid-c', ui).map(e => [e.className.split(' ')[0], e.scrollLeft, e.scrollTop]);
   if (!fresh && ['line', 'account', 'link', ...PAGES].includes(S.mode)) { if (page?.mode === 'home') page.api?.update({ me: S.me, events: page.data() }); return paintTop() }   // these run themselves; a form someone is typing in is never redrawn
   painted = id; ui.innerHTML = H[S.mode](); paintTop(); if (PAGES.includes(S.mode)) { openPage(); return } if (S.mode === 'account') B.account(ui.firstElementChild); if (S.mode === 'link') B.follow(ui.firstElementChild); if (S.mode === 'plan') planShow(); if (S.mode === 'line') lineUp(); if (S.mode === 'events' && S.me) later(() => load('queue').catch(() => { })); fitCards(); fitMap();
   if (!fresh) sc.forEach(([c, x, y]) => { const e = $('.' + c, ui); if (e) { e.scrollLeft = x; e.scrollTop = y } });
@@ -513,10 +586,10 @@ function paint(anim = true) {
 // ---- pictures of a seat's view: path-traced if there is one, else the live 3D, else drawn --------------------------------------------------------
 const shotAttr = q => { const s = shots.get(S.show + key(q)); return s ? `src="${s.src}"` : `src="data:image/gif;base64,R0lGODlhAQABAAAAACw="` };
 async function shot(q0) {
-  const show = S.show, id = show + key(q0), q = q0.stand ? spotOf(q0.sec) : q0; if (shots.has(id)) return shots.get(id); await viewsP; const p = photoFor(q); let r = null, sure = true;
+  const show = S.show, id = show + key(q0), q = q0.stand ? spotOf(q0.sec) : q0.suite ? suiteSpot(q0.sec, 'seats', show) : q0; if (shots.has(id)) return shots.get(id); await viewsP; const p = photoFor(q); let r = null, sure = true;
   if (!p?.exact) for (let i = 0; i < 60 && wState === 'loading'; i++) await wait(100); if (S.show !== show) return null;
   if (p?.exact) r = { src: p.src + V_, note: '' };
-  else if (W3 && !lacks.has(show) && (!q.stand || W3.toSpot)) { if (W3.show !== show) await stageFor(show); await wait(30); if (S.show !== show) return null; let src = null; try { src = W3?.photo(q.stand ? { x: q.x, y: q.y, z: q.z, yaw: q.yaw } : q) } catch { } if (src) r = { src, note: '' } }
+  else if (W3 && !lacks.has(show) && (!q.stand || W3.toSpot) && (!q.suite || W3.toSuite)) { if (W3.show !== show) await stageFor(show); await wait(30); if (S.show !== show) return null; let src = null; try { src = W3?.photo(q.suite ? { suite: q.sec } : q.stand ? { x: q.x, y: q.y, z: q.z, yaw: q.yaw } : q) } catch { } if (src) r = { src, note: '' } }
   if (!r) { sure = wState !== 'loading'; if (p) r = { src: p.src + V_, note: photoText(p, q.sec) }; else { const c = document.createElement('canvas'); c.width = 960; c.height = 540; drawView(c, q, S.show); r = { src: c.toDataURL('image/jpeg', .8), note: `Drawn view from ${full(q)}` } } }
   if (sure) shots.set(id, r); return r;
 }
@@ -528,15 +601,16 @@ const stand = (q, show) => { const p = photoOf(q.sec, show); return p ? { src: p
 // ---- actions ---------------------------------------------------------------------------------------------------------------------------------------------
 const refit = () => flyT(aerialT(), .5, 'power3.out').then(drawMap);
 const A = {
-  finder(d) { S.finder = d.tab; intent(); if (S.mode !== 'aerial') { go(S.show); return } paint(); dims(); light(S.lit, true); if (portrait()) { window.scrollTo(0, 0); refit() } },
+  finder(d) { S.finder = d.tab; if ('suite' in d) S.best.suite = !!d.suite; intent(); if (S.mode !== 'aerial') { go(S.show); return } paint(); dims(); light(S.lit, true); if (portrait()) { window.scrollTo(0, 0); refit() } },
   close() { S.finder = null; paint(); $('[data-k=find]')?.focus({ preventScroll: true }); light(S.lit, true); if (portrait()) refit() },
   level(d) { S.levels[d.l] = !S.levels[d.l]; $(`[data-l="${d.l}"]`).setAttribute('aria-pressed', S.levels[d.l]); $('.list').innerHTML = secList(); dims() },
   standok() { S.best.stand = !S.best.stand; paint(false) }, less(d) { step(d.id, -1) }, plus(d) { step(d.id, 1) }, spot(d) { const p = spotAt(S.sec, S.show, +d.i); S.spot[S.show + '/' + S.sec] = p; if (S.mode === 'seat') route(); else go(url(p)) },
   tier(d) { S.tier = S.tier === d.t ? null : d.t; paint(false) }, allprices() { S.psec = null; paint(false); $('.ppl h1', ui)?.focus({ preventScroll: true }) }, zin() { pp.zoom(pp.z * 1.6) }, zout() { pp.zoom(pp.z / 1.6) },
+  bsuite(d) { S.best.suite = d.v === 'true'; paint(false) }, bg(d) { S.best.guests = clamp(S.best.guests + +d.d, 1, suiteSum(S.show).max); paint(false) }, guest(d) { setGuests(S.sec, +d.d) }, suite() { takeSuite(suiteQ(S.sec)) }, look(d) { go(`${S.show}/${S.sec}/${d.v}`, S.mode === 'seat') },
   join() { B.need(S.show, location.hash.slice(1) || S.show) }, 
  
   bn(d) { S.best.n = +d.n; paint(false) }, by(d) { S.best.by = d.v; paint(false) },
-  take(d) { const r = recL[+d.i], at = `${S.show}/${r.sec}`; if (!B.need(S.show, r.stand ? at + '/stand' : url(r.seats[0]).slice(1))) return; const L = r.stand ? r.seats : r.seats.filter(q => !picked(q)); if (L.length > B.room(S.show)) return full_(); if (r.stand) for (const q of L) step(r.sec, 1); else { picks().push(...L); S.last = r.seats[0]; changed(r.sec) } say(`${things(r.seats)} in your cart, ${isV(r.sec) ? placeName(r.sec) : 'section ' + r.sec}.`); go(`${S.show}/${r.sec}`) },
+  take(d) { const r = recL[+d.i], at = `${S.show}/${r.sec}`; if (r.suite) { if (inCart(r.sec) || takeSuite(r.seats[0])) { say(`${placeName(r.sec)} is in your cart.`); go(at) } return } if (!B.need(S.show, r.stand ? at + '/stand' : url(r.seats[0]).slice(1))) return; const L = r.stand ? r.seats : r.seats.filter(q => !picked(q)); if (L.length > B.room(S.show)) return full_(); if (r.stand) for (const q of L) step(r.sec, 1); else { picks().push(...L); S.last = r.seats[0]; changed(r.sec) } say(`${things(r.seats)} in your cart, ${isV(r.sec) ? placeName(r.sec) : 'section ' + r.sec}.`); go(`${S.show}/${r.sec}`) },
   tap(d) { S.tap = d.v; paint(false) }, wide() { S.wide = !S.wide; paint(false); firstFree() }, mapseat(d) { const q = unkey(d.q); if (portrait() && S.row[S.sec] !== q.row) S.row[S.sec] = q.row; if (!mine(q) && !free_(q)) { nope(q); return paint(false) } if (portrait() && !B.may(S.show) && !isBooked(q)) return go(url(q)); if (portrait()) { if (!isBooked(q)) toggle(q); const e = $(`.strip [data-k="s${q.n}"]`, ui); if (e) e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.clientWidth / 2 } else tapSeat(q) }, row(d) { S.row[S.sec] = d.r; const x = $('.rows').scrollLeft; paint(false); $('.rows').scrollLeft = x; firstFree() }, seat(d) { const q = unkey(d.q); if (!mine(q) && !free_(q)) nope(q); else if (!B.may(S.show)) go(url(q)); else toggle(q) },
   drop(d) { toggle(unkey(d.q)) }, choose() { toggle(S.seat) }, both(d) { toggle(unkey(d.q)) },
   pin() { S.pin = S.pin && same(S.pin, S.seat) ? null : S.seat; paint(false); if (S.pin) { shot(S.seat); say(`${name(S.seat)} is kept. Open another seat and compare the two.`) } }, cmp() { S.cmp = true; scene.classList.add('soft'); paint() }, uncmp() { S.cmp = false; paint(); scenes(true) },
@@ -578,44 +652,45 @@ function route() {
   else if (!isShow) { mode = 'home'; if (hash && hash !== 'home') put('home') }   // the bare address is the homepage
   else if (['plan', 'line'].includes(b)) mode = b;
   else if (standOf(b, a)) { mode = c === 'stand' ? 'seat' : 'section'; sec = b; S.lit = b; if (mode === 'seat') seat = spotOf(b, a) }
+  else if (suiteOf(b)) { S.lit = b; if (!isOpen(b, a)) { note = `${placeName(b)} is behind the stage and closed for this concert.`; S.lit = '203'; put(a) } else { sec = b; mode = ['seats', 'lounge'].includes(c) ? 'seat' : 'section'; if (mode === 'seat') seat = suiteSpot(b, c, a); else if (c) put(`${a}/${b}`) } }
   else if (Object.hasOwn(SECTIONS, b)) { if (!isOpen(b, a)) { note = `Section ${b} is behind the stage and closed for this concert.`; history.replaceState(null, '', '#' + a) } else { mode = 'section'; sec = b; S.lit = b; const m = /^([A-Z])-(\d+)$/.exec(c || ''); if (m && (seat = seatOf(b, m[1], +m[2]))) mode = 'seat'; else if (c) history.replaceState(null, '', `#${a}/${b}`) } }
   else if (b) history.replaceState(null, '', '#' + a);   // no such place: the arena, under its own address
   const swap = show !== was.show; if (mode !== 'aerial') S.finder = null; if (mode !== 'plan' || swap) { S.psec = null; S.tier = null } if (swap) { S.max = S.best.max = null; S.pin = null; S.last = S.picks[show].at(-1) || null }
-  if (seat) S.from = seat; else if (sec !== S.from?.sec) S.from = null; if (mode !== 'account' && mode !== 'link') B.closeForm(); if (!lay && !['account', 'link', 'line', 'profile'].includes(mode)) S.at = location.hash.slice(1) || 'home'; if (queue && (mode !== 'line' || swap)) { queue.destroy(); queue = null } Object.assign(S, { show, mode, sec, seat }); body.dataset.mode = mode; if (page && (S.mode !== page.mode || S.page !== page.id)) shutPage(); if (sec && !isV(sec)) S.row[sec] = seat ? seat.row : S.row[sec]; S.near = false; if (opener && mode !== 'aerial') { opener.remove(); opener = null }
-  if (swap && box.cam) { project(); S.row = seat && !isV(sec) ? { [sec]: seat.row } : {} }
+  if (seat) S.from = seat; else if (sec !== S.from?.sec) S.from = null; if (mode !== 'account' && mode !== 'link') B.closeForm(); if (!lay && !['account', 'link', 'line', 'profile'].includes(mode)) S.at = location.hash.slice(1) || 'home'; if (queue && (mode !== 'line' || swap)) { queue.destroy(); queue = null } Object.assign(S, { show, mode, sec, seat }); body.dataset.mode = mode; if (page && (S.mode !== page.mode || S.page !== page.id)) shutPage(); if (sec && !isV(sec) && !isS(sec)) S.row[sec] = seat ? seat.row : S.row[sec]; S.near = false; if (opener && mode !== 'aerial') { opener.remove(); opener = null }
+  if (swap && box.cam) { project(); S.row = seat && !isV(sec) && !isS(sec) ? { [sec]: seat.row } : {} }
   const lock = mode !== 'aerial' && !PAGES.includes(mode); if (lock !== root.classList.contains('locked') || PAGES.includes(mode) !== PAGES.includes(was.mode) || (mode === 'about' && was.mode === 'home')) { root.classList.toggle('locked', lock); scrollTo(0, 0); layout(); window.ScrollTrigger?.refresh() }
-  document.title = { home: 'Phoebe’s Arena: see the show from your seat', about: `${fullName(LISTED[S.page] || SHOWS[show])} at Phoebe’s Arena`, account: S.me ? 'Verify your account' : S.known ? 'Sign in' : 'Create your account', link: 'Keep your place', profile: 'Your profile', events: 'What are you coming to see?', aerial: `${SHOWS[show].name} at Phoebe’s Arena`, plan: `Seat plan and prices, ${SHOWS[show].name}`, line: `Waiting room, ${SHOWS[show].name}`, section: `${placeName(sec || '')}, ${SHOWS[show].name}`, seat: seat && `${seat.stand ? 'View' : long(seat)}, ${isV(sec) ? placeName(sec) : 'section ' + sec}` }[mode] + (['aerial', ...PAGES].includes(mode) ? '' : ' | Phoebe’s Arena'); if (!lay) S.name = document.title;
+  document.title = { home: 'Phoebe’s Arena: see the show from your seat', about: `${fullName(LISTED[S.page] || SHOWS[show])} at Phoebe’s Arena`, account: S.me ? 'Verify your account' : S.known ? 'Sign in' : 'Create your account', link: 'Keep your place', profile: 'Your profile', events: 'What are you coming to see?', aerial: `${SHOWS[show].name} at Phoebe’s Arena`, plan: `Seat plan and prices, ${SHOWS[show].name}`, line: `Waiting room, ${SHOWS[show].name}`, section: `${placeName(sec || '')}, ${SHOWS[show].name}`, seat: seat && isS(sec) ? `${VIEW[seat.view]}, ${placeName(sec)}` : seat && `${seat.stand ? 'View' : long(seat)}, ${isV(sec) ? placeName(sec) : 'section ' + sec}` }[mode] + (['aerial', ...PAGES].includes(mode) ? '' : ' | Phoebe’s Arena'); if (!lay) S.name = document.title;
   paint(); plate(S.opening); drawMap();
   if (swap && booted) { plan0?.show && plan0.setShow(show); belowShow(); if (W3 && !['aerial', ...BARE].includes(was.mode) && ['section', 'seat'].includes(mode)) gsap.to(veil, { opacity: 1, duration: D(.28), onComplete: async () => { for (let i = 0; W3 && W3.show !== S.show && !lacks.has(S.show) && i < 200; i++) { await stageFor(S.show); if (W3 && W3.show !== S.show) await wait(40) } allStates(); states(S.sec || '203'); gsap.to(veil, { opacity: 0, duration: D(.7), delay: D(.1) }) } }); else if (W3) { stageFor(show); allStates() } }
   if (['section', 'seat', 'aerial'].includes(mode) && (booted || mode !== 'aerial')) mode === 'aerial' ? soon() : intent();
   if (booted || mode !== 'aerial') scenes(!booted, BARE.includes(was.mode) || (swap && mode === 'aerial')); if (note) say(note); if (mode === 'profile') B.profile(S.tab); if (lay) B[lay](show);
   booted = true;
 }
-const allStates = () => { if (W3) for (const id of ORDER) W3.setStates(id, (row, n) => state3(seatOf(id, row, n))) };
+const allStates = () => { setSuites(); if (W3) for (const id of ORDER) W3.setStates(id, (row, n) => state3(seatOf(id, row, n))) };
 addEventListener('hashchange', route);
 let rz; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(layout) });
 
 // ---- below the fold: what an event looks like from each level, and the way to the plan ----------------------------------------------------------------
-const pickView = (lv, show, first) => { if (lv === 'V') { const id = standsOf(show).find(s => photoOf(s, show)) || 'V1', p = photoOf(id, show), q = spotOf(id, show); return p ? { ...p, sec: id, q } : { sec: id, q } } const L = { 2: ['206', '205', '217', '203', '204', '202', '201'], 4: ['405', '418', '407', '402', '404', '401'], 5: ['501', '522', '505', '517', '503A', '506'] }[lv]; for (const s of [...(first ? [first] : []), ...L, ...openOf(show).filter(s => s[0] === lv)]) { const p = photoOf(s, show); if (p && seatOf(s, p.row, p.n)) return { ...p, q: seatOf(s, p.row, p.n) } } const s = L[0], R = SECTIONS[s].rows.C; return { sec: s, row: 'C', n: 9, q: R[8] } };
-const range = lv => { const O = ids().filter(s => s[0] === lv), V = lv === 'V' ? O.flatMap(s => standOf(s, S.show).spots.map((_, i) => spotAt(s, S.show, i))) : O.flatMap(s => SECTIONS[s].list), v = V.map(q => view(q, S.show)); return { a: Math.min(...v.map(x => x.stage)), b: Math.max(...v.map(x => x.stage)), lo: Math.min(...v.map(x => x.up)), hi: Math.max(...v.map(x => x.up)), n: lv === 'V' ? O.reduce((a, s) => a + standOf(s, S.show).cap, 0) : V.length, p: Math.min(...O.map(s => info(s, S.show).lo)) } };
+const pickView = (lv, show, first) => { if (lv === 'S') { const id = suitesOf(show).find(s => suitePic(s, show, 'seats').own && !suiteSide(s, show) && +s.slice(1) > 10), q = suiteSpot(id, 'seats', show), p = photoOf(id, show, q); return p ? { ...p, q } : { sec: id, q } } if (lv === 'V') { const id = standsOf(show).find(s => photoOf(s, show)) || 'V1', p = photoOf(id, show), q = spotOf(id, show); return p ? { ...p, sec: id, q } : { sec: id, q } } const L = { 2: ['206', '205', '217', '203', '204', '202', '201'], 4: ['405', '418', '407', '402', '404', '401'], 5: ['501', '522', '505', '517', '503A', '506'] }[lv]; for (const s of [...(first ? [first] : []), ...L, ...openOf(show).filter(s => s[0] === lv)]) { const p = photoOf(s, show); if (p && seatOf(s, p.row, p.n)) return { ...p, q: seatOf(s, p.row, p.n) } } const s = L[0], R = SECTIONS[s].rows.C; return { sec: s, row: 'C', n: 9, q: R[8] } };
+const range = lv => { if (lv === 'S') { const u = suiteSum(S.show); return { ...u, p: u.lo } } const O = ids().filter(s => s[0] === lv), V = lv === 'V' ? O.flatMap(s => standOf(s, S.show).spots.map((_, i) => spotAt(s, S.show, i))) : O.flatMap(s => SECTIONS[s].list), v = V.map(q => view(q, S.show)); return { a: Math.min(...v.map(x => x.stage)), b: Math.max(...v.map(x => x.stage)), lo: Math.min(...v.map(x => x.up)), hi: Math.max(...v.map(x => x.up)), n: lv === 'V' ? O.reduce((a, s) => a + standOf(s, S.show).cap, 0) : V.length, p: Math.min(...O.map(s => info(s, S.show).lo)) } };
 let lv = '2', below = false;
 function levels() {
-  const E = Object.entries({ ...LEVELS, ...(standsOf(S.show).length ? { V: 'VIP Standing' } : {}) }).sort((a, b) => (b[0] === 'V') - (a[0] === 'V')); if (!E.some(([k]) => k === lv)) lv = '2';
-  $('#lvl').innerHTML = E.map(([k, v]) => { const r = range(k); return `<button class="l" data-lv="${k}" aria-pressed="${k === lv}"><b class="row"><span>${v}</span><span>From ${php(r.p)}</span></b><p>${k === 'V' ? `On the floor, ${r.a.toFixed(0)} to ${r.b.toFixed(0)} m from the stage. ${r.n.toLocaleString('en-US')} places, no seats.` : `${r.lo.toFixed(0)} to ${r.hi.toFixed(0)} m above the floor, ${r.a.toFixed(0)} to ${r.b.toFixed(0)} m from the ${goal()}. ${r.n.toLocaleString('en-US')} seats.`}</p></button>` }).join('');
-  const p = pickView(lv, S.show, { 2: '204' }[lv]); pic($('#pics'), p, S.show); $('#cap').innerHTML = `<span>${p.src ? 'Detailed view' : 'Drawn view'} from ${lv === 'V' ? placeName(p.sec) : `section ${p.sec}, row ${p.row}, seat ${p.n}`}</span><a class="link" style="color:#fff" href="${url(p.q)}">${lv === 'V' ? 'Stand there' : 'Sit there'} ${I.r}</a>`;
+  const E = LV(); if (!E.some(([k]) => k === lv)) lv = '2';
+  $('#lvl').innerHTML = E.map(([k, v]) => { const r = range(k); return `<button class="l" data-lv="${k}" aria-pressed="${k === lv}"><b class="row"><span>${v}</span><span>From ${php(r.p)}</span></b><p>${k === 'S' ? `Between Lower and Upper Box. ${r.open} suites, each with a private lounge and ${r.min} to ${r.max} seats of its own. Booked whole.` : k === 'V' ? `On the floor, ${r.a.toFixed(0)} to ${r.b.toFixed(0)} m from the stage. ${r.n.toLocaleString('en-US')} places, no seats.` : `${r.lo.toFixed(0)} to ${r.hi.toFixed(0)} m above the floor, ${r.a.toFixed(0)} to ${r.b.toFixed(0)} m from the ${goal()}. ${r.n.toLocaleString('en-US')} seats.`}</p></button>` }).join('');
+  const p = pickView(lv, S.show, { 2: '204' }[lv]); pic($('#pics'), p, S.show); $('#cap').innerHTML = `<span>${p.src ? 'Detailed view' : 'Drawn view'} from ${lv === 'V' || lv === 'S' ? placeName(p.sec) : `section ${p.sec}, row ${p.row}, seat ${p.n}`}</span><a class="link" style="color:#fff" href="${url(p.q)}">${lv === 'V' ? 'Stand there' : lv === 'S' ? 'Look around' : 'Sit there'} ${I.r}</a>`;
 }
 function buildBelow() {
   $('#below').innerHTML = `<section class="sec" aria-labelledby="h-lv"><h2 id="h-lv">What each level sees.</h2><p class="lede" id="lvd"></p><div class="lv"><div id="lvl"></div><div class="pw"><div class="pics" id="pics"></div><div class="cap" id="cap"></div></div></div></section>
   <section class="sec" aria-labelledby="h-plan"><div class="pt"><div><h2 id="h-plan">Every price on one plan.</h2><p class="lede" id="pld"></p><p id="plb" style="margin-top:26px"></p></div><a id="plt" aria-hidden="true" tabindex="-1"></a></div></section>`;
-  $('#foot').innerHTML = `<div><a class="brand" href="#home">${$('.brand svg').outerHTML}<span>Phoebe’s Arena</span></a><nav aria-label="Footer"><a href="#events">All events</a><a href="#profile/tickets">My tickets</a></nav></div><div><p>This is a demo. Phoebe’s Arena and its events are samples, and so are the prices and the places left.</p><p>Nothing is sold here and no payment is taken. Your account, tickets and receipts stay in this browser and are sent nowhere. Suites are not bookable. Distances are measured in a straight line.</p></div>`;
+  $('#foot').innerHTML = `<div><a class="brand" href="#home">${$('.brand svg').outerHTML}<span>Phoebe’s Arena</span></a><nav aria-label="Footer"><a href="#events">All events</a><a href="#profile/tickets">My tickets</a></nav></div><div><p>This is a demo. Phoebe’s Arena and its events are samples, and so are the prices and the places left.</p><p>Nothing is sold here and no payment is taken. Your account, tickets and receipts stay in this browser and are sent nowhere. Distances are measured in a straight line.</p></div>`;
   below = true; belowShow(); viewsP.then(levels);
   if (window.ScrollTrigger && !reduced) { for (const e of $$('.sec h2,.lv,#plt')) gsap.from(e, { y: 46, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: e, start: 'top 92%', once: true } }); gsap.to(scene, { yPercent: 14, ease: 'none', scrollTrigger: { trigger: '#stage', start: 'top top', end: 'bottom top', scrub: true, onLeaveBack: s => gsap.set(scene, { clearProps: 'transform' }) } }) }
 }
-function pic(host, p, show, w = 1280) { const old = [...host.children]; let e; if (p.src) { e = new Image(); e.src = p.src + V_; e.alt = `The ${isGame(show) ? 'court' : 'stage'} from ${isV(p.sec) ? placeName(p.sec) : `section ${p.sec}, row ${p.row}, seat ${p.n}`}`; e.loading = 'lazy' } else { e = document.createElement('canvas'); e.width = w; e.height = w * .5625; e.setAttribute('role', 'img'); e.setAttribute('aria-label', `Drawn view from ${isV(p.sec) ? placeName(p.sec) : `section ${p.sec}, row ${p.row}, seat ${p.n}`}`); drawView(e, p.q, show) } host.append(e); const go = () => gsap.fromTo(e, { opacity: 0 }, { opacity: 1, duration: D(.6), onComplete: () => old.forEach(o => o.remove()) }); e.tagName === 'IMG' && !e.complete ? (e.onload = go) : go() }
+function pic(host, p, show, w = 1280) { const old = [...host.children]; let e; if (p.src) { e = new Image(); e.src = p.src + V_; e.alt = `The ${isGame(show) ? 'court' : 'stage'} from ${isV(p.sec) || isS(p.sec) ? placeName(p.sec) : `section ${p.sec}, row ${p.row}, seat ${p.n}`}`; e.loading = 'lazy' } else { e = document.createElement('canvas'); e.width = w; e.height = w * .5625; e.setAttribute('role', 'img'); e.setAttribute('aria-label', `Drawn view from ${isV(p.sec) || isS(p.sec) ? placeName(p.sec) : `section ${p.sec}, row ${p.row}, seat ${p.n}`}`); drawView(e, p.q, show) } host.append(e); const go = () => gsap.fromTo(e, { opacity: 0 }, { opacity: 1, duration: D(.6), onComplete: () => old.forEach(o => o.remove()) }); e.tagName === 'IMG' && !e.complete ? (e.onload = go) : go() }
 function belowShow() {
   if (!below) return; const n = ids(), i = sum(S.show), g = isGame(S.show);
   $('#lvd').textContent = g ? 'Higher seats take in every play at once. Lower seats bring you to the players.' : 'Higher seats take in the whole floor and the full light show. Lower seats trade that for faces, and standing puts you in the crowd.';
-  $('#pld').textContent = `${plural(openOf(S.show).length, 'section')}${g ? ' all round the court' : ` and ${plural(standsOf(S.show).length, 'standing area')}`}, coloured by price. ${php(i.lo)} to ${php(i.hi)}, ${plural(i.left, 'place')} free${i.resale ? ` and ${i.resale} on resale` : ''}.`; $('#plb').innerHTML = planBtn(''); $('#plt').href = `#${S.show}/plan`; $('#plt').innerHTML = `<svg class="price" viewBox="-50 -56 100 112" aria-hidden="true">${priceArt(S.show, 'pt')}</svg>`; $('#plt .tx').setAttribute('font-size', 2.1); levels();
+  $('#pld').textContent = `${plural(openOf(S.show).length, 'section')}${g ? ' all round the court' : ` and ${plural(standsOf(S.show).length, 'standing area')}`}, coloured by price. ${php(i.lo)} to ${php(i.hi)}, ${plural(i.left, 'place')} free${i.resale ? ` and ${i.resale} on resale` : ''}. ${(u => `${plural(u.open, 'Premier Suite')}, booked whole from ${php(u.lo)}.`)(suiteSum(S.show))}`; $('#plb').innerHTML = planBtn(''); $('#plt').href = `#${S.show}/plan`; $('#plt').innerHTML = `<svg class="price" viewBox="-53 -59 106 118" aria-hidden="true">${priceArt(S.show, 'pt')}</svg>`; $('#plt .tx').setAttribute('font-size', 2.1); levels();
 }
 $('#below').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b && b.dataset.lv !== lv) { lv = b.dataset.lv; levels(); $(`[data-lv="${lv}"]`).focus({ preventScroll: true }) } });
 

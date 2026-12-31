@@ -1,8 +1,8 @@
 // Phoebe's Arena in real time. See createWorld at the end; the page talks to nothing else.
 import * as THREE from './vendor/three.module.min.js';
 import { loadPack } from './world/load.js?v=2';
-import * as G from './world/glsl.js?v=4';
-import { aerialCam, seatCam, sectionCam, standCam, makePath, viewProj, basis, frameBox, roofed, EYE } from './world/flight.js?v=4';
+import * as G from './world/glsl.js?v=5';
+import { aerialCam, seatCam, sectionCam, standCam, suiteCam, loungeCam, suiteSeat, suiteAt, roomAt, makePath, viewProj, basis, frameBox, roofed, EYE } from './world/flight.js?v=5';
 
 const NSEAT = 11544, V = '?v=3', clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // what differs between the events. look = light levels of a place that are this event's own; closed sections, standing areas and people come with the event's file
@@ -31,10 +31,10 @@ const ALB = {
 // light levels per view; a = work-light bake, s = show bake (each on its own exposure)
 const TOP = { bowl: 1, seat: 1 };   // brings the bowl seen from above to the brightness of the path-traced plate
 const LOOK = {   // sat and lift: the same last step the plates get; crisp: colour before the film look
-  aerial: { a: 1, s: 0, exp: 1.36, wall: 3.6, floor: 2.4, beam: .12, stick: 3.2, strip: 5, halo: 2.2, lens: 50, ribbon: 1.1, flat: 1, glow: .08, veil: .025, vig: 0, key: 0, crowd: 0, others: 0, near: 5, rise: 0, sat: 1.18, lift: .014, crisp: 1, step: .66, dots: 0, bulb: 4 },
-  section: { a: .33, s: .8, exp: .68, wall: 2.8, floor: 1.3, beam: .10, stick: 2.6, strip: 6, halo: 5, lens: 90, ribbon: .8, flat: 1, glow: .05, veil: .015, vig: .12, key: 1, crowd: 0, others: 1, near: 7, rise: 0, sat: 1.06, lift: .005, crisp: 1, step: 2.2, dots: 0, bulb: 4 },
-  seat: { a: 0, s: 1, exp: .75, wall: 2.8, floor: 1.3, beam: .15, stick: 5.5, strip: 6, halo: 7, lens: 110, ribbon: 1.6, flat: 0, glow: .11, veil: .03, vig: .12, key: 0, crowd: 1, others: 1, near: 0, rise: 1, sat: 1, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4 },
-  stand: { a: .25, s: .9, exp: .8, wall: 2.8, floor: 1.3, beam: .08, stick: 4, strip: 6, halo: 5, lens: 90, ribbon: 1.2, flat: .5, glow: .07, veil: .02, vig: .12, key: 0, crowd: 0, others: 1, near: 6, rise: 0, sat: 1.03, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4 },
+  aerial: { a: 1, s: 0, exp: 1.36, wall: 3.6, floor: 2.4, beam: .12, stick: 3.2, strip: 5, halo: 2.2, lens: 50, ribbon: 1.1, flat: 1, glow: .08, veil: .025, vig: 0, key: 0, crowd: 0, others: 0, near: 5, rise: 0, sat: 1.18, lift: .014, crisp: 1, step: .66, dots: 0, bulb: 4, su: 0, dim: 0 },
+  section: { a: .33, s: .8, exp: .68, wall: 2.8, floor: 1.3, beam: .10, stick: 2.6, strip: 6, halo: 5, lens: 90, ribbon: .8, flat: 1, glow: .05, veil: .015, vig: .12, key: 1, crowd: 0, others: 1, near: 7, rise: 0, sat: 1.06, lift: .005, crisp: 1, step: 2.2, dots: 0, bulb: 4, su: 0, dim: 0 },
+  seat: { a: 0, s: 1, exp: .75, wall: 2.8, floor: 1.3, beam: .15, stick: 5.5, strip: 6, halo: 7, lens: 110, ribbon: 1.6, flat: 0, glow: .11, veil: .03, vig: .12, key: 0, crowd: 1, others: 1, near: 0, rise: 1, sat: 1, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4, su: 0, dim: 0 },
+  stand: { a: .25, s: .9, exp: .8, wall: 2.8, floor: 1.3, beam: .08, stick: 4, strip: 6, halo: 5, lens: 90, ribbon: 1.2, flat: .5, glow: .07, veil: .02, vig: .12, key: 0, crowd: 0, others: 1, near: 6, rise: 0, sat: 1.03, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4, su: 0, dim: 0 },
 };
 const Q = [   // quality steps, best first
   { dpr: 2, msaa: 4, n0: 13, n1: 30, p0: 15, p1: 34, crowd: 1, shadow: 2048, beams: 1 },
@@ -46,7 +46,7 @@ const Q = [   // quality steps, best first
 const pad4 = (a, n, C, fill) => { const o = new C(n * 4); for (let i = 0; i < n; i++) { o[i * 4] = a[i * 3]; o[i * 4 + 1] = a[i * 3 + 1]; o[i * 4 + 2] = a[i * 3 + 2]; o[i * 4 + 3] = fill ? fill[i] : 0; } return o; };
 const rnd = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-export async function createWorld({ canvas, base = '', show = 'afterlight', reduced = false, quality = null, onProgress = () => {}, onSeatHover = () => {}, onSeatTap = () => {}, onSectionTap = () => {}, onSectionHover = () => {}, onView = null }) {
+export async function createWorld({ canvas, base = '', show = 'afterlight', reduced = false, quality = null, onProgress = () => {}, onSeatHover = () => {}, onSeatTap = () => {}, onSectionTap = () => {}, onSectionHover = () => {}, onView = null, suites = [], onSuiteHover = () => {}, onSuiteTap = () => {} }) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('WebGL2 is not available');
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
@@ -76,6 +76,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     uMine: { value: v3(...MINE) }, uRib: { value: new THREE.Vector4() }, uAud: { value: .5 }, uShade: { value: 0 }, uSit: { value: 0 }, uNV: { value: 20 }, uLampR: { value: .118 }, uTint: { value: 1 }, uFocal: { value: 1000 }, uMaxPt: { value: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] }, uStickE: { value: 2.6 }, uStickA: { value: v3() }, uStick: { value: v3() }, uLampE: { value: 110 }, uBeam: { value: .15 },
     uRing: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uBall: { value: new THREE.Vector4(0, 0, 0, 1) }, uHaloC: { value: v3() }, uDots: { value: 0 }, uBulbC: { value: v3() },
     uCardC: { value: null }, uCardN: { value: null },
+    uCutA: { value: new THREE.Vector4() }, uCutB: { value: new THREE.Vector4() }, uFree: { value: 0 }, uKeyTop: { value: 99 }, uBand: { value: 0 }, uPlate: { value: 0 }, uSuE: { value: 1 }, uPlates: { value: null }, uRoom: { value: new THREE.Vector4(1, 1, 0, 0) }, uRoomL: { value: 1 }, uHall: { value: v3() },
   };
   /* the last four came after core.bin was made */ const MATS = [...new Set([...core.meta.mats, 'st_marble', 'st_brass', 'st_greenmetal', 'st_velvet'])]; for (const m of MATS) { const [c, g] = ALB[m]; U.uAlb.value.push(new THREE.Vector4(...c, g)); U.uEmi.value.push(new THREE.Vector4(0, 0, 0, 0)); }
   while (U.uAlb.value.length < 64) { U.uAlb.value.push(new THREE.Vector4()); U.uEmi.value.push(new THREE.Vector4()); }
@@ -100,7 +101,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   const bowl = solid(core.bP, core.bN, core.bM, core.bF, core.meta.bch, scene, false);
 
   // ---------------------------------------------------------------- seats
-  const PI1 = 10000, PH_ = 64, place = new Float32Array(256 * PH_ * 4), seats = [], SEC = {}, NS = core.suite.length / 4;
+  const PI1 = 10000, PH_ = 64, place = new Float32Array(256 * PH_ * 4), seats = [], SEC = {}, NS = core.suite.length / 4, NN = NSEAT + NS;
   const rec = (src, i, o) => { place[o * 4] = src[i * 4] / 32767 * 60; place[o * 4 + 1] = src[i * 4 + 1] / 32767 * 60; place[o * 4 + 2] = src[i * 4 + 2] / 32767 * 60; place[o * 4 + 3] = src[i * 4 + 3] / PI1; };
   for (let i = 0; i < NSEAT; i++) rec(core.seat, i, i); for (let i = 0; i < NS; i++) { rec(core.suite, i, NSEAT + i); place[(NSEAT + i) * 4 + 3] += 100; }   // a turn of +100 per kind of seat: red, blue in the suites, dark and pale in the floor stands
   for (const [name, start, count, rows] of core.meta.secs) {
@@ -109,9 +110,9 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   }
   const dataTex = (a, w, h, type, fmt = THREE.RGBAFormat) => { const t = new THREE.DataTexture(a, w, h, fmt, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
   U.uPlace.value = dataTex(place, 256, PH_, THREE.FloatType);
-  const st = new Uint8Array(256 * PH_ * 4).fill(0), stF = new Float32Array(NSEAT * 4), stT = new Float32Array(NSEAT * 4); U.uState.value = dataTex(st, 256, PH_, THREE.UnsignedByteType);
-  const firstSeat = new Uint8Array(NSEAT); for (const s of seats) firstSeat[s.i] = s.n === 1 ? 1 : 0;
-  for (let i = 0; i < NS; i++) st[(NSEAT + i) * 4] = 255;
+  const st = new Uint8Array(256 * PH_ * 4).fill(0), stF = new Float32Array(NN * 4), stT = new Float32Array(NN * 4); U.uState.value = dataTex(st, 256, PH_, THREE.UnsignedByteType);
+  const firstSeat = new Uint8Array(NN); for (const s of seats) firstSeat[s.i] = s.n === 1 ? 1 : 0;
+  for (let i = 0; i < NS; i++) { st[(NSEAT + i) * 4] = 255; stF[(NSEAT + i) * 4] = stT[(NSEAT + i) * 4] = 1; }
   const kindOf = new Uint8Array(NSEAT), shut = new Uint8Array(NSEAT), sat = new Uint8Array(NSEAT); let NALL = NSEAT + NS;   // kindOf: 0 free, 1 taken, 2 mine; shut: under the cloth; sat: somebody sits there
   const inst = (g, cap) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('sid', a); g.instanceCount = 0; return a; };
   const seatLod = [0, 1, 2].map(l => {
@@ -206,6 +207,37 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   }
   let booted = false;
 
+  // ---------------------------------------------------------------- Premier Suites: fields, number plates and glass in the colours of the sections, and one lounge that is loaded when a suite is opened
+  const SUI = {}, WORDS = ['free', 'taken', 'mine', 'pending', 'resale', 'closed'], LETTER = { f: 0, t: 1, m: 2, p: 3, r: 4, c: 5 }; let suitesOn = false, layer = null, plates = null;
+  for (const s of suites) SUI[s.id] = { ...s, k: 0, hot: 0, first: NSEAT + s.first, label: suiteAt(s, 0, 1.22, 14.9), at: suiteAt(s, 0, 0, 12), field: [[-1, 1.84], [1, 1.84], [1, .6], [-1, .6]].map(([a, y]) => suiteAt(s, a * (s.w / 2 - .18), y, 14.9)), front: [[-1, 11], [1, 11], [1, 12.95], [-1, 12.95]].map(([a, z]) => suiteAt(s, a * (s.w / 2 - .1), .7, z)) };
+  const SL = Object.values(SUI); if (SL.length) {
+    const g = new THREE.InstancedBufferGeometry(), P = [], I = [], n = SL.length, A = new Float32Array(n * 4); for (let k = 0; k < 3; k++) { for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(x, y, k); I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); }
+    SL.forEach((s, i) => A.set([s.x, s.y, ...s.f], i * 4)); g.setAttribute('position', attr(new Float32Array(P), 3)); g.setIndex(I); g.setAttribute('aP', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aN', new THREE.InstancedBufferAttribute(Float32Array.from(SL, (s, i) => i), 1)); const aS = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); aS.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aS', aS); g.instanceCount = n;
+    layer = put(g, mat(G.suiteVS, G.suiteFS, {}, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), 22); layer.visible = false; layer.aS = aS;
+  }
+  function plate(i) { // number and sign of one suite; the sign says the same as the colour
+    const c = plates, u_ = c.width / 6 / 288, g = c.getContext('2d'), s = SL[i], k = s.k, dark = k === 1 || k === 3, ink = k === 2 ? '#04121f' : dark ? '#c3c8d2' : '#fff', t = 'Suite ' + s.n; g.setTransform(u_, 0, 0, u_, (i % 6) * 288 * u_, Math.floor(i / 6) * 80 * u_);
+    g.fillStyle = k === 2 ? '#8ccbff' : dark ? '#23252d' : '#b32c40'; g.fillRect(0, 0, 288, 80); g.font = '600 50px HG,"Host Grotesk",system-ui,sans-serif'; g.textBaseline = 'middle'; g.fillStyle = g.strokeStyle = ink; g.lineWidth = 5.5; g.lineCap = g.lineJoin = 'round'; const w = g.measureText(t).width, m = k ? 48 : 0, x = (288 - w - m) / 2, X = x + 17, L = (...p) => { g.moveTo(p[0], p[1]); for (let j = 2; j < p.length; j += 2) g.lineTo(p[j], p[j + 1]); }; g.fillText(t, x + m, 42);
+    g.beginPath(); if (k === 1) L(X - 13, 53, X + 13, 27); else if (k === 2) L(X - 14, 41, X - 4, 52, X + 14, 29); else if (k === 3) { g.arc(X, 40, 16, 0, 7); L(X, 31, X, 41, X + 7, 45); } else if (k === 4) { L(X - 15, 33, X + 13, 33, X + 5, 25); L(X + 15, 47, X - 13, 47, X - 5, 55); } g.stroke();
+  }
+  function suiteLook(all) { if (!layer) return; const A = layer.aS; SL.forEach((s, i) => A.array.set([s.k, s.hot, roomOf === s && room ? 1 : 0, s.w], i * 4)); A.needsUpdate = true; if (!suitesOn) return;
+    if (!plates) { plates = document.createElement('canvas'); const u_ = touch ? .6 : 1; plates.width = 1728 * u_; plates.height = 720 * u_; U.uPlates.value = tex(plates, { colorSpace: THREE.NoColorSpace, flipY: false, anisotropy: aniso }); all = true; document.fonts?.load('600 50px HG').then(f => { if (f.length) { suiteLook(true); wake(); } }).catch(() => {}); }
+    if (all) { SL.forEach((s, i) => plate(i)); U.uPlates.value.needsUpdate = true; } dirty = true; }
+  // the lounge: wide or narrow room, stretched a little to the exact width. roomOf: the suite it stands in now
+  let room = null, roomOf = null, inRoom = false; const rooms = {};
+  const roomKey = s => s.w > 4 ? 'w' : 'n', needRoom = s => rooms[roomKey(s)] ||= loadPack(W + 'lounge-' + roomKey(s) + '.bin' + V).then(d => {
+    const g = new THREE.BufferGeometry(), n = d.P.length / 3, M = d.meta, own = { uMat: u([]), uPat: u([]), uLamp: u([]) }; for (let i = 0; i < 24; i++) { const m = M.mats[i] || [0, 0, 0, 1, 0]; own.uMat.value.push(new THREE.Vector4(m[0], m[1], m[2], m[3])); own.uPat.value.push(m[4]); } for (let i = 0; i < 8; i++) own.uLamp.value.push(new THREE.Vector4(...(M.lamps[i] || [0, 0, 99, 0])));
+    g.setAttribute('position', attr(pad4(d.P, n, Int16Array), 4, true)); g.setAttribute('normal', attr(pad4(d.N, n, Int8Array), 4, true)); g.setAttribute('aL', attr(pad4(d.L, n, Uint8Array), 4, true)); g.setAttribute('aM', attr(Float32Array.from(d.M), 1)); g.setIndex(attr(d.F, 1));
+    const o = put(g, mat(G.roomVS, G.roomFS, own, { side: THREE.DoubleSide }), 0), q = M.pane, X = [-q, -q + (M.door + q) / 2, M.door, q], P = [], I = []; for (let i = 0; i < 3; i++) { for (const [x, z] of [[X[i], .03], [X[i + 1], .03], [X[i + 1], M.head - .03], [X[i], M.head - .03]]) P.push(x / 8, 0, z / 8); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', attr(new Float32Array(P), 3)); for (const [k, c] of [['normal', 3], ['aL', 3], ['aM', 1]]) pg.setAttribute(k, attr(new Float32Array(12 * c), c)); pg.setIndex(I); const pane = put(pg, mat(G.roomVS, G.paneFS, {}, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), 23); o.visible = pane.visible = false;
+    return { o, pane, hw: M.hw, ls: M.ls };
+  }).catch(e => { delete rooms[roomKey(s)]; throw e; });
+  function setRoom(s, pack) { // put the room into this suite and open the back of its balcony; null: the hall as always
+    if (room) room.o.visible = room.pane.visible = false; roomOf = s; room = s ? pack || (roomOf_?.key === roomKey(s) ? roomOf_.pack : null) : null; if (room) roomOf_ = { key: roomKey(s), pack: room }; U.uCutB.value.y = room ? 1 : 0; suiteLook(); shadowDirty = dirty = true; if (!s || room) { if (!room) return; } else { needRoom(s).then(p => { if (roomOf === s && !room) { setRoom(s, p); wake(); } }, () => {}); return; }
+    const g = roomAt(s); room.o.visible = room.pane.visible = true; U.uCutA.value.set(g[0], g[1], ...s.f); U.uCutB.value.x = s.w / 2; U.uCutB.value.z = at.seat?.lounge ? 1 : 0; U.uRoom.value.set(loungeCam(s, showName, 1.78).mirror, (s.w / 2 - .1) / room.hw, 0, 0); U.uRoomL.value = room.ls; U.uHall.value.set(...(SHOWS[showName].kind === 2 ? [.17, .18, .20] : k3(SHOWS[showName].A, .022)));
+  }
+  let roomOf_ = null;
+
   // ---------------------------------------------------------------- picture chain
   let q = quality ?? (touch ? 2 : 1), qs = Q[q], scale = 1, w = 2, h = 2, cssW = 2, cssH = 2; const T_ = {};
   const RT = (a, b, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
@@ -227,7 +259,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     let src = T_.main; for (let i = 0; i < NB; i++) { mDown.uniforms.uT.value = src.texture; mDown.uniforms.uPx.value.set(1 / src.width, 1 / src.height); mDown.uniforms.uFirst.value = i ? 0 : 1; pass(mDown, T_.d[i]); src = T_.d[i]; }
     const g = L.glow, k = Math.log2(w / 1600), W_ = [0, .55, .0, .30, .05, .10, 0].map(x => x * g), veil = L.veil; W_[6] = veil + .02 * g; W_[0] = k < -.6 ? .3 * g : 0; let up = T_.d[NB - 1], ub = W_[6];
     for (let i = NB - 2; i >= 0; i--) { mUp.uniforms.uT.value = T_.d[i].texture; mUp.uniforms.uU.value = up.texture; mUp.uniforms.uPx.value.set(1 / up.width, 1 / up.height); mUp.uniforms.uA.value = W_[i]; mUp.uniforms.uB.value = ub; pass(mUp, T_.u[i]); up = T_.u[i]; ub = 1; }
-    const f = mFilm.uniforms; f.uT.value = T_.main.texture; f.uG.value = up.texture; f.uExp.value = Math.pow(2, L.exp); f.uGlow.value = g; f.uVig.value = L.vig; f.uGrade.value.set(L.sat, L.lift, L.crisp); pass(mFilm, T_.film); const e = mEdge.uniforms; e.uT.value = T_.film.texture; e.uPx.value.set(1 / w, 1 / h); e.uGrain.value = reduced ? 0 : .03; e.uSeed.value = (frameNo % 64) * 1.37; pass(mEdge, null);
+    const f = mFilm.uniforms; f.uT.value = T_.main.texture; f.uG.value = up.texture; f.uExp.value = Math.pow(2, L.exp) * (1 - L.dim) ** 2; f.uGlow.value = g; f.uVig.value = L.vig; f.uGrade.value.set(L.sat, L.lift, L.crisp); pass(mFilm, T_.film); const e = mEdge.uniforms; e.uT.value = T_.film.texture; e.uPx.value.set(1 / w, 1 / h); e.uGrain.value = reduced ? 0 : .03; e.uSeed.value = (frameNo % 64) * 1.37; pass(mEdge, null);
   }
 
   // ---------------------------------------------------------------- camera, levels of detail
@@ -238,11 +270,12 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   // a standing visitor is handled like a seat whose eye height is already right
   const spotOf = s => { if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.y)) return null; const yaw = (s.yaw || 0) * Math.PI / 180, z = Number.isFinite(s.z) ? s.z : 1.62; return { i: -1, sec: Object.keys(SH.stands).find(k => k === s.sec) || 'V', row: '', n: 0, x: s.x + Math.sin(-yaw) * .02, y: s.y - Math.cos(yaw) * .02, z: z - EYE, yaw: -yaw, ring: 'V', k: 0, spot: { x: s.x, y: s.y, yaw } }; };
   const lean = o => o.yaw !== undefined && o.pitch !== undefined ? { yaw: o.yaw * Math.PI / 180, pitch: o.pitch * Math.PI / 180 } : {};
-  const lookOf = p => ({ ...LOOK[p.stand ? 'stand' : p.kind], ...SHOWS[showName].look[p.kind], ...(p.kind === 'section' ? { near: p.near } : {}) });   // whatever hangs between the camera and the section steps aside
+  const lookOf = p => ({ ...LOOK[p.stand ? 'stand' : p.kind], ...SHOWS[showName].look[p.kind], ...(p.kind === 'section' ? { near: p.near } : {}), ...(p.kind === 'section' && p.suite ? { su: 1, ribbon: .3, a: .27 } : {}) });   // whatever hangs between the camera and the section steps aside
   function goal() { // the camera the current place asks for, at this window size
     const a = aspect(); if (at.kind === 'aerial') return aerialCam(a);
-    if (at.kind === 'section') return at.stand ? standCam(at.stand, showName, a, box()) : sectionCam(SEC[at.sec].list, at.sec, a, box(), showName);
-    const c = seatCam(at.seat, showName, a, box(), at.seat.spot ? '' : at.seat.sec + at.seat.row + at.seat.n); if (at.seat.spot) c.yaw = at.seat.spot.yaw + c.turn; if (at.yaw !== undefined) { c.yaw = at.yaw + c.turn; c.pitch = at.pitch; } return c;
+    if (at.kind === 'section') return at.suite ? suiteCam(at.suite, showName, a, box()) : at.stand ? standCam(at.stand, showName, a, box()) : sectionCam(SEC[at.sec].list, at.sec, a, box(), showName);
+    if (at.seat.lounge) { const c = loungeCam(at.suite, showName, a, box()); if (at.yaw !== undefined) { c.yaw = at.yaw; c.pitch = at.pitch; } return c; }
+    const c = seatCam(at.seat, showName, a, box(), at.seat.spot || at.suite ? '' : at.seat.sec + at.seat.row + at.seat.n); if (at.seat.spot) c.yaw = at.seat.spot.yaw + c.turn; if (at.yaw !== undefined) { c.yaw = at.yaw + c.turn; c.pitch = at.pitch; } return c;
   }
   function posed(c) { // look-around and gentle parallax on top
     const o = { ...c, p: c.p.slice() }; if (mode === 'seat') { o.yaw += free.yaw + free.px * .018; o.pitch = clamp(o.pitch + free.pitch - free.py * .012, -1.2, 1.1); const b = basis(o); for (let i = 0; i < 3; i++) o.p[i] += b.r[i] * free.px * .05 + (i === 2 ? -free.py * .025 : 0); }
@@ -257,7 +290,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     lodDirty = false; const nz = fl / (cssH / 2) / 2.0, n0 = (qs.n0 * nz) ** 2, n1 = (qs.n1 * nz) ** 2, p0 = (qs.p0 * nz * (SH.people.seated ? 1.5 : 1)) ** 2, p1 = (qs.p1 * nz) ** 2, c = [0, 0, 0], [cx, cy, cz] = p;
     for (let i = 0; i < NALL; i++) { if (i < NSEAT && shut[i]) continue; const o = i * 4, x = place[o], y = place[o + 1], z = place[o + 2]; if (!inView(x, y, z + .5, 1.2)) continue; const d = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; let l = d < n0 ? 0 : d < n1 ? 1 : 2; if (l === 0 && c[0] >= seatLod[0].cap) l = 1; seatLod[l].ids.array[c[l]++] = i; }
     seatLod.forEach((l, i) => { l.g.instanceCount = c[i]; send(l.ids, c[i]); l.o.visible = c[i] > 0; });
-    let nc = 0, ns = 0; for (const L of body) for (const b of L) b.n = 0; const full = look.crowd > .01, cr = clear ? (SH.people.seated ? 9.4 : 12.4) ** 2 : 0, spot_ = clear?.spot, calm = SHOWS[showName].arms;
+    let nc = 0, ns = 0; for (const L of body) for (const b of L) b.n = 0; const full = look.crowd > .01, cr = clear ? (clear.suite ? 4.4 : SH.people.seated ? 9.4 : 12.4) ** 2 : 0, spot_ = clear?.spot, calm = SHOWS[showName].arms;
     for (let i = full ? 0 : NP0; i < NP; i++) {
       const x = pX[i * 3], y = pX[i * 3 + 1], z = pX[i * 3 + 2]; if (qs.crowd < 1 && (i * 7919 % 100) / 100 > qs.crowd) continue; if (!inView(x, y, z + 1, 1.3)) continue; if (i >= NP0 && spot_ && (blocks(x, y, spot_) || calm && ahead(x, y, spot_, SH.people.arms[pV[i]] ? 5.5 : 2.6))) continue; if (full && cr && SH.people.up?.[pV[i]] && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < 400) continue; if (i < NP0 && cr && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < cr) continue;
       const d = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2, L = d < p0 ? 0 : d < p1 ? 1 : 2, B = L < 2 && body[L][pV[i]];
@@ -273,19 +306,20 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   let counts = null;
   // seats turn towards their new state: folding, dimming, lighting up
   let settling = true, hovered = null;
-  function aimStates() { const tinted = mode === 'moving' ? at.kind === 'section' : mode === 'section'; for (let i = 0; i < NSEAT; i++) { const on = active && i >= active.start && i < active.start + active.count, k = kindOf[i], o = i * 4, s = at.kind === 'section'; stT[o] = at.kind === 'aerial' ? 0 : s && on ? (k === 1 ? 1 : 0) : at.kind === 'seat' && sat[i] && Math.hypot(place[i * 4] - at.seat.x, place[i * 4 + 1] - at.seat.y, place[i * 4 + 2] - at.seat.z) > 9.6 ? 0 : 1; stT[o + 1] = s && on && k === 1 ? 1 : 0; stT[o + 2] = on && k === 2 && at.kind !== 'aerial' ? 1 : 0; stT[o + 3] = hovered && hovered.i === i ? 1 : 0; } settling = true; dirty = true; }
-  function settle(dt, snap) { if (!settling) return false; let left = false; const k = snap ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < NSEAT * 4; i++) { const d = stT[i] - stF[i]; if (d === 0) continue; if (Math.abs(d) < .004) stF[i] = stT[i]; else { stF[i] += d * k; left = left || k < 1; } }
-    for (let i = 0; i < NSEAT; i++) { const o = i * 4; st[o] = stF[o] * 255; st[o + 1] = stF[o + 1] * 255; st[o + 2] = stF[o + 2] * 255; st[o + 3] = Math.round(stF[o + 3] * 127) * 2 + firstSeat[i]; } U.uState.value.needsUpdate = true; settling = left; if (active && at.kind === 'section') shadowDirty = true; return true; }
+  function aimStates() { const tinted = mode === 'moving' ? at.kind === 'section' : mode === 'section'; for (let i = 0; i < NSEAT; i++) { const on = active && i >= active.start && i < active.start + active.count, k = kindOf[i], o = i * 4, s = at.kind === 'section'; stT[o] = at.kind === 'aerial' ? 0 : s && on ? (k === 1 ? 1 : 0) : at.kind === 'seat' && sat[i] && Math.hypot(place[i * 4] - at.seat.x, place[i * 4 + 1] - at.seat.y, place[i * 4 + 2] - at.seat.z) > (at.suite ? 4.6 : 9.6) ? 0 : 1; stT[o + 1] = s && on && k === 1 ? 1 : 0; stT[o + 2] = on && k === 2 && at.kind !== 'aerial' ? 1 : 0; stT[o + 3] = hovered && hovered.i === i ? 1 : 0; }
+    const seen_ = suitesOn && (at.kind === 'aerial' || at.kind === 'section' && !!at.suite); for (const s of SL) for (let j = 0; j < s.seats; j++) { const o = (s.first + j) * 4, off = seen_ && (s.k === 1 || s.k === 3 || s.k === 5); stT[o] = seen_ && !off ? 0 : 1; stT[o + 1] = off ? 1 : 0; stT[o + 2] = seen_ && s.k === 2 ? 1 : 0; stT[o + 3] = seen_ && hotS === s ? .6 : 0; } settling = true; dirty = true; }
+  function settle(dt, snap) { if (!settling) return false; let left = false; const k = snap ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < NN * 4; i++) { const d = stT[i] - stF[i]; if (d === 0) continue; if (Math.abs(d) < .004) stF[i] = stT[i]; else { stF[i] += d * k; left = left || k < 1; } }
+    for (let i = 0; i < NN; i++) { const o = i * 4; st[o] = stF[o] * 255; st[o + 1] = stF[o + 1] * 255; st[o + 2] = stF[o + 2] * 255; st[o + 3] = Math.round(stF[o + 3] * 127) * 2 + firstSeat[i]; } U.uState.value.needsUpdate = true; settling = left; if ((active || at.suite) && at.kind === 'section') shadowDirty = true; return true; }
   // a standing area of the floor: outline, middle, and corner points for the camera
   function standArea(poly) { const n = poly.length; let a = 0, cx = 0, cy = 0; poly.forEach(([x, y], i) => { const [u_, v_] = poly[(i + 1) % n], c = x * v_ - u_ * y; a += c; cx += (x + u_) * c; cy += (y + v_) * c; }); return { poly, x: cx / a / 3, y: cy / a / 3 }; }
 
-  function sectionLight(c) { const m = c.mid, d = c.dir, z = Math.max(26.5, m[2] + 15), K = [m[0] + d[0] * 15, m[1] + d[1] * 15, z], l = Math.hypot(m[0] - K[0], m[1] - K[1], m[2] - K[2]); U.uKeyP.value.set(...K); U.uKeyD.value.set((m[0] - K[0]) / l, (m[1] - K[1]) / l, (m[2] - K[2]) / l); U.uRimP.value.set(m[0] * .35 - d[1] * 20, m[1] * .35 + d[0] * 20, 24);
-    const L = { p: K, yaw: Math.atan2(m[0] - K[0], m[1] - K[1]), pitch: Math.asin((m[2] - K[2]) / l), f: 1 / Math.tan(.43), sx: 0, sy: 0 }; U.uSVP.value.fromArray(viewProj(L, 1, 6, 55)); shadowDirty = true; }
+  function sectionLight(c, low) { const m = c.mid, d = c.dir, z = low ? 16.6 : Math.max(26.5, m[2] + 15), K = [m[0] + d[0] * 15, m[1] + d[1] * 15, z], l = Math.hypot(m[0] - K[0], m[1] - K[1], m[2] - K[2]); U.uKeyP.value.set(...K); U.uKeyD.value.set((m[0] - K[0]) / l, (m[1] - K[1]) / l, (m[2] - K[2]) / l); U.uRimP.value.set(m[0] * .35 - d[1] * 20, m[1] * .35 + d[0] * 20, 24);
+    U.uKeyC.value.set(1, .95, .9).multiplyScalar(low ? .42 : 1); U.uKeyTop.value = low ? 13.4 : 99; const L = { p: K, yaw: Math.atan2(m[0] - K[0], m[1] - K[1]), pitch: Math.asin((m[2] - K[2]) / l), f: 1 / Math.tan(.43), sx: 0, sy: 0 }; U.uSVP.value.fromArray(viewProj(L, 1, 6, 55)); shadowDirty = true; }
   function drawShadow() { shadowDirty = false; const keep = { vp: U.uVP.value.clone(), near: U.uNear.value, key: U.uKeyOn.value }; U.uVP.value.copy(U.uSVP.value); U.uNear.value = 0; U.uKeyOn.value = 0; U.uShadow.value = null;
-    const hide = [sticks, SH.g, cards]; hide.forEach(o => o.visible = false); const vis = chunks.map(c => c.o.visible); chunks.forEach(c => { if (!c.stage) c.o.visible = c.cls < 2 && Math.hypot(c.c[0] - U.uKeyP.value.x, c.c[1] - U.uKeyP.value.y) < c.rad + 34; });
-    const ids = seatLod.map(l => l.g.instanceCount), a1 = seatLod[1].ids.array.slice(0, ids[1]), v1 = seatLod.map(l => l.o.visible); let n = 0; for (const s of active.list) seatLod[1].ids.array[n++] = s.i; for (let i = 0; i < NSEAT; i++) { if (shut[i] || i >= active.start && i < active.start + active.count) continue; const o = i * 4; if (Math.hypot(place[o] - mid[0], place[o + 1] - mid[1]) < 13) seatLod[1].ids.array[n++] = i; }
+    const hide = [sticks, SH.g, cards]; hide.forEach(o => o.visible = false); const L_ = layer?.visible, sec_ = active || { list: [], start: 0, count: 0 }; if (layer) layer.visible = false; const vis = chunks.map(c => c.o.visible); chunks.forEach(c => { if (!c.stage) c.o.visible = c.cls < 2 && Math.hypot(c.c[0] - U.uKeyP.value.x, c.c[1] - U.uKeyP.value.y) < c.rad + 34; });
+    const ids = seatLod.map(l => l.g.instanceCount), a1 = seatLod[1].ids.array.slice(0, ids[1]), v1 = seatLod.map(l => l.o.visible); let n = 0; for (const s of sec_.list) seatLod[1].ids.array[n++] = s.i; for (let i = 0; i < (at.suite ? NN : NSEAT); i++) { if (shut[i] || i >= sec_.start && i < sec_.start + sec_.count) continue; const o = i * 4; if (Math.hypot(place[o] - mid[0], place[o + 1] - mid[1]) < 13) seatLod[1].ids.array[n++] = i; }
     seatLod.forEach((l, i) => { l.o.visible = i === 1; }); seatLod[1].g.instanceCount = n; send(seatLod[1].ids, n); r.setRenderTarget(U.uShadow.rt); r.clear(true, true, false); r.render(scene, cam0);
-    seatLod[1].ids.array.set(a1); send(seatLod[1].ids, Math.max(n, ids[1])); seatLod.forEach((l, i) => { l.g.instanceCount = ids[i]; l.o.visible = v1[i]; }); hide.forEach(o => o.visible = true); chunks.forEach((c, i) => c.o.visible = vis[i]);
+    seatLod[1].ids.array.set(a1); send(seatLod[1].ids, Math.max(n, ids[1])); seatLod.forEach((l, i) => { l.g.instanceCount = ids[i]; l.o.visible = v1[i]; }); hide.forEach(o => o.visible = true); if (layer) layer.visible = L_; chunks.forEach((c, i) => c.o.visible = vis[i]);
     U.uVP.value.copy(keep.vp); U.uNear.value = keep.near; U.uKeyOn.value = keep.key; U.uShadow.value = U.uShadow.rt.depthTexture; }
   let mid = [0, 0, 0];
 
@@ -295,26 +329,35 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     const c = posed(cur), S = SHOWS[showName], a = aspect(), z = c.p[2]; frameNo++;
     viewProj(c, a, mode === 'seat' ? .12 : z > 40 ? 6 : .25, 420, VP); U.uVP.value.fromArray(VP); U.uCam.value.set(...c.p); U.uTime.value = time; U.uFocal.value = c.f * h / 2; U.uW.value.set(look.a, look.s, 0, 0); U.uNear.value = look.near;
     const inside = roofed(z) * look.rise; U.uRise.value = inside; for (const m of [bowl.byClass[2], S.kind === 2 && SH.stage.byClass[2]]) if (m) m.uniforms.uFade.value = inside;
-    U.uWallE.value = look.wall * S.wall; U.uShade.value = S.arms && clear?.spot ? look.crowd : 0; U.uFloorE.value = look.floor; U.uDots.value = S.rings ? look.dots : 0; if (S.rings) { U.uHaloC.value.set(...S.halo).multiplyScalar(look.halo); U.uBulbC.value.set(...S.bulb).multiplyScalar(look.bulb); } U.uBeam.value = look.beam; U.uStickE.value = look.stick; U.uLampE.value = look.lens * (S.kind === 2 ? inside : 1); SH.lamps.visible = S.kind !== 2 || inside > .01; U.uKeyOn.value = look.key; U.uCrowd.value = look.crowd; U.uClearR.value = SH.people.seated ? 9.5 : 12.5; if (clear) U.uClear.value.set(clear.x, clear.y, clear.z + 1); else U.uClear.value.set(0, 0, -999);
+    U.uWallE.value = look.wall * S.wall; U.uShade.value = S.arms && clear?.spot ? look.crowd : 0; U.uFloorE.value = look.floor; U.uDots.value = S.rings ? look.dots : 0; if (S.rings) { U.uHaloC.value.set(...S.halo).multiplyScalar(look.halo); U.uBulbC.value.set(...S.bulb).multiplyScalar(look.bulb); } U.uBeam.value = look.beam; U.uStickE.value = look.stick; U.uLampE.value = look.lens * (S.kind === 2 ? inside : 1); SH.lamps.visible = S.kind !== 2 || inside > .01; U.uKeyOn.value = look.key; U.uCrowd.value = look.crowd; U.uClearR.value = clear?.suite ? 4.5 : SH.people.seated ? 9.5 : 12.5; if (clear) U.uClear.value.set(clear.x, clear.y, clear.z + 1); else U.uClear.value.set(0, 0, -999);
     setE('ribbon', [look.ribbon, 0, 0], 1, 2); U.uRib.value.w = look.flat; setE('step', [1, .84, .64], look.step); setE('warm', [1, .74, .46], 5); setE('warm2', [1, .92, .82], 1); setE('lamp', [1, .97, .92], 6 * inside); setE('st_clockled', [1, .10, .03], 3.5); setE('st_endpanel', [.80, .87, 1], .55); setE('conc', [1, .86, .68], 1.5); setE('exit', [.05, .9, .35], .5); setE('white', [.85, .88, .95], .75); setE('st_desk', [.45, .62, 1], 1.2); setE('st_strip', S.strip, look.strip); setE('st_halo', S.halo, look.halo); setE('st_led_floor', [0, 0, 0], 1, 3);
+    if (layer) { const b = suitesOn ? sstep(34, 66, z) : 0; U.uBand.value = b; U.uPlate.value = suitesOn ? look.su : 0; U.uFree.value = b; U.uSuE.value = 1.25 / Math.pow(2, look.exp); layer.visible = b > .003 || U.uPlate.value > .003; }
     SH.beams.geometry.instanceCount = at.kind === 'seat' && at.seat.y > 17 ? SH.front : SH.all;
     frustum(); for (const k of chunks) k.o.visible = (k.cls !== 2 || (k.stage && S.kind !== 2) || inside > .003) && inView(k.c[0], k.c[1], k.c[2], k.rad + (k.stage ? 0 : 1.2));
-    if (lodDirty) lod(c.p, c.f * cssH / 2 * 1); if (look.key > .001 && active) { if (shadowDirty) drawShadow(); U.uShadow.value = U.uShadow.rt.depthTexture; }
+    if (lodDirty) lod(c.p, c.f * cssH / 2 * 1); if (look.key > .001 && (active || at.suite)) { if (shadowDirty) drawShadow(); U.uShadow.value = U.uShadow.rt.depthTexture; }
     r.info.reset(); r.setRenderTarget(T_.main); r.clear(true, true, false); r.render(scene, cam0); stats = { calls: r.info.render.calls, tris: r.info.render.triangles }; finish(look); onView && onView();
   }
   let stats = null;
 
   // ---------------------------------------------------------------- moving
   function depart(place_, o = {}) {
-    const from = { ...posed(cur) }, was = at, wasK = fly ? 'free' : at.kind; fly?.done(false); at = place_; const instant = o.instant || reduced; if (at.kind !== 'aerial') active = SEC[at.kind === 'section' ? at.sec : at.seat.sec] || null; hover(null);
-    const to = goal(), L0 = { ...look }, sNear = at.kind === 'section' && (at.near = Math.min(...(at.stand ? at.stand.poly.map(([x, y]) => ({ x, y, z: 1.5 })) : SEC[at.sec].list).map(s => Math.hypot(s.x - to.p[0], s.y - to.p[1], s.z + .5 - to.p[2]))) - .8), L1 = lookOf(at); if (at.kind === 'section' && !at.stand) { mid = to.mid; sectionLight(to); } if (at.kind === 'seat') clear = at.seat;
+    let from = { ...posed(cur) }, was = at, wasK = fly ? 'free' : at.kind, dip = null; fly?.done(false); at = place_; const instant = o.instant || reduced; if (at.kind !== 'aerial') active = SEC[at.kind === 'section' ? at.sec : at.seat.sec] || null; hover(null);
+    // a lounge is entered and left in the dark, never through its glass: out of it the flight starts on the balcony in front
+    if (!instant && inRoom && !(at.seat?.lounge && at.suite === roomOf)) { const old = from; if (at.seat?.lounge) dip = { old, pre: .5 }; else { const s = suiteSeat(roomOf); from = seatCam(s, showName, aspect(), box(), ''); was = { kind: 'seat', seat: s, suite: roomOf }; wasK = 'seat'; dip = { old, pre: .38 }; } } else if (!instant && !inRoom && at.seat?.lounge) dip = { old: from, pre: .5 };
+    const to = goal(), L0 = { ...look }, sNear = at.kind === 'section' && (at.near = Math.min(...(at.suite ? [{ x: at.suite.at[0], y: at.suite.at[1], z: 11.5 }] : at.stand ? at.stand.poly.map(([x, y]) => ({ x, y, z: 1.5 })) : SEC[at.sec].list).map(s => Math.hypot(s.x - to.p[0], s.y - to.p[1], s.z + .5 - to.p[2]))) - (at.suite ? 1.5 : .8)), L1 = lookOf(at); if (at.kind === 'section' && !at.stand) { mid = to.mid; sectionLight(to, !!at.suite); } if (at.kind === 'seat' && !dip) clear = at.seat; if (at.suite && !inRoom && !dip) setRoom(at.suite);
     mode = 'moving'; aimStates(); Object.assign(free, { yaw: 0, pitch: 0, ty: 0, tp: 0, zoom: 1, tzoom: 1, ox: 0, oy: 0 }); if (at.kind !== 'seat') { free.px *= 0; free.py *= 0; }
     return new Promise(res => {
-      const land = () => { cur = goal(); look = lookOf(at); mode = at.kind; if (at.kind !== 'seat') clear = null; if (at.kind === 'aerial') active = null; fly = null; vel = [0, 0, 0]; lodDirty = dirty = true; res(true); };
+      const land = () => { inRoom = !!at.seat?.lounge; U.uCutB.value.z = inRoom ? 1 : 0; if ((at.suite || null) !== roomOf) setRoom(at.suite || null); if (at.kind === 'seat') clear = at.seat; cur = goal(); look = lookOf(at); mode = at.kind; if (at.kind !== 'seat') clear = null; if (at.kind === 'aerial') active = null; fly = null; vel = [0, 0, 0]; lodDirty = dirty = true; res(true); };
       if (instant) { aimStates(); settle(0, true); land(); wake(); return; }
-      const path = makePath(from, to, wasK, at.kind, was.seat, at.seat, showName), v0 = vel.slice(); let t = 0, off = null;
-      fly = { to, T: path.T, done: k => res(k), aim() { const g = goal(); off = {}; for (const k of ['yaw', 'pitch', 'f', 'sx', 'sy']) off[k] = (g[k] || 0) - (to[k] || 0); off.yaw = Math.atan2(Math.sin(off.yaw), Math.cos(off.yaw)); off.p = g.p.map((x, i) => x - to.p[i]); }, step: dt => { t += dt / path.T; if (t >= 1) return land(); const c = path.at(t), e = c.e, tt = t * path.T, dec = tt < .7 ? tt * (1 - tt / .7) ** 3 : 0; vel = c.p.map((x, i) => (x - cur.p[i]) / Math.max(dt, .001)); for (let i = 0; i < 3; i++) c.p[i] += v0[i] * dec; if (off) { for (let i = 0; i < 3; i++) c.p[i] += off.p[i] * e; for (const k of ['yaw', 'pitch', 'f', 'sx', 'sy']) c[k] = (c[k] || 0) + off[k] * e; } cur = c;
-        for (const k in L1) look[k] = lerp(L0[k], L1[k], e); const q1 = at.kind === 'seat'; look.crowd = lerp(L0.crowd, L1.crowd, q1 ? sstep(.38, .82, e) : sstep(0, .45, e)); look.key = lerp(L0.key, L1.key, at.kind === 'section' && !at.stand ? sstep(.45, 1, e) : sstep(0, .6, e)); look.near = at.kind === 'seat' ? 5 * (1 - sstep(.8, 1, e)) : L1.near; look.rise = q1 ? 1 : lerp(L0.rise, L1.rise, sstep(0, .5, e)); lodDirty = true; } };
+      if (at.seat?.lounge) { // inside: the picture goes dark, and comes up standing in the room, still settling back a little
+        if (!dip) { dip = { pre: .001, old: from }; } const { old, pre } = dip, d0 = basis(old).f, d1 = basis(to).f, k0 = inRoom ? 0 : .35; let t = -pre, off = [0, 0, 0], there = false; const dim0 = L0.dim;
+        fly = { to, T: pre + .8, done: k => res(k), aim() { cur = there ? goal() : cur; }, step: dt => { t += dt; if (t >= .8) return land(); if (t < 0) { const e = 1 + t / pre; cur = { ...old, p: old.p.map((v, i) => v + d0[i] * k0 * e * e) }; look.dim = Math.max(dim0, sstep(0, .85, e)); }
+          else { if (!there) { there = inRoom = true; setRoom(at.suite); clear = at.seat; Object.assign(look, L1); } const g = goal(), e = 1 - (1 - t / .8) ** 3; cur = { ...g, p: g.p.map((v, i) => v - d1[i] * .3 * (1 - e)) }; look.dim = 1 - sstep(.05, .75, t / .8); } lodDirty = true; } };
+        wake(); return;
+      }
+      const path = makePath(from, to, wasK, at.kind, was.seat, at.seat, showName), v0 = dip ? [0, 0, 0] : vel.slice(); let t = 0, off = null, wait_ = dip ? -dip.pre : 0, shade = L0.dim; if (dip) vel = [0, 0, 0];
+      fly = { to, T: path.T, done: k => res(k), aim() { const g = goal(); off = {}; for (const k of ['yaw', 'pitch', 'f', 'sx', 'sy']) off[k] = (g[k] || 0) - (to[k] || 0); off.yaw = Math.atan2(Math.sin(off.yaw), Math.cos(off.yaw)); off.p = g.p.map((x, i) => x - to.p[i]); }, step: dt => { if (wait_ < 0) { wait_ += dt; cur = dip.old; look.dim = Math.max(L0.dim, sstep(0, .9, 1 + wait_ / dip.pre)); lodDirty = true; if (wait_ >= 0) { inRoom = false; U.uCutB.value.z = 0; if (at.suite && at.suite !== roomOf) setRoom(at.suite); clear = at.kind === 'seat' ? at.seat : null; cur = from; shade = 1; look.crowd = L0.crowd; } return; } t += dt / path.T; if (t >= 1) return land(); const c = path.at(t), e = c.e, tt = t * path.T, dec = tt < .7 ? tt * (1 - tt / .7) ** 3 : 0; vel = c.p.map((x, i) => (x - cur.p[i]) / Math.max(dt, .001)); for (let i = 0; i < 3; i++) c.p[i] += v0[i] * dec; if (off) { for (let i = 0; i < 3; i++) c.p[i] += off.p[i] * e; for (const k of ['yaw', 'pitch', 'f', 'sx', 'sy']) c[k] = (c[k] || 0) + off[k] * e; } cur = c;
+        for (const k in L1) look[k] = lerp(L0[k], L1[k], e); look.dim = shade * (1 - sstep(0, .4, t * path.T)); const q1 = at.kind === 'seat'; look.crowd = lerp(L0.crowd, L1.crowd, q1 ? sstep(.38, .82, e) : sstep(0, .45, e)); look.key = lerp(L0.key, L1.key, at.kind === 'section' && !at.stand ? sstep(.45, 1, e) : sstep(0, .6, e)); look.near = at.kind === 'seat' ? 5 * (1 - sstep(.8, 1, e)) : L1.near; look.rise = q1 ? 1 : lerp(L0.rise, L1.rise, sstep(0, .5, e)); lodDirty = true; } };
       wake();
     });
   }
@@ -338,13 +381,16 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
 
   // ---------------------------------------------------------------- pointing
   const pj = (x, y, z) => { const m = VP, W_ = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / W_ * .5 + .5, .5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / W_ * .5, W_]; };
-  function pick(x, y) { if ((mode !== 'aerial' && mode !== 'section') || at.stand) return null; const eye_ = posed(cur), k = eye_.f * cssH / 2, inS = mode === 'section'; viewProj(eye_, aspect(), .25, 420, VP); let best = null, bd = 1e9; const reach = inS ? .5 : 1.5;
-    for (const s of seats) { if (shut[s.i]) continue; const [a, b, d] = pj(s.x, s.y, s.z + .55); if (d < .5) continue; const e = Math.hypot(a * cssW - x, b * cssH - y), lim = Math.max(inS && touch ? 15 : 4, reach * k / d); if (e < lim) { const v = e / lim + d * .012; if (v < bd) { bd = v; best = s; } } } if (!best && !inS) best = floorAt(eye_, x, y); return best; }
+  // the suite under the pointer: its field from above, its open front from the hall
+  function suiteUnder(eye_, x, y) { if (!suitesOn) return null; let best = null, bd = 1e9; const f = basis(eye_).f; for (const s of SL) { if (s.k === 5) continue; const Q = mode === 'aerial' ? s.field : s.front, d = Math.hypot(...s.at.map((v, i) => v - eye_.p[i])); if (mode !== 'aerial' && (d > 45 || (eye_.p[0] - s.x) * s.f[0] + (eye_.p[1] - s.y) * s.f[1] < 1)) continue; const P = Q.map(p => pj(...p)); if (P.some(p => p[2] < .3)) continue;
+    let in_ = false; for (let i = 0, j = 3; i < 4; j = i++) { const [ax, ay] = [P[i][0] * cssW, P[i][1] * cssH], [bx, by] = [P[j][0] * cssW, P[j][1] * cssH]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) in_ = !in_; } if (in_ && d < bd) { bd = d; best = s; } } return best && { suite: best }; }
+  function pick(x, y) { if ((mode !== 'aerial' && mode !== 'section') || at.stand) return null; const eye_ = posed(cur), k = eye_.f * cssH / 2, inS = mode === 'section'; viewProj(eye_, aspect(), .25, 420, VP); { const s = (mode === 'aerial' || at.suite) && suiteUnder(eye_, x, y); if (s) return s; } let best = null, bd = 1e9; const reach = inS ? .5 : 1.5;
+    for (const s of seats) { if (shut[s.i]) continue; const [a, b, d] = pj(s.x, s.y, s.z + .55); if (d < .5) continue; const e = Math.hypot(a * cssW - x, b * cssH - y), lim = Math.max(inS && touch ? 15 : 4, reach * k / d); if (e < lim) { const v = e / lim + d * .012; if (v < bd) { bd = v; best = s; } } } if (!best) best = inS ? suiteUnder(eye_, x, y) : floorAt(eye_, x, y); return best; }
   function floorAt(c, x, y) { // the standing area under the pointer, met at shoulder height
     const b = basis(c), X = (x / cssW * 2 - 1 - c.sx) * aspect() / c.f, Y = (1 - y / cssH * 2 - c.sy) / c.f, d = [0, 1, 2].map(i => b.f[i] + b.r[i] * X + b.u[i] * Y); if (d[2] > -.01) return null; const t = (1.4 - c.p[2]) / d[2], px = c.p[0] + d[0] * t, py = c.p[1] + d[1] * t;
     for (const id in SH.stands) { let in_ = false; const P = SH.stands[id].poly; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > py) !== (P[j][1] > py) && px < (P[j][0] - P[i][0]) * (py - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) in_ = !in_; if (in_) return { sec: id, stand: true }; } return null; }
-  const pub = s => s && { sec: s.sec, row: s.row, n: s.n }; let hs = null;
-  function hover(s) { const t = s && mode === 'section' && s.sec === at.sec ? s : null, sec = s && (mode === 'aerial' || s.sec !== at.sec) ? s.sec : null; if (t !== hovered) { hovered = t; onSeatHover(pub(t)); aimStates(); wake(); } if (sec !== hs) { hs = sec; onSectionHover(sec); } }
+  const pub = s => s && { sec: s.sec, row: s.row, n: s.n }; let hs = null, hotS = null;
+  function hover(s) { const q_ = s?.suite || null; if (q_ !== hotS) { if (hotS) hotS.hot = 0; hotS = q_; if (q_) q_.hot = 1; suiteLook(); onSuiteHover(q_ && q_.id); aimStates(); wake(); } if (q_) s = null; const t = s && mode === 'section' && s.sec === at.sec ? s : null, sec = s && (mode === 'aerial' || s.sec !== at.sec) ? s.sec : null; if (t !== hovered) { hovered = t; onSeatHover(pub(t)); aimStates(); wake(); } if (sec !== hs) { hs = sec; onSectionHover(sec); } }
   const pts = new Map(); let down = null, pinch = 0; const xy = e => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * cssW / b.width, (e.clientY - b.top) * cssH / b.height]; };
   const on = [];const listen = (t, n, f, o) => { t.addEventListener(n, f, o); on.push([t, n, f, o]); };
   canvas.style.touchAction = 'none';
@@ -352,8 +398,8 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   listen(canvas, 'pointermove', e => { const p = xy(e); if (pts.has(e.pointerId)) pts.set(e.pointerId, p);
     if (pts.size === 2 && mode === 'section') { const [a, b] = [...pts.values()]; free.tzoom = clamp(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch, 1, 3); wake(); return; }
     if (down && pts.size === 1) { const dx = p[0] - down.x, dy = p[1] - down.y; down.move = Math.max(down.move, Math.hypot(dx, dy)); if (down.move > 5) { const k = 2 / (cur.f * cssH); if (mode === 'seat') { free.ty = clamp(down.ty - dx * k, -1.75, 1.75); free.tp = clamp(down.tp + dy * k, -.75 - cur.pitch * .5, .8 - cur.pitch * .5); } else if (mode === 'section' && free.zoom > 1.02) { free.ox = down.ox + dx / cssW * 2; free.oy = down.oy - dy / cssH * 2; limit(); dirty = lodDirty = true; } wake(); } return; }
-    if (e.pointerType !== 'touch') { if (!reduced && mode !== 'aerial') { free.tx = p[0] / cssW * 2 - 1; free.tz = p[1] / cssH * 2 - 1; } hover(pick(...p)); canvas.style.cursor = hovered || hs ? 'pointer' : mode === 'seat' ? 'grab' : ''; wake(); } });
-  const up_ = e => { const d = down; pts.delete(e.pointerId); if (pts.size) return; down = null; if (e.type === 'pointerup' && d && d.move < 8 && e.timeStamp - d.t < 1500) { const s = pick(...xy(e)); if (s) { if (mode === 'section' && s.sec === at.sec) onSeatTap(pub(s)); else onSectionTap(s.sec); } } };
+    if (e.pointerType !== 'touch') { if (!reduced && mode !== 'aerial') { free.tx = p[0] / cssW * 2 - 1; free.tz = p[1] / cssH * 2 - 1; } hover(pick(...p)); canvas.style.cursor = hovered || hs || hotS ? 'pointer' : mode === 'seat' ? 'grab' : ''; wake(); } });
+  const up_ = e => { const d = down; pts.delete(e.pointerId); if (pts.size) return; down = null; if (e.type === 'pointerup' && d && d.move < 8 && e.timeStamp - d.t < 1500) { const s = pick(...xy(e)); if (s?.suite) onSuiteTap(s.suite.id); else if (s) { if (mode === 'section' && s.sec === at.sec) onSeatTap(pub(s)); else onSectionTap(s.sec); } } };
   listen(canvas, 'pointerup', up_); listen(canvas, 'pointercancel', up_); listen(canvas, 'pointerleave', () => { if (!down) hover(null); });
   listen(canvas, 'wheel', e => { if (mode !== 'section') return; e.preventDefault(); const b = box(), p = xy(e), z = clamp(free.tzoom * Math.exp(-e.deltaY * .0016), 1, 3), nx = p[0] / cssW * 2 - 1 - b.x, ny = 1 - p[1] / cssH * 2 - b.y, k = z / free.tzoom; free.ox = nx - (nx - free.ox) * k; free.oy = ny - (ny - free.oy) * k; free.tzoom = z; limit(); wake(); }, { passive: false });
   listen(document, 'visibilitychange', () => { if (!document.hidden) { dirty = true; wake(); } });
@@ -364,9 +410,18 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   let showTok = 0;
   const world = {
     get mode() { return mode; }, get show() { return showName; }, sections: SEC,
-    async setShow(n) { if (!SHOWS[n]) return; const t = ++showTok; if (n === showName) return; const k = await needShow(n); if (t !== showTok) return; useShow(n, built[n] ||= buildShow(n, k)); if (!fly) { cur = goal(); look = lookOf(at); } wake(); },
+    async setShow(n) { if (!SHOWS[n]) return; const t = ++showTok; if (n === showName) return; const k = await needShow(n); if (t !== showTok) return; useShow(n, built[n] ||= buildShow(n, k)); if (roomOf) setRoom(roomOf); if (!fly) { cur = goal(); look = lookOf(at); } wake(); },
     setStates(sec, fn) { const S = SEC[sec]; if (!S) return; for (const s of S.list) { const v = fn(s.row, s.n); kindOf[s.i] = v === 'mine' ? 2 : v === 'taken' ? 1 : 0; } if (active === S) { aimStates(); wake(); } },
     refresh(sec) { aimStates(); if (active?.name === sec) shadowDirty = true; wake(); },
+    // Premier Suites. Everything here is off until setSuiteStates is called once: a string with one letter for each suite (f t m p r c = free, taken, yours, pending, resale, closed), or a function (id, n) => one of those words
+    suites: SUI, get place() { return at.suite ? { kind: at.kind === 'section' ? 'suite' : at.seat.lounge ? 'lounge' : 'suite-seat', id: at.suite.id } : { kind: at.kind, id: at.sec || null }; },
+    setSuiteStates(v) { if (!SL.length) return; suitesOn = v !== null; let ch = !plates; SL.forEach((s, i) => { const x = typeof v === 'string' ? LETTER[v[i]] : v ? WORDS.indexOf(v(s.id, s.n)) : 0, k = x >= 0 ? x : 1; if (k !== s.k) { s.k = k; ch = true; } }); suiteLook(ch); aimStates(); wake(); },
+    // its front with number and chairs; from a chair of its balcony; standing in its lounge. A closed suite cannot be opened. The lounge needs its room file: false when that does not come, then the finished picture is the way
+    toSuite(id, o) { const s = SUI[id] || SUI['S' + id]; return s && s.k !== 5 ? depart({ kind: 'section', sec: null, suite: s }, o) : Promise.resolve(false); },
+    toSuiteSeat(id, o = {}) { const s = SUI[id] || SUI['S' + id]; return s && s.k !== 5 ? depart({ kind: 'seat', seat: suiteSeat(s, o.n), sec: null, suite: s, ...lean(o) }, o) : Promise.resolve(false); },
+    async toLounge(id, o = {}) { const s = SUI[id] || SUI['S' + id]; if (!s || s.k === 5) return false; const load = needRoom(s).catch(() => null), go = { kind: 'seat', seat: { ...suiteSeat(s), lounge: true }, sec: null, suite: s, ...lean(o) }; let mine = at;
+      if (!o.instant && !reduced && !inRoom && at.suite !== s) { const way = { kind: 'seat', seat: suiteSeat(s), sec: null, suite: s }; mine = way; if (!await depart(way, o)) return false; }
+      const p = await load; if (!p || at !== mine) return false; if (roomOf === s && !room) setRoom(s, p); else roomOf_ = { key: roomKey(s), pack: p }; return depart(go, o); },
     // V1, V2 ...: the standing areas of this event; sections under the cloth cannot be opened
     get stands() { return Object.fromEntries(Object.entries(SH.stands).map(([k, v]) => [k, v.poly])); }, get closed() { return [...SH.closed]; },
     toAerial: o => depart({ kind: 'aerial' }, o), toSection: (sec, o) => SH.stands[sec] ? depart({ kind: 'section', sec, stand: SH.stands[sec] }, o) : SEC[sec] && !SH.closed.has(sec) ? depart({ kind: 'section', sec }, o) : Promise.resolve(false),
@@ -380,11 +435,11 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     still(f = 2 * 20.5 / 36 * 16 / 9) { const c = at.kind === 'seat' ? goal() : cur, h = c.f / f; const y = free.yaw + free.px * .018 + (at.kind === 'seat' ? c.turn || 0 : 0), p = free.pitch - free.py * .012; return { x: .5 + c.sx / 2, y: .5 - c.sy / 2, h, dx: -c.f / aspect() * Math.tan(clamp(y, -1.2, 1.2)) / 2, dy: c.f * Math.tan(clamp(p, -1, 1)) / 2 }; },
     // a wide still from any seat, taken between two frames: whatever is on screen, even a flight, carries on untouched
     photo(s, o = {}) {
-      const q_ = s && s.sec && s.row !== undefined ? seatOf(s) : spotOf(s); if (!q_ || lost) return null; const keep = [at, mode, cur, look, clear, active, cssW, cssH, frame, hovered], f0 = { ...free }, s0 = stF.slice(); let src = null;
+      const su = s && (SUI[s.suite] || SUI['S' + s.suite]), q_ = su ? { ...suiteSeat(su, s.n), lounge: s.view === 'lounge' } : s && s.sec && s.row !== undefined ? seatOf(s) : spotOf(s); if (!q_ || lost || q_.lounge && roomOf_?.key !== roomKey(su)) return null; const wasRoom = roomOf, keep = [at, mode, cur, look, clear, active, cssW, cssH, frame, hovered], f0 = { ...free }, s0 = stF.slice(); let src = null;
       try {
-        at = { kind: 'seat', seat: q_, sec: q_.sec, ...lean(q_.spot ? { ...s, ...o } : o) }; mode = 'seat'; look = lookOf(at); clear = q_; active = SEC[q_.sec] || null; hovered = null; cssW = 1280; cssH = 720; frame = { left: 0, right: 0, top: 0, bottom: 0 }; still_ = true;
+        at = { kind: 'seat', seat: q_, sec: q_.sec, ...(su ? { suite: su } : {}), ...lean(q_.spot ? { ...s, ...o } : o) }; if (su && roomOf !== su) setRoom(su); mode = 'seat'; look = lookOf(at); clear = q_; active = SEC[q_.sec] || null; hovered = null; cssW = 1280; cssH = 720; frame = { left: 0, right: 0, top: 0, bottom: 0 }; still_ = true;
         Object.assign(free, { yaw: 0, pitch: 0, px: 0, py: 0, zoom: 1, ox: 0, oy: 0 }); aimStates(); settle(0, true); cur = goal(); targets(); draw(); const c = document.createElement('canvas'); c.width = 960; c.height = 540; c.getContext('2d').drawImage(canvas, 0, 0, 960, 540); src = c.toDataURL('image/jpeg', .74);
-      } finally { [at, mode, cur, look, clear, active, cssW, cssH, frame, hovered] = keep; Object.assign(free, f0); still_ = false; aimStates(); stF.set(s0); settle(0); settling = true; if (active) shadowDirty = true; targets(); draw(); wake(); }
+      } finally { [at, mode, cur, look, clear, active, cssW, cssH, frame, hovered] = keep; Object.assign(free, f0); still_ = false; if (roomOf !== wasRoom) setRoom(wasRoom); aimStates(); stF.set(s0); settle(0); settling = true; if (active) shadowDirty = true; targets(); draw(); wake(); }
       return src;
     },
     look(yaw, pitch) { if (mode !== 'seat') return; free.ty = clamp(yaw, -1.75, 1.75); free.tp = clamp(pitch, -.8, .8); wake(); },
@@ -392,7 +447,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     resize, pause() { paused = true; cancelAnimationFrame(raf); raf = 0; }, resume() { if (!paused) return; paused = false; dirty = lodDirty = true; wake(); },
     dispose() { paused = true; cancelAnimationFrame(raf); fly?.done(false); on.forEach(([t, n, f, o]) => t.removeEventListener(n, f, o)); for (const k in T_) [].concat(T_[k]).forEach(t => t.dispose()); scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); r.dispose(); },
     // for checks and pictures
-    _: { pick: (x, y) => { const s = pick(x, y); return s && (s.stand ? s.sec : [s.sec, s.row, s.n]); }, draw: (t = time) => { time = t; draw(); }, get cam() { return posed(cur); }, freeze(c, L) { cur = c; Object.assign(look, L || {}); mode = 'moving'; lodDirty = true; }, step(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (fly) fly.step(1 / 60); settle(1 / 60); } lodDirty = true; draw(); }, get info() { return { ...stats, ...counts, q, w, h, scale }; }, look, get lookNow() { return look; }, set quality(v) { q = v; qs = Q[v]; targets(); }, U },
+    _: { pick: (x, y) => { const s = pick(x, y); return s && (s.suite ? s.suite.id : s.stand ? s.sec : [s.sec, s.row, s.n]); }, draw: (t = time) => { time = t; draw(); }, get cam() { return posed(cur); }, freeze(c, L) { cur = c; Object.assign(look, L || {}); mode = 'moving'; lodDirty = true; }, step(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (fly) fly.step(1 / 60); settle(1 / 60); } lodDirty = true; draw(); }, get info() { return { ...stats, ...counts, q, w, h, scale }; }, look, get lookNow() { return look; }, set quality(v) { q = v; qs = Q[v]; targets(); }, U },
   };
   useShow(show, built[show] = buildShow(show, first)); resize(); if (cssW === 2) targets(); booted = true; cur = goal(); look = lookOf(at); aimStates(); settle(0, true); draw(); onProgress(1); wake();
   return world;
