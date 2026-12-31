@@ -1,6 +1,6 @@
 // The page of a group for its event: a teaser, no more. Everything a visitor reads or sees stands in the data block below.
 // It loads its own style sheet, keeps nothing, sends nothing and makes no sound. Classes start with n-.
-const V = '?v=3', here = p => new URL(p, import.meta.url).href;
+const V = '?v=4', here = p => new URL(p, import.meta.url).href;
 
 /* `open` says what may be shown. While a part is false the page neither shows nor loads it, even if it is filled in.
    faces: `members[i].picture`    names: `members[i].name`    song: `song.title`, and a play button if there is a `song.src` */
@@ -13,7 +13,7 @@ export const ARTISTS = {
     // the hall: one picture for each ring that is lit, and the word that goes with it
     rings: [['Night', 'nuit/rings-0'], ['One light', 'nuit/rings-1'], ['Then another', 'nuit/rings-2'], ['First light', 'nuit/rings-3']], ringsSay: 'Three figures standing in a hall of rings', next: 'Light the next ring', again: 'Back to night',
     stage: { title: 'A hall of rings, lit one by one.', text: 'Glowing rings stand one behind another around the stage, and a mirror ball turns above the floor. The last ring fills with the first light.', loop: 'nuit/loop-main-rings.mp4', picture: ['nuit/hall.webp', 'nuit/hall-tall.webp'] },
-    between: [['nuit/shadows.webp', 'nuit/shadows.webp'], ['nuit/street.webp', 'nuit/street-tall.webp']], end: ['nuit/dawn.webp', 'nuit/dawn-tall.webp'],
+    end: ['nuit/dawn.webp', 'nuit/dawn-tall.webp'],
     // for the event list, the cards, the queue, the tickets and the share picture
     art: { wide: 'nuit/event-wide.webp', card: 'nuit/event-card.webp', tall: 'nuit/event-tall.webp', header: 'nuit/event-header.webp', plain: { wide: 'nuit/event-wide-plain.webp', card: 'nuit/event-card-plain.webp', tall: 'nuit/event-tall-plain.webp', header: 'nuit/event-header-plain.webp' }, mark: 'nuit/logo-mark.svg' },
   },
@@ -49,11 +49,10 @@ export function openArtist({ host, event = {}, artist, reduced = false, header =
   </div></section>
   ${people.length ? `<section class="n-who">${people.map(m => `<figure>${may.faces && m.picture ? `<img src="${src(m.picture)}" alt="${may.names ? esc(m.name) : ''}" loading="lazy">` : ''}${may.names && m.name ? `<figcaption>${esc(m.name)}</figcaption>` : ''}</figure>`).join('')}</section>` : ''}
   <section class="n-stage"><div class="n-loop">${pic(...A.stage.picture, 'loading="lazy"')}</div><div class="n-txt"><h2>${esc(A.stage.title)}</h2><div><p>${esc(A.stage.text)}</p>${onPlan ? '<button class="btn q" data-go="plan">Seat plan and prices</button>' : ''}</div></div></section>
-  <div class="n-two">${A.between.map(p => `<div>${pic(...p, 'loading="lazy"')}</div>`).join('')}</div>
   ${may.song && A.song?.title ? `<section class="n-song"><h2>${esc(A.song.title)}</h2>${A.song.src ? `<audio controls preload="none" src="${src(A.song.src)}"></audio>` : ''}</section>` : ''}
   <section class="n-end">${pic(...A.end, 'loading="lazy"')}${count}<div class="n-say"><img class="n-logo" src="${src(A.logo.src)}" width="${A.logo.w}" height="${A.logo.h}" alt="${esc(A.name)}" loading="lazy"><h2>${esc(show)}</h2><p class="n-sub">${esc(date)}<br>${esc(place)}</p>${soon}${buy('n-endbuy')}<p class="n-line">${esc(A.line)}</p></div></section>
   <div class="n-bar"><p><b>${esc(A.name)}: ${esc(show)}</b><span>${esc(event.short || date)}</span></p>${buy('')}</div>`;
-  let gone = false, step = -1, frame = 0; sheet().then(() => { if (gone) return; host.append(root); eye.observe(film); eye.observe($('.n-loop')); look() });   // styled first, so that nothing further down loads too early
+  let gone = false, step = -1, frame = 0; sheet().then(() => { if (gone) return; host.append(root); eye.observe(film); eye.observe(hallBox); eye.observe($('.n-loop')); look() });   // styled first, so that nothing further down loads too early
 
   on(root, 'click', e => { const g = e.target.closest('[data-go]')?.dataset.go; if (g) ({ tickets: onTickets, plan: onPlan, leave: onLeave })[g]?.(event.id) });
 
@@ -70,25 +69,22 @@ export function openArtist({ host, event = {}, artist, reduced = false, header =
   on(up, 'change', reel); on(document, 'visibilitychange', () => document.hidden ? v?.pause() : go());
 
   // the loop in the stage part loads when it comes near and runs only while it is seen
-  let loop = null; const eye = new IntersectionObserver(es => es.forEach(e => {
+  let loop = null; const hallBox = $('.n-stick'), eye = new IntersectionObserver(es => es.forEach(e => {
+    if (e.target === hallBox) { if (e.intersectionRatio > .45 && !lit) { lit = true; timer = setTimeout(run, 500) } return }
     if (e.target === film) { seen = e.isIntersecting; seen ? go() : v?.pause(); return }
     if (e.isIntersecting && !loop && !calm) { loop = document.createElement('video'); loop.muted = loop.loop = loop.playsInline = true; loop.setAttribute('muted', ''); loop.setAttribute('playsinline', ''); loop.tabIndex = -1; loop.setAttribute('aria-hidden', 'true'); loop.src = here(A.stage.loop) + V; on(loop, 'playing', () => loop.classList.add('n-on'), { once: true }); e.target.append(loop) }
     if (loop) e.isIntersecting ? loop.play().catch(() => { }) : loop.pause();
-  }), { rootMargin: '0px 0px 120px' });
+  }), { rootMargin: '0px 0px 120px', threshold: [0, .5] });
 
-  // the rings: how far the section has moved says how many are lit; a tap moves on to the next
-  const hall = $('.n-rings'), next = $('.n-next'), pics = $$('.n-r'), words = $$('.n-words h2');
+  // the rings: they come on by themselves once, when their part is first seen; a tap goes through them again
+  const next = $('.n-next'), pics = $$('.n-r'), words = $$('.n-words h2'); let timer = 0, lit = calm;
   function light(i, tell) {
     if (i === step) return; step = i; pics.forEach((p, k) => p.classList.toggle('n-on', k <= i)); words.forEach((w, k) => { w.classList.toggle('n-on', k === i); w.ariaHidden = String(k !== i) });
     next.firstChild.textContent = i === N - 1 ? A.again : A.next; root.dataset.lit = i; if (tell) $('[role=status]').textContent = A.rings[i][0];
   }
-  function look() { frame = 0; if (gone) return; if (!calm) { const r = hall.getBoundingClientRect(), room = r.height - innerHeight; light(Math.min(N - 1, Math.max(0, Math.floor(-r.top / room * (N - .25) + .12)))) } root.classList.toggle('n-past', $('.n-hero').getBoundingClientRect().bottom < innerHeight * .75) }
+  const run = () => { if (gone || step >= N - 1) return; light(step + 1); timer = setTimeout(run, 1100) }, move = () => { lit = true; clearTimeout(timer); light((step + 1) % N, true) };
+  function look() { frame = 0; if (gone) return; root.classList.toggle('n-past', $('.n-hero').getBoundingClientRect().bottom < innerHeight * .75) }
   const ask = () => { frame ||= requestAnimationFrame(look) }; on(document, 'scroll', ask, { capture: true, passive: true }); on(window, 'resize', ask);
-  function move() {
-    const i = (step + 1) % N; if (calm) return light(i, true);
-    const r = hall.getBoundingClientRect(), room = r.height - innerHeight, y = r.top + (i ? room * (i + .3) / (N - .25) : 0); let box = root.parentElement; while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-    (box && box !== document.body ? box : window).scrollBy({ top: y, behavior: 'smooth' }); $('[role=status]').textContent = A.rings[i][0];
-  }
   on(next, 'click', move); on($('.n-hall'), 'click', move); light(calm ? N - 1 : 0); reel();
-  return { destroy() { if (gone) return; gone = true; off.abort(); eye.disconnect(); cancelAnimationFrame(frame); for (const x of [v, loop]) if (x) { x.pause(); x.removeAttribute('src'); x.load() } root.remove() } };
+  return { destroy() { if (gone) return; gone = true; off.abort(); eye.disconnect(); clearTimeout(timer); cancelAnimationFrame(frame); for (const x of [v, loop]) if (x) { x.pause(); x.removeAttribute('src'); x.load() } root.remove() } };
 }

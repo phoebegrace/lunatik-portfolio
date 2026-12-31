@@ -1,7 +1,7 @@
 import * as M from './model.js?v=4';
 import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER } from './model.js?v=4';
 import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=4';
-import { booking, load, unkey } from './book.js?v=2';
+import { booking, load, unkey } from './book.js?v=3';
 import * as K from './store.js?v=2';
 import { openMenu } from './menu.js?v=1';
 
