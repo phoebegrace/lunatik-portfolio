@@ -148,13 +148,15 @@ const shown = t => offOf(t) ? { ...t, code: offOf(t) } : t;
 const SIZE = { wide: [940, 372], tall: [360, 634] }, pics = new Map();
 export const picture = src => { if (!src) return Promise.resolve(null); if (!pics.has(src)) pics.set(src, new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => { pics.delete(src); r(null) }; i.src = src })); return pics.get(src) };
 export const fonts = () => Promise.race([Promise.all(['400', '500', '600'].map(w => document.fonts.load(w + ' 40px HG', 'Aa₱'))), new Promise(r => setTimeout(r, 1500))]).catch(() => { });
+/** what is printed on a ticket: the event's own picture if it brings one, else the view from the seat */
+const printed = async t => await picture(evOf(t).ticket) || picture(t.img);
 /** the paper: die-cut round corners, the fine teeth of the feed perforation top and bottom, a notch where stub and picture meet */
 function paper(x, W, H, tall, cut) {
   const R = 15, p = 6.2, r = 1.25, nt = 11, teeth = (a, b, y, up) => { const n = Math.floor(Math.abs(b - a) / p), d = Math.sign(b - a), o = a + d * (Math.abs(b - a) - n * p) / 2; for (let i = 0; i < n; i++) { const c = o + d * (i + .5) * p; if (!tall && Math.abs(c - cut) < nt + 3) { if (Math.abs(c - cut) <= p / 2 + .01) { x.lineTo(cut - d * nt, y); x.arc(cut, y, nt, up ? Math.PI : 0, up ? 0 : Math.PI, true) } continue } x.lineTo(c - d * r, y); x.arc(c, y, r, up ? Math.PI : 0, up ? 0 : Math.PI, true) } };
   x.beginPath(); x.moveTo(R, 0); teeth(R, W - R, 0, true); x.lineTo(W - R, 0); x.arcTo(W, 0, W, R, R); if (tall) { x.lineTo(W, cut - nt); x.arc(W, cut, nt, -Math.PI / 2, Math.PI / 2, true) } x.arcTo(W, H, W - R, H, R); teeth(W - R, R, H, false); x.lineTo(R, H); x.arcTo(0, H, 0, H - R, R); if (tall) { x.lineTo(0, cut + nt); x.arc(0, cut, nt, Math.PI / 2, -Math.PI / 2, true) } x.arcTo(0, 0, R, 0, R); x.closePath();
 }
 export async function drawTicket(c, t, { tall = false, scale = 2, no } = {}) {
-  await fonts(); const im = await picture(t.img), [W, H] = SIZE[tall ? 'tall' : 'wide'], x = c.getContext('2d'), e = evOf(t), cut = tall ? 268 : 556, INK = '#0c0d11', G = '#5a606d';
+  await fonts(); const im = await printed(t), [W, H] = SIZE[tall ? 'tall' : 'wide'], x = c.getContext('2d'), e = evOf(t), cut = tall ? 268 : 556, INK = '#0c0d11', G = '#5a606d';
   c.width = Math.round(W * scale); c.height = Math.round(H * scale); x.scale(c.width / W, c.height / H); x.save(); paper(x, W, H, tall, cut); x.clip(); x.fillStyle = '#eff1f4'; x.fillRect(0, 0, W, H);
   const pw = tall ? W : cut, ph = tall ? cut : H; x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip(); x.fillStyle = '#0c0d12'; x.fillRect(0, 0, pw, ph);
   if (im) { const k = Math.max(pw / im.naturalWidth, ph / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.imageSmoothingQuality = 'high'; x.drawImage(im, (pw - w) * .55, (ph - h) / 2, w, h) }
@@ -267,7 +269,7 @@ export function printTickets({ host, tickets, reduced, sound: loud = false, onSo
   root.addEventListener('click', e => { const b = e.target.closest('[data-c]'); b && act[b.dataset.c]?.(b) }); root.addEventListener('keydown', e => { if (!over) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; d && (e.preventDefault(), flip(d)) });
   const fit = () => { if (gone) return; layout(); if (over) { size(); stack() } else draw(t) }, ro = new ResizeObserver(() => { if (G && (G.W !== root.clientWidth || G.H !== root.clientHeight)) fit() });
   const lift = layer(host, root, { esc: () => over ? act.done() : finish() }); layout(); ro.observe(root);
-  if (!n) { over = true } else if (reduced) finish(true); else { $('[data-c=skip]').focus({ preventScroll: true }); draw(0); Promise.all([$('.c-base').decode?.(), glow.decode?.(), fonts(), ...tickets.map(q => picture(q.img))]).catch(() => { }).then(() => { if (!gone && !over && !fixed) raf = requestAnimationFrame(tick) }) }
+  if (!n) { over = true } else if (reduced) finish(true); else { $('[data-c=skip]').focus({ preventScroll: true }); draw(0); Promise.all([$('.c-base').decode?.(), glow.decode?.(), fonts(), ...tickets.map(printed)]).catch(() => { }).then(() => { if (!gone && !over && !fixed) raf = requestAnimationFrame(tick) }) }
   const api = { plan: P, state: () => over ? 'done' : 'printing', seek(s) { fixed = true; cancelAnimationFrame(raf); t = s; draw(s) }, destroy() { gone = true; cancelAnimationFrame(raf); clearTimeout(moved); ro.disconnect(); sound?.close?.(); lift() } }; return api;
 }
 

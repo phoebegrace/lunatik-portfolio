@@ -13,7 +13,7 @@
 // onShare, onResell and onCancel: the button is there only when the function is.
 // leaveText: what logging out costs right now, for example a place in line.
 // Nothing is stored or sent from here, and there is no field for a number, a password, a PIN or a code.
-import { drawTicket, ticketPicture, calendarFile, sums, peso, testCard } from './checkout.js?v=2';
+import { drawTicket, ticketPicture, calendarFile, sums, peso, testCard } from './checkout.js?v=3';
 import { qr, ticketText } from './qr.js?v=1';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -281,7 +281,7 @@ export async function eticketPdf(ticket) {
   const L = [].concat(ticket).map(t => ({ ...t, event: evOf(t) })), money = await ready(L.map(t => [t.holder, t.event.name, t.event.date, t.section, t.level].join('')).join('')), D = pdf(L.length === 1 ? `E-ticket, ${L[0].event.name}, ${full(L[0])}` : `${L.length} e-tickets, ${L[0]?.event.name}`);
   for (const [i, t] of L.entries()) {
     const e = t.event, st = t.kind === 'stand', Q = 140, C = R - Q - 28 - M, [who, wz] = fit(t.holder || 'Guest', 24, 500, C, 3, 15), one = shrink(e.name, 42, 500, R - M, 26), [name, zn] = one > 26 ? [[words(e.name)], one] : fit(e.name, 26, 500, R - M, 2, 18), extra = (who.length - 1) * wz * 1.2 + (name.length - 1) * zn * 1.04, ph = 254 - extra, code = VOID[t.status] || codeOf(t);
-    D.page(); head(D, L.length > 1 ? `E-ticket ${i + 1} of ${L.length}` : 'E-ticket'); D.picture(await photo(t.img, R - M, ph), M, 80, R - M, ph, 20); let y = 80 + ph + 52;
+    D.page(); head(D, L.length > 1 ? `E-ticket ${i + 1} of ${L.length}` : 'E-ticket'); D.picture(await photo(e.ticket || t.img, R - M, ph), M, 80, R - M, ph, 20); let y = 80 + ph + 52;
     name.forEach((l, k) => D.text(l, M, y + k * zn * 1.04, zn, { w: 500 })); y += (name.length - 1) * zn * 1.04 + 33; D.text(e.date, M, y, shrink(e.date, 19, 400, R - M, 14), { f: GREY }); y += 20;
     D.box(M, y, R - M, 114, 20, BLUE); const X = M + 26, on = { w: 500, f: '0.016 0.071 0.122' }, sm = { f: '0.016 0.071 0.122' };
     if (st) { D.text('Standing area', X, y + 32, 16, sm); D.text(place(t), X, y + 88, shrink(place(t), 48, 500, 350, 24), on); D.text('Entry number', R - 26, y + 32, 16, { ...sm, al: 'right' }); D.text(String(t.entry || t.n || 1), R - 26, y + 88, shrink(String(t.entry || t.n || 1), 48, 500, 120, 20), { ...on, al: 'right' }) }

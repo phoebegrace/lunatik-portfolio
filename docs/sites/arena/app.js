@@ -1,9 +1,9 @@
-import * as M from './model.js?v=5';
-import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER } from './model.js?v=5';
-import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=5';
-import { booking, load, unkey } from './book.js?v=6';
+import * as M from './model.js?v=6';
+import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER } from './model.js?v=6';
+import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=6';
+import { booking, load, unkey } from './book.js?v=7';
 import * as K from './store.js?v=3';
-import { openMenu } from './menu.js?v=4';
+import { openMenu } from './menu.js?v=5';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement, body = document.body;
 const gsap = window.gsap, device = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(hover:none)').matches, D = d => reduced ? 0 : d; let reduced = device;   // the device decides until the profile says otherwise
@@ -27,7 +27,7 @@ const RESALE = 'Resale, same price, new ticket made for you.', leftOf = i => `${
 const things = P => plural(P.length, P.every(q => q.stand) ? 'place' : P.some(q => q.stand) ? 'ticket' : 'seat'), goal = () => isGame(S.show) ? 'court' : 'stage', ids = () => [...openOf(S.show), ...standsOf(S.show)], levelOf = id => isV(id) ? 'VIP Standing' : LEVELS[id[0]];
 const span = () => { const s = sum(S.show); return [Math.floor(s.lo / 500) * 500, Math.ceil(s.hi / 500) * 500] };
 const viewed = new Set(), shots = new Map();
-let views = {}; const viewsP = fetch('views/index.json?v=4b').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
+let views = {}; const viewsP = fetch('views/index.json?v=5').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
 function photoOf(sec, show = S.show, q) {
   let v = views[show]?.[sec]; if (!v) return null; const L = Array.isArray(v) ? v : [v]; v = (q && L.find(a => a.row === q.row && +a.n === +q.n)) || L[0]; if (!v?.file) return null;
   return { sec, row: v.row, n: +v.n, spot: v.spot, yaw: v.yaw, pitch: v.pitch, src: /^views\//.test(v.file) ? v.file : 'views/' + (v.file.includes('/') ? v.file : show + '/' + v.file) };
@@ -165,7 +165,7 @@ async function world() {
   wState = 'loading'; const made = reduced;
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw 0;
-    const m = await import('./world.js?v=4');
+    const m = await import('./world.js?v=5');
     const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
     for (const id of ORDER) w.setStates(id, (row, n) => state3(seatOf(id, row, n))); await w.setShow(S.show); W3 = w; if (w.show !== S.show) lacks.add(S.show); wState = 'ready'; W3.resize();
     if (S.mode === 'aerial') { await W3.toAerial({ instant: true }); if (S.mode === 'aerial') W3?.pause(); else scenes(true) } else scenes(true);
@@ -224,7 +224,7 @@ async function scenes(late, cut) {
 }
 let away = false, atSec = null;   // a jump between far-apart seats dips to black instead of crossing the hall
 function arrive(q) { const p = photoFor(q); if (p?.exact) showPhoto(p); if (S.mode === 'seat') paint(false) }
-const V_ = '?v=3c';
+const V_ = '?v=4';
 async function showPhoto(p) { const im = new Image(); im.src = p.src + V_; try { await im.decode() } catch { return false } if (S.mode !== 'seat' || S.seat.sec !== p.sec) return false; photo.src = im.src; photo.style.objectPosition = lean(p) + '% 50%'; fitPhoto(); await show2(photo, true, .8); return true }
 // without the 3D an upright screen shows only a slice of the picture: the slice with the performers in it
 const slice = () => portrait() ? Math.max(280, ($('.seatp')?.offsetTop || box.H) + 36) : box.H;
@@ -270,9 +270,10 @@ function drawMarks() {
 function drawSpots() {
   const st = standOf(S.sec, S.show); if (!st || !W3?.points) return; const c = mc, k = marks.width / box.W, me = spotOf(S.sec), Q = W3.points([...st.spots.map(s => [s.x, s.y, 1.9]), [me.x, me.y, 1.9]]).map(p => [p.x * T.s + box.x + T.x, p.y * T.s + box.y + T.y]), pr_ = Q.map(q => q[0].toFixed(1) + q[1].toFixed(1)).join(); if (pr_ === probe && dirty <= 0) return; probe = pr_; dirty--;
   c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, box.W, box.H); c.font = `600 ${portrait() ? 13 : 15}px HG, Inter, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  Q.forEach(([x, y], i) => { const on = i === 3; if (i < 3 && i === me.i) return; c.beginPath(); c.arc(x, y, on ? 10 : 7, 0, 7); c.fillStyle = on ? ACCENT : '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = on ? '#fff' : 'rgba(8,8,10,.7)'; c.stroke(); const w = i < 3 ? SPOTS[i] : me.i >= 0 ? SPOTS[me.i] : 'You'; c.lineWidth = 4; c.strokeStyle = 'rgba(8,8,10,.8)'; c.strokeText(w, x, y - 23); c.fillStyle = '#fff'; c.fillText(w, x, y - 23) });
+  Q.forEach(([x, y], i) => { const on = i === 3; if (i < 3 && i === me.i) return; c.beginPath(); c.arc(x, y, on ? 10 : 7, 0, 7); c.fillStyle = on ? ACCENT : '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = on ? '#fff' : 'rgba(8,8,10,.7)'; c.stroke(); const N = SPOTS(S.sec), w = i < 3 ? N[i] : me.i >= 0 ? N[me.i] : 'You'; c.lineWidth = 4; c.strokeStyle = 'rgba(8,8,10,.8)'; c.strokeText(w, x, y - 23); c.fillStyle = '#fff'; c.fillText(w, x, y - 23) });
 }
-const SPOTS = ['Front', 'Middle', 'Back'];
+// the third spot of an area that runs along the walkway is beside the main stage, not at the back
+const SPOTS = id => { const d = i => view(spotAt(id, S.show, i), S.show).stage; return ['Front', 'Middle', d(2) < d(1) ? 'Side' : 'Back'] };
 // where a tap on the live picture lands on the floor of the area, from four points whose place in the picture is known
 function floorAt(px, py) {
   const Z = 1.6, st = standOf(S.sec, S.show), X = st.poly.map(p => p[0]), Y = st.poly.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), W = [[a, c], [b, c], [b, d], [a, d]], Q = W3.points(W.map(p => [...p, Z])); if (Q.some(p => p.depth < 1)) return null;
@@ -344,7 +345,7 @@ function seatMap(sec) {
 function fitMap() { const m = $('.smap', ui); if (!m) return; const p = m.parentNode, W = p.clientWidth, H = p.clientHeight, w = +m.dataset.w, h = +m.dataset.h, kx = Math.min(56, (W - 52) / (w + .5)), ky = Math.max(box.H < 480 ? 13 : 18, Math.min(Math.max(30, kx * 1.75), (H - 2) / (h + .8))); m.style.cssText = `--kx:${kx.toFixed(2)};--ky:${ky.toFixed(2)};width:${(kx * (w + .5) + 52).toFixed(0)}px;height:${(ky * (h + .8)).toFixed(0)}px`; m.classList.toggle('few', kx * .44 < 12.5) }
 const ring = (sec, d) => { const L = ids().filter(s => s[0] === sec[0]); return L[(L.indexOf(sec) + d + L.length) % L.length] };
 const arrows = s => `<div class="ar"><a class="ic" data-k="prev" href="#${S.show}/${ring(s, -1)}" aria-label="Previous, ${placeName(ring(s, -1))}">${I.l}</a><a class="ic" data-k="next" href="#${S.show}/${ring(s, 1)}" aria-label="Next, ${placeName(ring(s, 1))}">${I.r}</a></div>`;
-const facts = (v) => `<div class="facts"><div><div class="big">${v.stage.toFixed(0)} m</div><div class="m sm">to the ${goal()}</div></div>${v.limited ? `<div><div class="big">Limited view</div><div class="m sm">The screens face away</div></div>` : `<div><div class="big">${v.screen.toFixed(0)} m</div><div class="m sm">to the ${isGame(S.show) ? 'scoreboard' : 'main screen'}</div></div>`}</div>`;
+const facts = (v) => `<div class="facts"><div><div class="big">${v.stage.toFixed(0)} m</div><div class="m sm">to the ${goal()}</div></div>${v.limited ? `<div><div class="big">Limited view</div><div class="m sm">${STAGE[S.show].sides ? 'A screen may hide part of the stage' : 'The screens face away'}</div></div>` : `<div><div class="big">${v.screen.toFixed(0)} m</div><div class="m sm">to the ${isGame(S.show) ? 'scoreboard' : 'main screen'}</div></div>`}</div>`;
 const free_ = q => canBuy(q, S.show);
 // the nearest free seat further along: this row first, then the rest of the section
 const nextFree = q => { const L = SECTIONS[q.sec].list, i = L.indexOf(q); return [...L.slice(i + 1), ...L.slice(0, i)].find(s => free_(s) && !picked(s)) || null };
@@ -358,7 +359,7 @@ const H = {
   plan() { return planPage() }, line() { return '<div class="qh"></div>' },
   aerial() {
     const s = SHOWS[S.show];
-    const intro = `<div class="intro"><h1 tabindex="-1">Pick your ${isGame(S.show) ? 'seat' : 'spot'} from above.</h1><p class="ev"><b>${fullName(s)}</b> <span class="m">${portrait() ? s.short : s.date}</span></p>${portrait() ? '' : `<div class="go">${join()}<button class="btn ${B.step(S.show) ? 'q' : ''}" data-act="finder" data-tab="list" data-k="find">Choose a section</button><button class="btn q" data-act="finder" data-tab="best" data-k="best">Best seats</button>${planBtn()}</div>`}</div>`;
+    const intro = `<div class="intro"><h1 tabindex="-1">Pick your ${isGame(S.show) ? 'seat' : 'spot'} from above.</h1><p class="ev"><b>${s.artist ? `<a href="#${S.show}/about" data-k="about" aria-label="${fullName(s)}, about the group">${fullName(s)} ${I.r}</a>` : fullName(s)}</b> <span class="m">${portrait() ? s.short : s.date}</span></p>${portrait() ? '' : `<div class="go">${join()}<button class="btn ${B.step(S.show) ? 'q' : ''}" data-act="finder" data-tab="list" data-k="find">Choose a section</button><button class="btn q" data-act="finder" data-tab="best" data-k="best">Best seats</button>${planBtn()}</div>`}</div>`;
     if (portrait()) return S.finder ? finder() : intro + `<div class="sheet glass">${card()}<div class="btns">${B.step(S.show) ? planBtn('q s').replace('Seat plan and prices', 'Plan and prices') + join('q s') : planBtn('q s')}</div><div class="btns"><button class="btn q s" data-act="finder" data-tab="list" data-k="find">All sections</button><button class="btn q s" data-act="finder" data-tab="best" data-k="best">Best seats</button></div></div>`;
     return S.finder ? finder() : intro + card() + `<a class="more" href="#below" data-act="more">What each level sees ${I.d}</a><p class="key"><i></i>Free<i class="t"></i>Taken</p>`;
   },
@@ -389,7 +390,7 @@ const H = {
 };
 // ---- standing areas ---------------------------------------------------------------------------------------------------------------
 const stepper = (id, lab = true) => { const n = inArea(id), left = info(id, S.show).left; return `<div class="step" role="group" aria-label="Standing places in ${placeName(id)}">${lab ? '<span>Places</span>' : ''}<button data-act="less" data-id="${id}" data-k="less" aria-label="One place less" ${n ? '' : 'disabled'}>${I.minus}</button><b aria-live="polite">${n}</b><button data-act="plus" data-id="${id}" data-k="plus" aria-label="One place more" ${left > n && B.room(S.show) > 0 ? '' : 'disabled'}>${I.plus}</button></div>` };
-const spotChips = () => { const me = spotOf(S.sec); return `<div class="chips" role="group" aria-label="Where to stand">${SPOTS.map((w, i) => `<button class="chip" style="flex:1" data-act="spot" data-i="${i}" data-k="sp${i}" aria-pressed="${me.i === i && S.mode === 'seat'}">${w}</button>`).join('')}</div>` };
+const spotChips = () => { const me = spotOf(S.sec); return `<div class="chips" role="group" aria-label="Where to stand">${SPOTS(S.sec).map((w, i) => `<button class="chip" style="flex:1" data-act="spot" data-i="${i}" data-k="sp${i}" aria-pressed="${me.i === i && S.mode === 'seat'}">${w}</button>`).join('')}</div>` };
 const RULE = 'Standing only, there is no seat. Come early for the front.';
 function area() {
   const s = S.sec, i = info(s, S.show), P = picks(), n = inArea(s);
@@ -427,7 +428,7 @@ const sw = id => `<i class="sw" style="background:${TIER[id]}"></i>`;
 function planPage() {
   const s = SHOWS[S.show];
   return `<div class="pp"><div class="ppm"></div><div class="ppz glass"><button class="ic" data-act="zin" aria-label="Closer">${I.plus}</button><button class="ic" data-act="zout" aria-label="Further away">${I.minus}</button></div>
-    <div class="ppl glass"><div class="pphd"><h1 tabindex="-1">Seat plan and prices</h1><p class="m">${fullName(s)}, ${portrait() ? s.short.replace(/, [^,]*$/, '') : s.short}</p></div>${S.psec ? planSec(S.psec) : planList()}</div></div>`;
+    <div class="ppl glass"><div class="pphd"><h1 tabindex="-1">Seat plan and prices</h1><p class="m">${portrait() ? s.name : fullName(s)}, ${portrait() ? s.short.replace(/, [^,]*$/, '') : s.short}</p></div>${S.psec ? planSec(S.psec) : planList()}</div></div>`;
 }
 function planList() {
   const G = {}; for (const t of tiers(S.show)) (G[t.name] ??= []).push(t);
@@ -461,7 +462,7 @@ let page = null; const pageHost = $('#page'); function shutPage() { page?.api?.d
 async function openPage() {
   shutPage(); const me = page = { mode: S.mode, id: S.page, moved: booted }, on = () => page === me; let m; try {
   [m] = await Promise.all([load(S.mode === 'home' ? 'home' : 'artist'), Promise.race([viewsP, wait(1500)])]); if (!on()) return;
-  if (me.mode === 'home') { me.data = () => m.homeData(M, views).events; me.api = m.openHome({ ...m.homeData(M, views), host: pageHost, me: S.me, reduced, bar: false, onEvent: tickets, onPlan: k => go(k + '/plan'), onView: (k, v) => go(v.row ? `${k}/${v.sec}/${v.row}-${v.n}` : `${k}/${v.sec}`), onSignIn: () => go('account'), onTickets: () => go('profile/tickets'), onAccount: () => go('profile/tickets') }) }
+  if (me.mode === 'home') { me.data = () => m.homeData(M, views).events; me.api = m.openHome({ ...m.homeData(M, views), host: pageHost, me: S.me, reduced, bar: false, onEvent: tickets, onAbout: k => go(SHOWS[k] ? k + '/about' : k), onPlan: k => go(k + '/plan'), onView: (k, v) => go(v.row ? `${k}/${v.sec}/${v.row}-${v.n}` : `${k}/${v.sec}`), onSignIn: () => go('account'), onTickets: () => go('profile/tickets'), onAccount: () => go('profile/tickets') }) }
   else { const on_ = !!SHOWS[me.id]; me.api = m.openArtist({ host: pageHost, event: { id: me.id, ...LISTED[me.id] }, artist: LISTED[me.id].artist, reduced, header: false, ...(on_ ? { onTickets: tickets, onPlan: k => go(k + '/plan') } : {}) }) }
   if (me.moved) $('h1', pageHost)?.focus({ preventScroll: true });
   } catch { if (on()) { shutPage(); go('events', true); say('This part did not load. Check your connection and try again.') } }
@@ -488,11 +489,13 @@ async function lineUp() {
   const r = $('.q-root', host); if (!r) return; new MutationObserver(() => host.scrollTop = 0).observe(r, { attributes: true, attributeFilter: ['data-view'] }); $('h1', r)?.focus({ preventScroll: true });
 }
 async function openEvent(k, from, swap) {
-  if (reduced || !from?.im?.naturalWidth) return go(k, swap); const { im, c, r, old, sc = 0 } = from, o = stage.getBoundingClientRect();
-  opener?.remove(); const box0 = opener = document.createElement('div'); box0.className = 'opener'; box0.setAttribute('aria-hidden', 'true'); const w = document.createElement('div'), g = im.cloneNode(); g.removeAttribute('style'); g.style.width = box.w + 'px'; g.style.height = box.h + 'px'; w.append(g); if (old) { old.inert = true; box0.append(old) } box0.append(w); stage.insertBefore(box0, ui); if (old) old.scrollTop = sc;
+  if (reduced || !from?.im?.naturalWidth) return go(k, swap); let { im, c, r, old, sc = 0 } = from; const o = stage.getBoundingClientRect(), art = !!artOf(k);
+  // an event with a picture of its own: that one grows, and then clears for the arena
+  if (art) { const w = c.right - c.left, h = c.bottom - c.top, s = Math.max(w / box.w, h / box.h); r = { left: c.left + (w - box.w * s) / 2, top: c.top + (h - box.h * s) / 2, width: box.w * s } }
+  opener?.remove(); const box0 = opener = document.createElement('div'); box0.className = 'opener'; box0.setAttribute('aria-hidden', 'true'); const w = document.createElement('div'), g = im.cloneNode(); g.removeAttribute('style'); g.style.width = box.w + 'px'; g.style.height = box.h + 'px'; g.style.objectFit = 'cover'; w.append(g); if (old) { old.inert = true; box0.append(old) } box0.append(w); stage.insertBefore(box0, ui); if (old) old.scrollTop = sc;
   S.opening = true; gsap.set(tags, { opacity: 0 }); go(k, swap); S.opening = false; const v = { t: c.top - o.top, r: o.right - c.right, b: o.bottom - c.bottom, l: c.left - o.left, x: r.left - o.left, y: r.top - o.top, s: r.width / box.w, q: 20 };
   const draw = () => { w.style.clipPath = `inset(${v.t}px ${v.r}px ${v.b}px ${v.l}px round ${v.q}px)`; g.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})` }; draw(); old && gsap.to(old, { opacity: 0, duration: .3 });
-  await gsap.to(v, { t: 0, r: 0, b: 0, l: 0, q: 0, x: box.x + T.x, y: box.y + T.y, s: T.s, duration: .95, ease: 'power3.inOut', onUpdate: draw }); await Promise.race([plateP, wait(1500)]); box0.remove(); if (opener === box0) opener = null; if (S.mode === 'aerial') { tagsOn(true, .45); gsap.fromTo(map, { autoAlpha: 0 }, { autoAlpha: 1, duration: .45, overwrite: true }) }
+  await gsap.to(v, { t: 0, r: 0, b: 0, l: 0, q: 0, x: box.x + T.x, y: box.y + T.y, s: T.s, duration: .95, ease: 'power3.inOut', onUpdate: draw }); await Promise.race([plateP, wait(1500)]); if (art) await gsap.to(box0, { opacity: 0, duration: .5, ease: 'power1.inOut' }); box0.remove(); if (opener === box0) opener = null; if (S.mode === 'aerial') { tagsOn(true, .45); gsap.fromTo(map, { autoAlpha: 0 }, { autoAlpha: 1, duration: .45, overwrite: true }) }
 }
 
 let painted = '';

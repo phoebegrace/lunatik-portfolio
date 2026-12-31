@@ -1,21 +1,21 @@
 // From the account to the ticket: who may choose, the cart and its ten minutes, the one open window, the link to another device,
 // checkout, ticket machine, profile, sharing and resale. app.js draws the arena and asks here; each screen is a module of its own
 // and is loaded the first time it is needed.
-import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, standOf, isV, isOpen, placeName, info, isResale, canBuy, booked, stood, standLeft, turned, price } from './model.js?v=5';
+import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, standOf, isV, isOpen, placeName, info, isResale, canBuy, booked, stood, standLeft, turned, price } from './model.js?v=6';
 import * as K from './store.js?v=3';
 
 export const HOLD = 10 * 60e3;
 const sheet = href => document.querySelector(`link[href="${href}"]`) ? null : new Promise(r => { const l = document.createElement('link'); Object.assign(l, { rel: 'stylesheet', href, onload: r, onerror: r }); document.head.append(l); setTimeout(r, 4000) });
 const PARTS = {
-  home: () => [import('./home.js?v=7'), sheet('home.css?v=6')], artist: () => [import('./artist.js?v=5')],
-  access: () => [import('./access.js?v=2'), sheet('access.css?v=2')], queue: () => [import('./queue.js?v=3'), sheet('queue.css?v=2')], checkout: () => [import('./checkout.js?v=2'), sheet('checkout.css?v=2')],
-  profile: () => [import('./profile.js?v=5'), sheet('profile.css?v=2')], resale: () => [import('./resale.js?v=2'), sheet('resale.css?v=2')], share: () => [import('./share.js?v=2'), sheet('share.css?v=2')],
+  home: () => [import('./home.js?v=8'), sheet('home.css?v=6')], artist: () => [import('./artist.js?v=5')],
+  access: () => [import('./access.js?v=2'), sheet('access.css?v=2')], queue: () => [import('./queue.js?v=3'), sheet('queue.css?v=2')], checkout: () => [import('./checkout.js?v=3'), sheet('checkout.css?v=2')],
+  profile: () => [import('./profile.js?v=6'), sheet('profile.css?v=2')], resale: () => [import('./resale.js?v=3'), sheet('resale.css?v=2')], share: () => [import('./share.js?v=3'), sheet('share.css?v=2')],
 }, got = {};
 export const load = n => got[n] ||= Promise.all(PARTS[n]()).then(([m]) => got[n].m = m).catch(e => { delete got[n]; throw e });
 export const loaded = n => got[n]?.m;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, realSeat = (q, h) => !!q && (isV(q.sec) ? !!standOf(q.sec, h) : Object.hasOwn(SECTIONS, q.sec) && !!seatOf(q.sec, q.row, q.n));
 export const unkey = k => { const m = /^(\w+)\/([A-Z])-(\d+)$/.exec(k); if (m) return seatOf(m[1], m[2], +m[3]); const v = /^(V\d+)\/stand(?:-(\d+))?$/.exec(k); return v && { sec: v[1], stand: true, n: +(v[2] || 1) } };
-export const eventOf = h => { const e = EVENTS[h] || { name: 'Past event', date: '' }, { date, kind, ics, end } = e; return { id: h, name: fullName(e), date, kind, ics, end } };
+export const eventOf = h => { const e = EVENTS[h] || { name: 'Past event', date: '' }, { date, kind, ics, end, ticket } = e; return { id: h, name: fullName(e), date, kind, ics, end, ...(ticket ? { ticket } : {}) } };
 
 /** S: the page's state. page: { say, go, route, paint, top, redraw, shotFor, plain, motion, calm, home, stopLine } */
 export function booking(S, page) {
@@ -167,7 +167,7 @@ export function booking(S, page) {
   let form = null;
   async function account(host) {
     let m; try { m = await load('access') } catch { if (host.isConnected) again(host, () => account(host)); return } if (!host.isConnected) return; const w = S.want, away = () => { S.want = null; K.cut('sessionStorage', 'pa-want'); page.go(page.home() || (w && !own_(w) ? w.at.replace(/\/(line|cart|checkout)$/, '') : 'home'), true) };   // back to the page one came from
-    form = m.openAccount({ host, account: S.me || S.known, mode: S.me ? 'verify' : S.known ? 'signin' : 'create', reason: w && !own_(w) ? 'line' : '', reduced: page.calm(), onDone(a) { form = null; signedIn(a); page.go(!w ? page.home() || 'home' : own_(w) ? (S.want = null, K.cut('sessionStorage', 'pa-want'), w.at) : K.passed(w.show) ? after(w.show) : w.show + '/line', true) }, onBack: away });
+    form = m.openAccount({ host, account: S.me || S.known, mode: S.me ? 'verify' : S.known ? 'signin' : 'create', reason: w && !own_(w) ? 'line' : '', picture: w && !own_(w) ? EVENTS[w.show]?.art?.tall : '', reduced: page.calm(), onDone(a) { form = null; signedIn(a); page.go(!w ? page.home() || 'home' : own_(w) ? (S.want = null, K.cut('sessionStorage', 'pa-want'), w.at) : K.passed(w.show) ? after(w.show) : w.show + '/line', true) }, onBack: away });
   }
   const again = (host, f) => { host.innerHTML = '<div class="mid-c"><div class="rvw glass"><h2 tabindex="-1">This part did not load</h2><p class="m" style="margin:10px 0 20px">Check your connection and try again.</p><button class="btn w">Try again</button></div></div>'; host.querySelector('button').onclick = () => { host.innerHTML = ''; f() } };
 

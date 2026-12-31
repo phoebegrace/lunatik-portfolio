@@ -1,22 +1,23 @@
 // Events, seats, standing places, sample prices and sample availability. A seat is free, taken, pending, on resale or the visitor's own. The same numbers as build/avail.py, seat for seat.
-import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS } from './data.js?v=2';
+import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS } from './data.js?v=3';
 export { STAGE, EYE, STANDS };
-export { CAMERAS } from './data.js?v=2';
+export { CAMERAS } from './data.js?v=3';
 
-// an event is on the page only when its arena is ready; ?court=1 shows the game early for tests
-export const READY = { afterlight: true, rosewire: true, court: true };
-// `sale: false`: shown everywhere with its own page and pictures, but it has no seats here yet, because its stage is not built. Until then
-// no other concert's stage may stand in for it. `art`, `logo` and `home` are its own pictures, `artist` its page in artist.js
+// an event is on the page only when its arena is ready
+export const READY = { nuit: true, afterlight: true, rosewire: true, court: true };
+// `sale: false`: announced, with its own page and pictures, but no seats, plan or line. Its arena is ready: taking `sale: false` away puts it on sale,
+// and that is the only change needed. `art`, `logo` and `home` are its own pictures, `ticket` the picture on its tickets, `artist` its page in artist.js
 export const EVENTS = {
-  nuit: { name: 'NUIT', title: 'First Light', kind: 'Concert', date: 'Wednesday 15 September 2027, 8:00 pm', short: 'Wed 15 Sept 2027, 8 pm', light: [255, 227, 168], ics: '20270915T200000', end: '20270915T230000', sale: false,
-    artist: 'nuit', logo: 'nuit/logo.svg', art: { wide: 'nuit/event-wide.webp', card: 'nuit/event-card-plain.webp', tall: 'nuit/event-tall.webp' },
+  nuit: { name: 'NUIT', title: 'First Light', kind: 'Concert', date: 'Wednesday 15 September 2027, 8:00 pm', short: 'Wed 15 Sept 2027, 8 pm', light: [255, 227, 168], ics: '20270915T200000', end: '20270915T230000', 
+    artist: 'nuit', logo: 'nuit/logo.svg', art: { wide: 'nuit/event-wide.webp', card: 'nuit/event-card-plain.webp', tall: 'nuit/event-tall.webp' }, ticket: 'nuit/ticket.webp',
     home: { img: 'nuit/event-wide-plain.webp', tall: 'nuit/event-tall-plain.webp', win: [.35, .33, .63, .33, .63, .66, .35, .66], winT: [.21, .6, .77, .6, .77, .79, .21, .79] } },
   afterlight: { name: 'Afterlight', kind: 'Concert', date: 'Saturday 13 March 2027, 8:00 pm', short: 'Sat 13 March 2027, 8 pm', img: 'img/home-afterlight.webp', ics: '20270313T200000', end: '20270313T230000' },
   rosewire: { name: 'Rosewire', kind: 'Concert', date: 'Saturday 24 April 2027, 8:00 pm', short: 'Sat 24 April 2027, 8 pm', light: [255, 77, 151], img: 'img/home-rosewire.webp', ics: '20270424T200000', end: '20270424T230000' },
   court: { name: 'North vs South', img: 'home/court-small.webp', kind: 'Basketball', note: 'Exhibition game', date: 'Saturday 15 May 2027, 7:00 pm', short: 'Sat 15 May 2027, 7 pm', ics: '20270515T190000', end: '20270515T213000' },
 };
-const early = new URLSearchParams(globalThis.location?.search || '').get('court') === '1';
-export const SHOWS = Object.fromEntries(Object.entries(EVENTS).filter(([k, e]) => e.sale !== false && (READY[k] || (k === 'court' && early))));
+// for tests: ?nuit=1 (or ?court=1) before the # puts that event on sale in this window only
+const early = new URLSearchParams(globalThis.location?.search || ''); for (const k in EVENTS) if (early.get(k) === '1') { READY[k] = true; delete EVENTS[k].sale }
+export const SHOWS = Object.fromEntries(Object.entries(EVENTS).filter(([k, e]) => e.sale !== false && READY[k]));
 // everything the visitor can hear about, in this order: what is on sale and what is only announced
 export const LISTED = Object.fromEntries(Object.entries(EVENTS).filter(([k, e]) => SHOWS[k] || e.sale === false));
 export const fullName = e => e.title ? `${e.name}: ${e.title}` : e.name;
@@ -131,11 +132,14 @@ export function tiers(show) {
 // ---- what you see from a seat --------------------------------------------------------------------------------
 const seg = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy) };
 const inside = (x, y, P) => P.reduce((r, a, i) => { const b = P[(i + 1) % P.length]; return a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] ? !r : r }, false);
+// does a side screen hang between an eye and the middle of the performers, the front of the main stage or the main screen
+const veiled = (x, y, z, st) => !!st.sides?.some(({ center: c, width, height, yaw }) => { const a = yaw * Math.PI / 180, s = Math.sin(a), k = Math.cos(a);
+  return [st.focus, [0, 18, 3], st.screen.center].some(([X, Y, Z]) => { const dx = X - x, dy = Y - y, t = ((c[0] - x) * s - (c[1] - y) * k) / (dx * s - dy * k); return t > 0 && t < 1 && Math.abs((x + dx * t - c[0]) * k + (y + dy * t - c[1]) * s) < width / 2 && Math.abs(z + (Z - z) * t - c[2]) < height / 2 }) });
 export function view(q, show) {
   const st = STAGE[show], d = st.deck, c = st.screen.center, ez = q.eye ?? q.z + EYE;
   const flat = Math.min(...d.map((a, i) => seg(q.x, q.y, a, d[(i + 1) % d.length])));
   const angle = isGame(show) ? Math.max(0, Math.abs(q.y) - 10) * 1.6 + Math.max(0, 9 - Math.abs(q.x)) * .8 : Math.atan2(Math.abs(q.x - c[0]), c[1] - q.y) * 180 / Math.PI;        // 0 = straight on to the main screen, at the game level with the middle of the court
-  return { stage: Math.hypot(flat, ez - st.deck_h), screen: Math.hypot(q.x - c[0], q.y - c[1], ez - c[2]), angle, up: ez, side: sideOf(q, angle, show), limited: !isGame(show) && angle >= 86 };
+  return { stage: Math.hypot(flat, ez - st.deck_h), screen: Math.hypot(q.x - c[0], q.y - c[1], ez - c[2]), angle, up: ez, side: sideOf(q, angle, show), limited: !isGame(show) && (angle >= 86 || veiled(q.x, q.y, ez, st)) };
 }
 function sideOf(q, a, show) { if (isGame(show)) return Math.abs(q.y) < 12 ? 'Side of the court' : Math.abs(q.x) < 12 ? 'Behind the basket' : 'Corner view'; return a < 28 ? 'Straight view' : a < 60 ? 'Angled view' : a < 86 ? 'Side view' : 'Beside the stage' }
 // a place to stand: the named spots of an area, or the nearest point inside it to where the visitor tapped

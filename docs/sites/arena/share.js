@@ -5,7 +5,7 @@
 // The picture never holds the code, the entry code, the entry number, the order number, an email or a mobile, and no switch can put them there.
 // The price is only drawn when asked for, and is never in the caption or the file name. What lies under the sticker is a pattern made from a
 // fixed word, the same on every picture: the ticket's own code is not in the file at all.
-import { evOf, place, picture, fonts, when, make, esc, layer, keepFile, peso, offOf } from './checkout.js?v=2';
+import { evOf, place, picture, fonts, when, make, esc, layer, keepFile, peso, offOf } from './checkout.js?v=3';
 
 const PAPER = '#eff1f4', INK = '#0c0d11', GREY = '#5a606d', RED = '#9c1c26', NIGHT = '#050608', TAU = Math.PI * 2;
 // z: letter sizes of event, date, place, the lines under it, name, price. text: where the words on the stub begin and must end

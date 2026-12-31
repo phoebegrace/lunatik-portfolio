@@ -1,5 +1,5 @@
 // Cameras and flight paths. Plain numbers only, so the same code is checked outside the browser.
-import { busy, solid } from './clear.js?v=2';
+import { busy, solid } from './clear.js?v=3';
 // camera = {p:[x,y,z], yaw (right of +Y), pitch, f (1/tan of half the vertical angle), sx, sy (picture shift, -1..1)}
 export const EYE = 1.18, PHONE = 0.8, R = Math.PI / 180;
 const A0 = { p: [-33.4334259, -89.8575821, 118.4517288], yaw: 20 * R, pitch: -49 * R, fx: 2 * 28 / 36, sx: .164, sy: .008 * 16 / 9, ap: 16 / 9 };
@@ -19,7 +19,7 @@ export function frameBox(fr, W, H) {                               // free area 
   const l = fr.left / W * 2 - 1, r = 1 - fr.right / W * 2, b = fr.bottom / H * 2 - 1, t = 1 - fr.top / H * 2;
   return { x: (l + r) / 2, y: (b + t) / 2, w: Math.max(.2, (r - l) / 2), h: Math.max(.2, (t - b) / 2) };
 }
-const FOCUS = { afterlight: [0, -4, 3.3], rosewire: [0, 9.2, 3.3], court: [0, 0, 0] };
+const FOCUS = { nuit: [0, -4, 3.2], afterlight: [0, -4, 3.3], rosewire: [0, 9.2, 3.3], court: [0, 0, 0] };
 // seat = {x,y,z,yaw,ring,k(row index)}; same line of sight as the path-traced views
 export function seatCam(s, show, a, box, id) {
   const fx = -Math.sin(s.yaw), fy = Math.cos(s.yaw), e = [s.x + fx * .02, s.y + fy * .02, s.z + EYE]; let yaw, pitch;

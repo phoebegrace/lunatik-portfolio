@@ -1,12 +1,16 @@
 // Phoebe's Arena in real time. See createWorld at the end; the page talks to nothing else.
 import * as THREE from './vendor/three.module.min.js';
 import { loadPack } from './world/load.js?v=2';
-import * as G from './world/glsl.js?v=3';
-import { aerialCam, seatCam, sectionCam, standCam, makePath, viewProj, basis, frameBox, roofed, EYE } from './world/flight.js?v=3';
+import * as G from './world/glsl.js?v=4';
+import { aerialCam, seatCam, sectionCam, standCam, makePath, viewProj, basis, frameBox, roofed, EYE } from './world/flight.js?v=4';
 
 const NSEAT = 11544, V = '?v=3', clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // what differs between the events. look = light levels of a place that are this event's own; closed sections, standing areas and people come with the event's file
 const SHOWS = {
+  // rings: y, height of the middle, radius, half width of the light; ball: the big mirror ball (its place and all lamps come with the file)
+  nuit: { kind: 3, arms: 1, A: [1, .60, .24], B: [.13, .27, 1], K: [1, .86, .66], stick: [1, .66, .28], air: [1, .72, .40], strip: [1, .60, .24], halo: [1, .66, .31], wall: .75, box: [4.85, 2.4, 7.6, 27.2], cab: [44.8, 18], aud: .7, bulb: [1, .70, .36],
+    rings: [[21.1, 6.5, 9, .27], [23, 5.98, 7.55, .25], [24.9, 5.52, 6.2, .23], [26.8, 5.11, 4.95, .21]],
+    look: { aerial: { wall: 2.7, stick: 3.6, beam: .09, strip: 2.5, halo: 1, lens: 40, bulb: 4, dots: 3293 }, section: { strip: 2.5, halo: 1.1, lens: 65, bulb: 4, dots: 3293, beam: .07 }, seat: { ribbon: 1.1, stick: 7, strip: 2.5, halo: 1.15, lens: 80, beam: .10, bulb: 5, dots: 3293 }, stand: { ribbon: 1, strip: 2.5, halo: 1.1, lens: 65, beam: .06, bulb: 4.5, dots: 1800 } } },
   afterlight: { kind: 0, A: [.42, .74, 1], B: [.36, .16, 1], K: [.86, .93, 1], stick: [.16, .50, 1], air: [.46, .60, .88], strip: [.64, .835, 1], halo: [.68, .85, 1], wall: 1, box: [16.6, 5.95, 7.2, 25.2], cab: [68, 14], aud: .5, look: {} },
   rosewire: { kind: 1, A: [1, .035, .36], B: [1, .13, .42], K: [1, .84, .90], stick: [1, .035, .30], air: [1, .16, .34], strip: [1, .035, .36], halo: [1, .5, .6], wall: 1.25, box: [15.2, 5.9, 8.8, 26.6], cab: [55, 17], aud: .5, look: { seat: { ribbon: 1.1 } } },
   court: { kind: 2, A: [.62, .74, 1], B: [.62, .74, 1], K: [1, .97, .93], stick: [0, 0, 0], strip: [0, 0, 0], halo: [0, 0, 0], wall: 1, box: [1, 0, 1, -1e4], cab: [1, 1], aud: 1, flat: [0, .014, 1], still: .12,
@@ -21,15 +25,16 @@ const ALB = {
   nosing: [k3(lin('#c3a32c'), .82), .7], step: [[0, 0, 0], .5], ribbon: [[0, 0, 0], .4], suite: [k3(lin('#8d8781'), .8), .7], warm: [[0, 0, 0], 1], warm2: [[0, 0, 0], 1], conc: [[0, 0, 0], 1], exit: [[0, 0, 0], 1], sign: [lin('#1d3f9a'), .5], white: [[0, 0, 0], 1], glass: [[0, 0, 0], .1], floor: [[.135, .137, .142], .5],
   paint: [k3(lin('#c3c1c4'), .84), .65], curtain: [k3(lin('#101a3c'), .8), .95], woodwall: [k3(lin('#5a4126'), .8), .7], white100: [k3(lin('#e6e4df'), .88), .55], tile: [k3(lin('#2d2627'), .8), .45], rail: [k3(lin('#c9c9cd'), .9), .5], lamp: [[0, 0, 0], 1], panel: [k3(lin('#1b2563'), .9), .5],
   st_cloth_black: [[.0105, .0102, .0100], .95], st_ctruss: [[.33, .33, .35], .5], st_court: [[1, 1, 1], .3], st_tiles: [[.048, .040, .041], .4], st_shell: [[.014, .014, .016], .55], st_pad: [[.018, .032, .26], .42], st_corner: [[.008, .016, .13], .4], st_seatpale: [[.42, .47, .60], .5], st_seatblue: [[.020, .036, .16], .5], st_belt: [[.02, .035, .22], .6], st_white: [[.78, .78, .76], .5], st_ring: [[.75, .14, .02], .4], st_clockled: [[0, 0, 0], 1], st_endpanel: [[0, 0, 0], 1], st_ball: [[.50, .15, .035], .65], st_cloth: [[.7, .7, .68], .9],
+  st_marble: [[.5, .5, .5], .16], st_brass: [[.62, .40, .16], .30], st_greenmetal: [[.012, .040, .030], .34], st_velvet: [[.016, .026, .040], .95],
   st_speaker: [[.012, .012, .013], .7], st_rig: [[.022, .022, .025], .5], st_barricade: [[.09, .09, .095], .5], st_booth: [[.03, .03, .032], .7], st_desk: [[0, 0, 0], .6], st_drape: [[.006, .006, .007], 1], st_crew: [[.012, .011, .01], 1], st_deck: [[.010, .010, .012], .25], st_strip: [[0, 0, 0], .5], st_halo: [[0, 0, 0], .5], st_truss: [[.045, .045, .05], .4], st_led_floor: [[.006, .006, .007], .28], st_metal: [[.02, .02, .022], .4],
 };
 // light levels per view; a = work-light bake, s = show bake (each on its own exposure)
 const TOP = { bowl: 1, seat: 1 };   // brings the bowl seen from above to the brightness of the path-traced plate
 const LOOK = {   // sat and lift: the same last step the plates get; crisp: colour before the film look
-  aerial: { a: 1, s: 0, exp: 1.36, wall: 3.6, floor: 2.4, beam: .12, stick: 3.2, strip: 5, halo: 2.2, lens: 50, ribbon: 1.1, flat: 1, glow: .08, veil: .025, vig: 0, key: 0, crowd: 0, others: 0, near: 5, rise: 0, sat: 1.18, lift: .014, crisp: 1, step: .66 },
-  section: { a: .33, s: .8, exp: .68, wall: 2.8, floor: 1.3, beam: .10, stick: 2.6, strip: 6, halo: 5, lens: 90, ribbon: .8, flat: 1, glow: .05, veil: .015, vig: .12, key: 1, crowd: 0, others: 1, near: 7, rise: 0, sat: 1.06, lift: .005, crisp: 1, step: 2.2 },
-  seat: { a: 0, s: 1, exp: .75, wall: 2.8, floor: 1.3, beam: .15, stick: 5.5, strip: 6, halo: 7, lens: 110, ribbon: 1.6, flat: 0, glow: .11, veil: .03, vig: .12, key: 0, crowd: 1, others: 1, near: 0, rise: 1, sat: 1, lift: 0, crisp: 1, step: 2.2 },
-  stand: { a: .25, s: .9, exp: .8, wall: 2.8, floor: 1.3, beam: .08, stick: 4, strip: 6, halo: 5, lens: 90, ribbon: 1.2, flat: .5, glow: .07, veil: .02, vig: .12, key: 0, crowd: 0, others: 1, near: 6, rise: 0, sat: 1.03, lift: 0, crisp: 1, step: 2.2 },
+  aerial: { a: 1, s: 0, exp: 1.36, wall: 3.6, floor: 2.4, beam: .12, stick: 3.2, strip: 5, halo: 2.2, lens: 50, ribbon: 1.1, flat: 1, glow: .08, veil: .025, vig: 0, key: 0, crowd: 0, others: 0, near: 5, rise: 0, sat: 1.18, lift: .014, crisp: 1, step: .66, dots: 0, bulb: 4 },
+  section: { a: .33, s: .8, exp: .68, wall: 2.8, floor: 1.3, beam: .10, stick: 2.6, strip: 6, halo: 5, lens: 90, ribbon: .8, flat: 1, glow: .05, veil: .015, vig: .12, key: 1, crowd: 0, others: 1, near: 7, rise: 0, sat: 1.06, lift: .005, crisp: 1, step: 2.2, dots: 0, bulb: 4 },
+  seat: { a: 0, s: 1, exp: .75, wall: 2.8, floor: 1.3, beam: .15, stick: 5.5, strip: 6, halo: 7, lens: 110, ribbon: 1.6, flat: 0, glow: .11, veil: .03, vig: .12, key: 0, crowd: 1, others: 1, near: 0, rise: 1, sat: 1, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4 },
+  stand: { a: .25, s: .9, exp: .8, wall: 2.8, floor: 1.3, beam: .08, stick: 4, strip: 6, halo: 5, lens: 90, ribbon: 1.2, flat: .5, glow: .07, veil: .02, vig: .12, key: 0, crowd: 0, others: 1, near: 6, rise: 0, sat: 1.03, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4 },
 };
 const Q = [   // quality steps, best first
   { dpr: 2, msaa: 4, n0: 13, n1: 30, p0: 15, p1: 34, crowd: 1, shadow: 2048, beams: 1 },
@@ -68,10 +73,11 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     uColA: { value: v3() }, uColB: { value: v3() }, uColK: { value: v3() }, uWall: { value: null }, uWallBox: { value: new THREE.Vector4() }, uWallE: { value: 3 }, uShowKind: { value: 0 },
     uAlb: { value: [] }, uEmi: { value: [] }, uRise: { value: 0 }, uFade: { value: 1 }, uAmp: { value: 1 }, uFloor: { value: null }, uFloorE: { value: 1 }, uCab: { value: new THREE.Vector2() },
     uPlace: { value: null }, uLight0: { value: null }, uLight1: { value: null }, uState: { value: null }, uPeople: { value: null }, uCrowd: { value: 0 }, uClearR: { value: 12.5 }, uClear: { value: v3(0, 0, -99) }, uSway: { value: reduced ? 0 : 1 },
-    uMine: { value: v3(...MINE) }, uRib: { value: new THREE.Vector4() }, uAud: { value: .5 }, uSit: { value: 0 }, uNV: { value: 20 }, uLampR: { value: .118 }, uTint: { value: 1 }, uFocal: { value: 1000 }, uMaxPt: { value: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] }, uStickE: { value: 2.6 }, uStickA: { value: v3() }, uStick: { value: v3() }, uLampE: { value: 110 }, uBeam: { value: .15 },
+    uMine: { value: v3(...MINE) }, uRib: { value: new THREE.Vector4() }, uAud: { value: .5 }, uShade: { value: 0 }, uSit: { value: 0 }, uNV: { value: 20 }, uLampR: { value: .118 }, uTint: { value: 1 }, uFocal: { value: 1000 }, uMaxPt: { value: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] }, uStickE: { value: 2.6 }, uStickA: { value: v3() }, uStick: { value: v3() }, uLampE: { value: 110 }, uBeam: { value: .15 },
+    uRing: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uBall: { value: new THREE.Vector4(0, 0, 0, 1) }, uHaloC: { value: v3() }, uDots: { value: 0 }, uBulbC: { value: v3() },
     uCardC: { value: null }, uCardN: { value: null },
   };
-  const MATS = core.meta.mats; for (const m of MATS) { const [c, g] = ALB[m]; U.uAlb.value.push(new THREE.Vector4(...c, g)); U.uEmi.value.push(new THREE.Vector4(0, 0, 0, 0)); }
+  /* the last four came after core.bin was made */ const MATS = [...new Set([...core.meta.mats, 'st_marble', 'st_brass', 'st_greenmetal', 'st_velvet'])]; for (const m of MATS) { const [c, g] = ALB[m]; U.uAlb.value.push(new THREE.Vector4(...c, g)); U.uEmi.value.push(new THREE.Vector4(0, 0, 0, 0)); }
   while (U.uAlb.value.length < 64) { U.uAlb.value.push(new THREE.Vector4()); U.uEmi.value.push(new THREE.Vector4()); }
   const mat = (vs, fs, own = {}, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...U, ...own }, ...o });
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const cam0 = new THREE.Camera();
@@ -121,7 +127,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   U.uPeople.value = dataTex(ppl, 256, 104, THREE.FloatType);
   const bodyMat = mat(G.bodyVS, G.bodyFS, { uLS: seatLS });
   function figures(d, seated) {
-    const names = d.meta.people, NV = names.length, find = t => names.map((n, i) => n.startsWith(t) ? i : -1).filter(i => i >= 0), F = { seated, NV, UPV: find('fan_up'), PH: find('fan_phone'), names, meta: d.meta };
+    const names = d.meta.people, NV = names.length, find = t => names.map((n, i) => n.startsWith(t) ? i : -1).filter(i => i >= 0), F = { seated, NV, UPV: find('fan_up'), PH: find('fan_phone'), names, meta: d.meta, arms: names.map(n => /^fan_(up|both|phone)/.test(n)) };
     F.body = [0, 1].map(l => {
       const n = d[`h${l}P`].length / 3, pos = attr(pad4(d[`h${l}P`], n, Int16Array), 4, true), nor = attr(pad4(d[`h${l}N`], n, Int8Array), 4, true), col = attr(pad4(d[`h${l}C`], n, Uint8Array), 4, true), idx = attr(d[`h${l}F`], 1), SF = d.meta[`h${l}SF`];
       return Array.from({ length: NV }, (_, v) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('aC', col); g.setIndex(idx); g.setDrawRange(SF[v] * 3, (SF[v + 1] - SF[v]) * 3); const ids = inst(g, l ? 420 : 90); return { g, ids, n: 0, cap: ids.array.length, o: put(g, bodyMat, 2) }; });
@@ -163,16 +169,29 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     const [bp, bd] = lam(BM, 1), bg = new THREE.InstancedBufferGeometry(), nS = 20, nL = 9, cp = [], ci = []; for (let j = 0; j <= nL; j++) for (let i = 0; i <= nS; i++) { const a = i / nS * Math.PI * 2; cp.push(Math.cos(a), Math.sin(a), Math.pow(j / nL, 1.8)); } for (let j = 0; j < nL; j++) for (let i = 0; i < nS; i++) { const a = j * (nS + 1) + i; ci.push(a, a + 1, a + nS + 2, a, a + nS + 2, a + nS + 1); }
     bg.setAttribute('position', attr(new Float32Array(cp), 3)); bg.setIndex(ci); bg.setAttribute('aP', new THREE.InstancedBufferAttribute(bp, 4)); bg.setAttribute('aD', new THREE.InstancedBufferAttribute(bd, 4)); bg.instanceCount = d.meta.beam.length; if (!BM.length) { b.all = b.front = 0; }
     b.beams = put(bg, mat(G.beamVS, G.beamFS, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthWrite: false, side: THREE.DoubleSide }), 14, g); b.beams.visible = BM.length > 0;
+    if (d.meta.bulb) { const L = new Float32Array(d.meta.bulb.flat()), lg2 = new THREE.BufferGeometry(); lg2.setAttribute('position', attr(L, 4)); lg2.setAttribute('aP', attr(L, 4)); lg2.setDrawRange(0, d.meta.bulb.length); lg2.boundingSphere = ball;
+      const o = new THREE.Points(lg2, mat(G.bulbVS, G.stickFS, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false })); o.frustumCulled = false; o.renderOrder = 10; g.add(o); }
+    if (d.meta.ball) { put(mirrors(d.meta.ball), mat(G.mirrorVS, G.mirrorFS), 0, g); b.ball = d.meta.ball[0]; }
     // light for seats, boxes and floor, brought to one scale
     b.lt = ['aerial', 'seat'].map(s => { const tags = [['seat', 0, NSEAT], ['suite', NSEAT, NS], ['floor', NSEAT + NS + b.extraN, b.floorN], ...(game ? [['s100', NSEAT + NS, b.extraN]] : [])], M = Math.max(...tags.flatMap(([t]) => ['f', 'u', 'r'].map(c => ls[`${s}_${t}_${c}`]))), h = Math.ceil((NSEAT + NS + b.extraN + b.floorN) / 340), o = new Uint8Array(1020 * h * 4);
       for (const [t, at, n] of tags) ['f', 'u', 'r'].forEach((c, j) => { const a = d[`${s}_${t}_${c}`], q = Math.pow(ls[`${s}_${t}_${c}`] / M, .4); for (let i = 0; i < n; i++) { const w = (Math.floor((at + i) / 340) * 1020 + ((at + i) % 340) * 3 + j) * 4; for (let e = 0; e < 3; e++) o[w + e] = Math.round(a[i * 3 + e] * q); } });
       return { t: dataTex(o, 1020, h, THREE.UnsignedByteType), M }; });
     return b;
   }
+  // mirror balls: rows of small flat glasses, each a touch out of line, over a dark core
+  function mirrors(list) {
+    const P = [], N = [], A = [], X = [], I = [], R = rnd(3); let n = 0;
+    const add = (q, nn, b, g, h, sp) => { for (const p of q) { P.push(...p); N.push(...nn); A.push(...b); X.push(g, h, sp); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; }, on3 = (a, t) => [Math.cos(a) * Math.cos(t), Math.sin(a) * Math.cos(t), Math.sin(t)];
+    list.forEach((b, bi) => { const r = b[3], tile = bi ? .09 : .17, m = Math.max(10, Math.round(Math.PI * r / tile)), d = Math.PI / m, sp = bi ? 1.7 + .2 * bi : 1;
+      for (let i = 0; i < m; i++) { const t0 = -Math.PI / 2 + i * d, k = Math.max(4, Math.round(2 * Math.PI * r * Math.cos(t0 + d / 2) / tile)), da = 2 * Math.PI / k; for (let j = 0; j < k; j++) { const a = j * da + i * .37, e = .045, w = on3(a + da / 2, t0 + d / 2).map(v => v + (R() + R() + R() - 1.5) * .045), l = Math.hypot(...w);
+        add([[e, e], [1 - e, e], [1 - e, 1 - e], [e, 1 - e]].map(([x, y]) => on3(a + x * da, t0 + y * d)), w.map(v => v / l), b, 1, R(), sp); } }
+      for (let i = 0; i < 10; i++) for (let j = 0; j < 20; j++) add([[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => on3((j + x) * Math.PI / 10, -Math.PI / 2 + (i + y) * Math.PI / 10).map(v => v * .972)), [0, 0, 1], b, -1, 0, sp); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(new Float32Array(P), 3)); g.setAttribute('normal', attr(new Float32Array(N), 3)); g.setAttribute('aP', attr(new Float32Array(A), 4)); g.setAttribute('aG', attr(new Float32Array(X), 3)); g.setIndex(attr(new Uint32Array(I), 1)); return g;
+  }
   function useShow(name, b) {
     if (SH) { SH.g.visible = false; SH.people.hide(); } SH = b; body = b.people.body; useCards(b.people); showName = name; b.g.visible = true; const S = SHOWS[name], d = b.k.d, ls = d.meta.ls;
     bowl.light(d.aerial_bowl, d.seat_bowl, ls.aerial_bowl * TOP.bowl, ls.seat_bowl); U.uLight0.value = b.lt[0].t; U.uLight1.value = b.lt[1].t; seatLS.value.set(b.lt[0].M * TOP.seat, b.lt[1].M);
-    U.uWall.value = b.k.wall; U.uFloor.value = b.k.floor; U.uWallBox.value.set(...S.box); U.uShowKind.value = S.kind; U.uCab.value.set(...S.cab); U.uColA.value.set(...S.A); U.uColB.value.set(...S.B); U.uColK.value.set(...S.K); U.uRib.value.set(...(S.flat || FLAT), 1); U.uAud.value = S.aud; U.uSit.value = b.people.seated ? 1 : 0; U.uSway.value = reduced ? 0 : S.still ?? 1; U.uLampR.value = S.kind === 2 ? .28 : .118; U.uStickA.value.set(...(S.air || [0, 0, 0])); U.uStick.value.set(...S.stick); U.uRimC.value.set(...k3(S.A, .16));
+    U.uWall.value = b.k.wall; U.uFloor.value = b.k.floor; U.uWallBox.value.set(...S.box); U.uShowKind.value = S.kind; U.uCab.value.set(...S.cab); if (S.rings) { S.rings.forEach((q, i) => U.uRing.value[i].set(...q)); U.uBall.value.set(...b.ball); } U.uColA.value.set(...S.A); U.uColB.value.set(...S.B); U.uColK.value.set(...S.K); U.uRib.value.set(...(S.flat || FLAT), 1); U.uAud.value = S.aud; U.uSit.value = b.people.seated ? 1 : 0; U.uSway.value = reduced ? 0 : S.still ?? 1; U.uLampR.value = S.kind === 2 ? .28 : .118; U.uStickA.value.set(...(S.air || [0, 0, 0])); U.uStick.value.set(...S.stick); U.uRimC.value.set(...k3(S.A, .16));
     for (const n in SEC) shut.fill(b.closed.has(n) ? 1 : 0, SEC[n].start, SEC[n].start + SEC[n].count);
     NALL = NSEAT + NS + b.extraN; for (let i = 0; i < b.extraN; i++) { const o = NSEAT + NS + i, k = d.s100k[i]; rec(d.s100, i, o); place[o * 4 + 3] += (k & 7) * 100; st[o * 4] = k >> 3 ? 255 : 0; } if (b.extraN) U.uPlace.value.needsUpdate = U.uState.value.needsUpdate = true;
     NP = 0; sat.fill(0); const F = b.people, R = rnd(5), g = () => { let s = 0; for (let i = 0; i < 6; i++) s += R(); return (s - 3) / .707; }, full = {}; let li0 = NSEAT + NS + b.extraN;
@@ -238,9 +257,9 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     lodDirty = false; const nz = fl / (cssH / 2) / 2.0, n0 = (qs.n0 * nz) ** 2, n1 = (qs.n1 * nz) ** 2, p0 = (qs.p0 * nz * (SH.people.seated ? 1.5 : 1)) ** 2, p1 = (qs.p1 * nz) ** 2, c = [0, 0, 0], [cx, cy, cz] = p;
     for (let i = 0; i < NALL; i++) { if (i < NSEAT && shut[i]) continue; const o = i * 4, x = place[o], y = place[o + 1], z = place[o + 2]; if (!inView(x, y, z + .5, 1.2)) continue; const d = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; let l = d < n0 ? 0 : d < n1 ? 1 : 2; if (l === 0 && c[0] >= seatLod[0].cap) l = 1; seatLod[l].ids.array[c[l]++] = i; }
     seatLod.forEach((l, i) => { l.g.instanceCount = c[i]; send(l.ids, c[i]); l.o.visible = c[i] > 0; });
-    let nc = 0, ns = 0; for (const L of body) for (const b of L) b.n = 0; const full = look.crowd > .01, cr = clear ? (SH.people.seated ? 9.4 : 12.4) ** 2 : 0, spot_ = clear?.spot;
+    let nc = 0, ns = 0; for (const L of body) for (const b of L) b.n = 0; const full = look.crowd > .01, cr = clear ? (SH.people.seated ? 9.4 : 12.4) ** 2 : 0, spot_ = clear?.spot, calm = SHOWS[showName].arms;
     for (let i = full ? 0 : NP0; i < NP; i++) {
-      const x = pX[i * 3], y = pX[i * 3 + 1], z = pX[i * 3 + 2]; if (qs.crowd < 1 && (i * 7919 % 100) / 100 > qs.crowd) continue; if (!inView(x, y, z + 1, 1.3)) continue; if (i >= NP0 && spot_ && blocks(x, y, spot_)) continue; if (full && cr && SH.people.up?.[pV[i]] && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < 400) continue; if (i < NP0 && cr && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < cr) continue;
+      const x = pX[i * 3], y = pX[i * 3 + 1], z = pX[i * 3 + 2]; if (qs.crowd < 1 && (i * 7919 % 100) / 100 > qs.crowd) continue; if (!inView(x, y, z + 1, 1.3)) continue; if (i >= NP0 && spot_ && (blocks(x, y, spot_) || calm && ahead(x, y, spot_, SH.people.arms[pV[i]] ? 5.5 : 2.6))) continue; if (full && cr && SH.people.up?.[pV[i]] && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < 400) continue; if (i < NP0 && cr && (x - clear.x) ** 2 + (y - clear.y) ** 2 + (z - clear.z) ** 2 < cr) continue;
       const d = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2, L = d < p0 ? 0 : d < p1 ? 1 : 2, B = L < 2 && body[L][pV[i]];
       if (B && B.n < B.cap) B.ids.array[B.n++] = i; else { cardId.array[nc] = i; cardVA.array[nc++] = pV[i]; } if (pK[i]) { stId.array[ns] = i; stK.array[ns++] = pK[i]; }
     }
@@ -250,6 +269,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   }
   // around a standing visitor: nobody within an arm's length, and nobody close whose head would fill the view towards the stage
   const blocks = (x, y, s) => { const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); if (d < .95 || (d < 1.35 && dx * Math.sin(s.yaw) + dy * Math.cos(s.yaw) > .2)) return true; const along = dx * Math.sin(s.yaw) + dy * Math.cos(s.yaw); return d < 3.4 && along > 0 && Math.acos(clamp(along / d, -1, 1)) < .5 - d * .07; };
+  const ahead = (x, y, s, r) => { const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); return d < r && dx * Math.sin(s.yaw) + dy * Math.cos(s.yaw) > d * .3; };      // no head and no raised arm large in front of the eye, as in render_views.py
   let counts = null;
   // seats turn towards their new state: folding, dimming, lighting up
   let settling = true, hovered = null;
@@ -275,7 +295,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     const c = posed(cur), S = SHOWS[showName], a = aspect(), z = c.p[2]; frameNo++;
     viewProj(c, a, mode === 'seat' ? .12 : z > 40 ? 6 : .25, 420, VP); U.uVP.value.fromArray(VP); U.uCam.value.set(...c.p); U.uTime.value = time; U.uFocal.value = c.f * h / 2; U.uW.value.set(look.a, look.s, 0, 0); U.uNear.value = look.near;
     const inside = roofed(z) * look.rise; U.uRise.value = inside; for (const m of [bowl.byClass[2], S.kind === 2 && SH.stage.byClass[2]]) if (m) m.uniforms.uFade.value = inside;
-    U.uWallE.value = look.wall * S.wall; U.uFloorE.value = look.floor; U.uBeam.value = look.beam; U.uStickE.value = look.stick; U.uLampE.value = look.lens * (S.kind === 2 ? inside : 1); SH.lamps.visible = S.kind !== 2 || inside > .01; U.uKeyOn.value = look.key; U.uCrowd.value = look.crowd; U.uClearR.value = SH.people.seated ? 9.5 : 12.5; if (clear) U.uClear.value.set(clear.x, clear.y, clear.z + 1); else U.uClear.value.set(0, 0, -999);
+    U.uWallE.value = look.wall * S.wall; U.uShade.value = S.arms && clear?.spot ? look.crowd : 0; U.uFloorE.value = look.floor; U.uDots.value = S.rings ? look.dots : 0; if (S.rings) { U.uHaloC.value.set(...S.halo).multiplyScalar(look.halo); U.uBulbC.value.set(...S.bulb).multiplyScalar(look.bulb); } U.uBeam.value = look.beam; U.uStickE.value = look.stick; U.uLampE.value = look.lens * (S.kind === 2 ? inside : 1); SH.lamps.visible = S.kind !== 2 || inside > .01; U.uKeyOn.value = look.key; U.uCrowd.value = look.crowd; U.uClearR.value = SH.people.seated ? 9.5 : 12.5; if (clear) U.uClear.value.set(clear.x, clear.y, clear.z + 1); else U.uClear.value.set(0, 0, -999);
     setE('ribbon', [look.ribbon, 0, 0], 1, 2); U.uRib.value.w = look.flat; setE('step', [1, .84, .64], look.step); setE('warm', [1, .74, .46], 5); setE('warm2', [1, .92, .82], 1); setE('lamp', [1, .97, .92], 6 * inside); setE('st_clockled', [1, .10, .03], 3.5); setE('st_endpanel', [.80, .87, 1], .55); setE('conc', [1, .86, .68], 1.5); setE('exit', [.05, .9, .35], .5); setE('white', [.85, .88, .95], .75); setE('st_desk', [.45, .62, 1], 1.2); setE('st_strip', S.strip, look.strip); setE('st_halo', S.halo, look.halo); setE('st_led_floor', [0, 0, 0], 1, 3);
     SH.beams.geometry.instanceCount = at.kind === 'seat' && at.seat.y > 17 ? SH.front : SH.all;
     frustum(); for (const k of chunks) k.o.visible = (k.cls !== 2 || (k.stage && S.kind !== 2) || inside > .003) && inView(k.c[0], k.c[1], k.c[2], k.rad + (k.stage ? 0 : 1.2));
@@ -333,7 +353,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     if (pts.size === 2 && mode === 'section') { const [a, b] = [...pts.values()]; free.tzoom = clamp(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch, 1, 3); wake(); return; }
     if (down && pts.size === 1) { const dx = p[0] - down.x, dy = p[1] - down.y; down.move = Math.max(down.move, Math.hypot(dx, dy)); if (down.move > 5) { const k = 2 / (cur.f * cssH); if (mode === 'seat') { free.ty = clamp(down.ty - dx * k, -1.75, 1.75); free.tp = clamp(down.tp + dy * k, -.75 - cur.pitch * .5, .8 - cur.pitch * .5); } else if (mode === 'section' && free.zoom > 1.02) { free.ox = down.ox + dx / cssW * 2; free.oy = down.oy - dy / cssH * 2; limit(); dirty = lodDirty = true; } wake(); } return; }
     if (e.pointerType !== 'touch') { if (!reduced && mode !== 'aerial') { free.tx = p[0] / cssW * 2 - 1; free.tz = p[1] / cssH * 2 - 1; } hover(pick(...p)); canvas.style.cursor = hovered || hs ? 'pointer' : mode === 'seat' ? 'grab' : ''; wake(); } });
-  const up_ = e => { const d = down; pts.delete(e.pointerId); if (pts.size) return; down = null; if (e.type === 'pointerup' && d && d.move < 8 && e.timeStamp - d.t < 700) { const s = pick(...xy(e)); if (s) { if (mode === 'section' && s.sec === at.sec) onSeatTap(pub(s)); else onSectionTap(s.sec); } } };
+  const up_ = e => { const d = down; pts.delete(e.pointerId); if (pts.size) return; down = null; if (e.type === 'pointerup' && d && d.move < 8 && e.timeStamp - d.t < 1500) { const s = pick(...xy(e)); if (s) { if (mode === 'section' && s.sec === at.sec) onSeatTap(pub(s)); else onSectionTap(s.sec); } } };
   listen(canvas, 'pointerup', up_); listen(canvas, 'pointercancel', up_); listen(canvas, 'pointerleave', () => { if (!down) hover(null); });
   listen(canvas, 'wheel', e => { if (mode !== 'section') return; e.preventDefault(); const b = box(), p = xy(e), z = clamp(free.tzoom * Math.exp(-e.deltaY * .0016), 1, 3), nx = p[0] / cssW * 2 - 1 - b.x, ny = 1 - p[1] / cssH * 2 - b.y, k = z / free.tzoom; free.ox = nx - (nx - free.ox) * k; free.oy = ny - (ny - free.oy) * k; free.tzoom = z; limit(); wake(); }, { passive: false });
   listen(document, 'visibilitychange', () => { if (!document.hidden) { dirty = true; wake(); } });

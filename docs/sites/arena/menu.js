@@ -51,7 +51,9 @@ export function openMenu({ host, root = document.body, on }) {
   });
   // with a mouse the lists also open under the pointer; the way from the button to the list is not a reason to close
   const mouse = e => e.pointerType === 'mouse' && !matchMedia('(hover:none)').matches;
-  for (const el of [host, box]) { el.addEventListener('pointerover', e => { if (!mouse(e)) return; clearTimeout(tm); const w = e.target.closest('#evb') ? 'events' : e.target.closest('.abtn') ? 'account' : ''; if (w && w !== open && open !== 'sheet') tm = setTimeout(() => show(w, true), 90); else if (!w && open && open !== 'sheet' && !box.contains(e.target)) tm = setTimeout(close, 260) }); el.addEventListener('pointerleave', e => { clearTimeout(tm); if (mouse(e) && open && open !== 'sheet' && !sure) tm = setTimeout(close, 260) }) }
+  // a page that opens under a resting mouse opens no list: only a mouse that has moved on it counts
+  let rest = ''; const spot = e => e.clientX + ',' + e.clientY; addEventListener('pointerdown', e => { rest = spot(e) }, true); addEventListener('pointermove', e => { if (rest !== spot(e)) rest = '' }, true);
+  for (const el of [host, box]) { el.addEventListener('pointerover', e => { if (!mouse(e) || rest === spot(e)) return; clearTimeout(tm); const w = e.target.closest('#evb') ? 'events' : e.target.closest('.abtn') ? 'account' : ''; if (w && w !== open && open !== 'sheet') tm = setTimeout(() => show(w, true), 90); else if (!w && open && open !== 'sheet' && !box.contains(e.target)) tm = setTimeout(close, 260) }); el.addEventListener('pointerleave', e => { clearTimeout(tm); if (mouse(e) && open && open !== 'sheet' && !sure) tm = setTimeout(close, 260) }) }
   document.addEventListener('pointerdown', e => { if (open && !box.contains(e.target) && !btn()?.contains(e.target)) { close(); if (e.target === scrim) e.preventDefault() } }, true);
   document.addEventListener('focusin', e => { if (!open || box.contains(e.target) || host.contains(e.target)) return; if (open === 'sheet') items()[0].focus({ preventScroll: true }); else close() });
   addEventListener('keydown', e => {
