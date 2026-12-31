@@ -1,6 +1,6 @@
 // The visitor's profile: tickets, receipts, details, payment set-up (demo only) and preferences, and the two PDFs.
 //   openProfile({host, tab, account, orders, settings, reduced, onTab(tab), onSaveAccount({name, email, mobile}), onSettings(settings),
-//                onView(ticket), onShare(tickets), onResell(ticket, order), onCancel(ticket, order), onBrowse(), onLogout(), onDelete(), onClose()})   returns {update(data), state(), destroy()}
+//                leaveText, onView(ticket), onShare(tickets), onResell(ticket, order), onCancel(ticket, order), onBrowse(), onLogout(), onDelete(), onClose()})   returns {update(data), state(), destroy()}
 //   eticketPdf(ticket or [tickets]), receiptPdf(order, account)        both return a Promise of a Blob, application/pdf, A4
 // tab:      tickets | receipts | details | payment | preferences
 // orders:   {no, at, event, method, items, fees, total, status: 'paid' | 'cancelled'}. One ticket can have a state of its own, item.status:
@@ -11,8 +11,9 @@
 // account:  {name, email, mobile, verified}. verified: true or {email, mobile}; left out, no mark is shown.
 // onSaveAccount may return a Promise. A text is shown as the reason why nothing was saved, false means the visitor went back, an object is the new account.
 // onShare, onResell and onCancel: the button is there only when the function is.
+// leaveText: what logging out costs right now, for example a place in line.
 // Nothing is stored or sent from here, and there is no field for a number, a password, a PIN or a code.
-import { drawTicket, ticketPicture, calendarFile, sums, peso, testCard } from './checkout.js?v=1';
+import { drawTicket, ticketPicture, calendarFile, sums, peso, testCard } from './checkout.js?v=2';
 import { qr, ticketText } from './qr.js?v=1';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -50,7 +51,7 @@ const RULES = { // the same rules as the page's own account form
 };
 
 // ---- the page ------------------------------------------------------------------------------------------------------------
-export function openProfile({ host, tab = 'tickets', account, orders = [], settings = {}, reduced, onTab, onSaveAccount, onSettings, onView, onShare, onResell, onCancel, onBrowse, onLogout, onDelete, onClose }) {
+export function openProfile({ host, tab = 'tickets', account, orders = [], settings = {}, reduced, leaveText = '', onTab, onSaveAccount, onSettings, onView, onShare, onResell, onCancel, onBrowse, onLogout, onDelete, onClose }) {
   let T = TABS.some(t => t[0] === tab) ? tab : 'tickets', A = account || {}, O = orders, S = tidy(settings), part = null, naming = null, dead = false; const stack = [], was = document.activeElement;
   const root = make(`<section class="u-pro" aria-label="Your profile"><div class="u-rail"><button class="u-back" data-a="close">${I.back}<span>Back<span class="u-wide"> to the arena</span></span></button><div class="u-me"></div>
     <nav aria-label="Profile"><ul>${TABS.map(([k, l, s]) => `<li><button data-a="tab" data-tab="${k}" data-k="tab-${k}" aria-label="${l}">${I[k]}<span class="u-long">${l}</span><span class="u-short">${s}</span></button></li>`).join('')}</ul></nav><button class="u-out" data-a="logout" data-k="rail-out">${I.out}<span>Log out</span></button></div>
@@ -84,7 +85,7 @@ export function openProfile({ host, tab = 'tickets', account, orders = [], setti
   const face = () => `<span class="u-face" aria-hidden="true">${esc(initials(A.name)) || I.details}</span>`;
   const pDetails = () => `<header class="u-h"><h1 tabindex="-1">Details</h1></header><div class="u-pair"><form class="u-form u-box" novalidate><div class="u-id">${face()}<p>Your picture is made from your initials. Your name goes on every new ticket.</p></div>${field('name', 'Full name', 'text', 'name', 'autocapitalize="words" maxlength="80" required')}${field('email', 'Email', 'email', 'email', 'autocapitalize="none" spellcheck="false" maxlength="120" required')}${field('mobile', 'Mobile number', 'tel', 'tel', 'maxlength="24" required')}
       <button class="u-btn" type="submit" data-k="save" aria-disabled="true">Save changes</button><p class="u-fine">Sample site. Your details stay on this device.</p></form>
-      <section class="u-box u-leave"><div><h2>Log out</h2><p>Your name, email and mobile number leave this device. Your tickets come back with the same email.</p></div><button class="u-btn u-q" data-a="logout" data-k="out">Log out</button><div><h2>Delete my account and data</h2><p>Clears everything this site keeps on this device, tickets and receipts too. It cannot be undone.</p></div><button class="u-btn u-bad" data-a="delete" data-k="del">Delete everything</button></section></div>`;
+      <section class="u-box u-leave"><div><h2>Log out</h2><p>Your tickets wait on this device. To come back you need a one-time code.</p></div><button class="u-btn u-q" data-a="logout" data-k="out">Log out</button><div><h2>Delete my account and data</h2><p>Clears everything this site keeps on this device, tickets and receipts too. It cannot be undone.</p></div><button class="u-btn u-bad" data-a="delete" data-k="del">Delete everything</button></section></div>`;
   // ---- payment
   const face2 = m => `<span class="u-card u-${esc(m.kind)}" aria-hidden="true">${m.kind === 'card' ? '<i></i><small>' + esc(m.last4) + '</small>' : m.kind === 'bank' || m.kind === 'counter' ? svg(26, 24, m.kind === 'bank' ? '<path d="M3 9l10-6 10 6zM6 12v6M11 12v6M15 12v6M20 12v6M3 21h20"/>' : '<path d="M4 10v11h18V10M3 10l2-6h16l2 6M3 10a3.300 3.300 0 0 0 6.600 0 3.400 3.400 0 0 0 6.800 0 3.300 3.300 0 0 0 6.600 0M10 21v-6h6v6"/>') : `<small>${KINDS[m.kind]?.[0] || ''}</small>`}</span>`;
   const mine = m => ['card', 'gcash', 'maya', 'grabpay'].includes(m.kind) ? `<span class="u-nb">${KINDS[m.kind][1]}${m.last4 ? ',</span> <span class="u-nb">ends in ' + esc(m.last4) : ''}</span>` : KINDS[m.kind]?.[1] || '';
@@ -149,7 +150,7 @@ export function openProfile({ host, tab = 'tickets', account, orders = [], setti
     pdfs: b => { const k = main.querySelector('.u-seg [aria-pressed=true]').dataset.part, g = groups(k)[+b.dataset.i], L = g.L.filter(t => !VOID[t.status]); save(b, () => eticketPdf(L.map(t => ({ ...t, holder: t.holder || A.name }))), `e-tickets-${file(g.e.id || g.e.name)}.pdf`, L.length === 1 ? 'E-ticket saved.' : `${L.length} e-tickets saved in one file.`) },
     shares: b => onShare?.(groups('upcoming')[+b.dataset.i].L.filter(t => !VOID[t.status])),
     cal: b => { const t = all().find(q => q.key === b.dataset.id); keep(`${file(t.event.id || t.event.name)}.ics`, calendarFile(t)); say('Calendar file saved.') }, rpdf: b => { const o = O.find(q => String(q.no) === b.dataset.no); save(b, () => receiptPdf(o, A), `receipt-${file(o.no)}.pdf`, 'Receipt saved.') },
-    logout: () => ask({ title: 'Log out?', text: 'Your name, email and mobile number leave this device. Your tickets come back when you use the same email again.', yes: 'Log out', no: 'Stay', bad: false, act: () => onLogout?.() }),
+    logout: () => ask({ title: 'Log out?', text: `${leaveText ? `<b>${esc(leaveText)}</b> ` : ''}Your tickets wait on this device. To come back you need a one-time code.`, yes: 'Log out', no: 'Stay', bad: false, act: () => onLogout?.() }),
     delete: () => { const n = all().length; ask({ title: 'Delete your account and data?', text: `Your details${n ? `, ${many(n)}` : ''}, receipts and saved demo methods are cleared from this device. This cannot be undone.`, yes: 'Delete everything', no: 'Keep my account', act: () => onDelete?.() }) },
     add: b => { const now = performance.now(); if (now - lastAdd < 500) return; lastAdd = now; if (S.methods.length >= 6) return say('Six is the most. Remove one first.'); const kind = b.dataset.kind, same = S.methods.filter(m => m.kind === kind).length, m = { id: `${kind}-${Date.now().toString(36)}`, kind, nick: (kind === 'card' ? 'Demo card' : `My ${KINDS[kind][0]}`) + (same ? ` ${same + 1}` : ''), last4: testCard().n.slice(-4) }, first = !pref(); set({ methods: [...S.methods, m], preferred: first ? m.id : S.preferred }); paint(); say(`${m.nick} added${first ? ' and picked first at checkout' : ''}.`) },
     name: b => { naming = b.dataset.id; paint({ focus: 'nick' }); $('#u-nick').select() },
@@ -188,7 +189,7 @@ export function openProfile({ host, tab = 'tickets', account, orders = [], setti
   const api = {
     state: () => ({ tab: T, layers: stack.length }),
     update(d = {}) {
-      if (dead) return; const typed = T === 'details' && main.querySelector('.u-form'), dirty = typed && fresh(typed); if (d.account !== undefined) A = d.account || {}; if (d.orders) O = d.orders; if (d.settings) S = tidy(d.settings); if ('reduced' in d) reduced = d.reduced;
+      if (dead) return; const typed = T === 'details' && main.querySelector('.u-form'), dirty = typed && fresh(typed); if (d.account !== undefined) A = d.account || {}; if (d.orders) O = d.orders; if (d.leaveText !== undefined) leaveText = d.leaveText; if (d.settings) S = tidy(d.settings); if ('reduced' in d) reduced = d.reduced;
       if (shown) { const t = all().find(q => q.key === shown.key()); if (!t || where(t) !== shown.k) while (stack.length) stack[stack.length - 1].close(); else if (t.status !== shown.was()) shown.again(t) }
       if (d.tab && d.tab !== T) go(d.tab, false); else if (!dirty) paint();
     },

@@ -50,3 +50,5 @@
 @media (max-height:700px){.r-body{display:flex;flex-direction:column}.r-body>*{flex:none}.r-body:has(.r-list li+li) .r-dl{order:-1;margin:0 0 10px!important}}
 @keyframes r-in{from{opacity:0}}@keyframes r-up{from{opacity:0;translate:0 18px}}@keyframes r-rise{from{translate:0 100%}}@keyframes r-beat{50%{opacity:.55}}
 .r-calm *,.r-calm{animation:none!important;transition:none!important}@media (prefers-reduced-motion:reduce){:is(.r-ask,.r-card) *{animation:none!important;transition:none!important}}
+/* one listed ticket in a dialog of its own */
+.r-box.r-solo{display:block;overflow:auto;width:min(460px,100%)}.r-solo .r-body{margin:0;padding:0}.r-solo .r-card{padding:0;background:none;border-radius:0}.r-solo>.r-btn{margin-top:14px}@media (max-width:620px){.r-box.r-solo{width:100%}}

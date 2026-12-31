@@ -117,6 +117,7 @@ html.u-open{overflow:hidden}
  .u-tkt{place-items:start center}.u-big>header{margin-bottom:14px;align-items:center}.u-big header p{display:none}.u-big h2{font-size:clamp(19px,5.6vw,24px)}.u-pro .u-pw em{left:50%;top:21%}.u-pw canvas{width:min(100%,calc((100svh - 366px)*.568));min-width:min(246px,100%);margin:0 auto}.u-pn{margin-top:10px}.u-bar{margin-top:14px;gap:8px}.u-bar .u-btn{flex:1 1 40%;padding:0 10px}.u-bar .u-btn:first-child{flex-basis:100%}.u-lk{flex:1 1 100%;margin:0;gap:0}.u-pro .u-lk .u-link{flex:1;text-align:center}.u-four button{padding:0 2px;gap:5px;flex:auto}
  .u-sheet{padding:22px 20px}.u-note{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
+@media (max-width:379px){.u-pro .u-acts{gap:6px}.u-pro .u-acts .u-btn:not(.u-sq){font-size:14px;padding:0 6px;gap:6px}}
 @media (max-width:350px){.u-sheet .u-tot{font-size:20px}.u-facts{grid-template-columns:minmax(0,1fr)}.u-seg button{font-size:14px;gap:4px}.u-four i{display:none}.u-cells b,.u-one .u-cells b{font-size:25px}.u-cells b.u-s,.u-one .u-cells b.u-s{font-size:21px}.u-pro .u-acts{gap:6px}.u-pro .u-acts .u-btn:not(.u-sq){font-size:14px;padding:0 4px;gap:6px}}
 /* a phone on its side */
 @media (max-height:559px) and (min-width:560px){

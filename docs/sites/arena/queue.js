@@ -1,11 +1,11 @@
 // The waiting room between the event picker and the arena: a sample line, three small games and the scores
 // made on this device. Nothing leaves the browser. The line runs by the clock, so a hidden tab, a reload or
 // a running game never costs anybody their place.
-//   openQueue({ host, event:{id,name,date,kind,img}, playerName, reduced, onEnter, onLeave, onDevice }) -> { destroy(), state(), place() }
+//   openQueue({ host, event:{id,name,date,kind,img}, playerName, reduced, sound, onSound(on), onEnter, onLeave, onDevice }) -> { destroy(), state(), place() }
 //     onDevice: with it the bar has 'Continue on another device'
 //   placeOf(id) -> { s, t, in } or null, setPlace(id, { s, t, in }), dropPlace(id): the clock values the line runs on. The same values give
 //     the same number of people ahead at the same moment anywhere, so a link can carry a place to another device.
-const LINE = 'pa-line', SCORES = 'pa-scores', TAU = Math.PI * 2;
+const SCORES = 'pa-scores', TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
 const ease = t => 1 - (1 - clamp(t)) ** 3, bell = (x, w) => Math.exp(-x * x / (2 * w * w));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -16,17 +16,9 @@ const num = n => n.toLocaleString('en-US');
 const mem = {}, full = {};                                                      // full: the browser refused to keep it, so this copy is the true one
 const load = (box, k) => { if (full[k]) return JSON.parse(mem[k]); try { return JSON.parse(window[box].getItem(k)) } catch { return mem[k] ? JSON.parse(mem[k]) : null } };
 const keep = (box, k, v) => { mem[k] = JSON.stringify(v); try { window[box].setItem(k, mem[k]); full[k] = false } catch { full[k] = true } };
-const places = () => {
-  const raw = load('sessionStorage', LINE), out = {}, now = Date.now(); if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-  for (const id of Object.keys(raw)) { const r = raw[id]; if (valid(r)) out[id] = { s: r.s, t: Math.min(r.t, now), in: r.in === true } }
-  return out;
-};
-const valid = r => !!r && Number.isInteger(r.s) && r.s >= 0 && r.s < 2 ** 32 && Number.isFinite(r.t) && r.t > 0;
-export const setPlace = (id, r) => { if (!valid(r)) return false; const all = places(); all[id] = { s: r.s, t: r.t, in: r.in === true }; keep('sessionStorage', LINE, all); return true };
-export const dropPlace = id => { const all = places(); delete all[id]; keep('sessionStorage', LINE, all) };
-export const placeOf = id => places()[id] ?? null;
-export const passed = id => places()[id]?.in === true;
-export const inLine = id => { const r = places()[id]; return !!r && !r.in };
+// the places in line live in store.js, so that the page can ask for them without loading the games
+export { setPlace, dropPlace, placeOf, passed, inLine } from './store.js?v=2';
+import { places, setPlace } from './store.js?v=2';
 
 export const GAMES = ['wave', 'match', 'throw'], CAP = 10;
 export const cleanName = s => [...String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').replace(/\p{M}{3,}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 14).join('').trim();
@@ -363,15 +355,15 @@ const keys = () => matchMedia('(any-hover:hover)').matches, how = g => INFO[g].h
 const nth = i => i + 1 + (['st', 'nd', 'rd'][i] || 'th');
 
 // ---- the page ---------------------------------------------------------------------------------------------------
-export function openQueue({ host, event, playerName = '', reduced = false, onEnter = () => {}, onLeave = () => {}, onDevice = null }) {
+export function openQueue({ host, event, playerName = '', reduced = false, sound = false, onSound = () => {}, onEnter = () => {}, onLeave = () => {}, onDevice = null }) {
   const all = places(), rec = all[event.id] || { s: Math.floor(Math.random() * 2 ** 32), t: Date.now(), in: false };
-  const line = makeLine(rec.s); let gone = false, game = null, G = null, phase = 'idle', score = 0, shown = -1, isReady = false, ahead = line.n, sound = false, ac, tab = 'wave', fresh = null, raf = 0, base = 0, stopAt = 0, lastT = 0, slow = 16, seen = 0, from = null, saidAt = line.n, title = null, endAt = 0, pending = null, lineAt = 0, doneAt = 0;
+  const line = makeLine(rec.s); let gone = false, game = null, G = null, phase = 'idle', score = 0, shown = -1, isReady = false, ahead = line.n, ac, tab = 'wave', fresh = null, raf = 0, base = 0, stopAt = 0, lastT = 0, slow = 16, seen = 0, from = null, saidAt = line.n, title = null, endAt = 0, pending = null, lineAt = 0, doneAt = 0;
   if (rec.in) { let off = false; queueMicrotask(() => off || onEnter()); return { destroy() { off = true }, state: () => ({ passed: true, ready: true, ahead: 0, total: line.n, left: 0, game: null }), place: () => ({ ...rec }) } }
   setPlace(event.id, rec);
   const root = document.createElement('div'); root.className = 'q-root'; root.dataset.view = 'room'; if (reduced) root.dataset.calm = '';
   const back = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>';
   root.innerHTML = `
-  <header class="q-bar"><button type="button" class="q-btn q-quiet q-backb" data-q="back">${back}<span></span></button><p class="q-title"></p><button type="button" class="q-btn q-quiet q-sound" data-q="sound" aria-pressed="false">Sound off</button>${onDevice ? `<button type="button" class="q-btn q-quiet q-device" data-q="device" aria-haspopup="dialog" aria-label="Continue on another device"><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><rect x="1" y="2" width="15" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="6" width="10" height="13" rx="3" fill="currentColor"/></svg><span>Continue on another device</span></button>` : ''}<button type="button" class="q-btn q-quiet q-skip" data-q="enter">Skip the line</button></header>
+  <header class="q-bar"><button type="button" class="q-btn q-quiet q-backb" data-q="back">${back}<span></span></button><p class="q-title"></p><button type="button" class="q-btn q-quiet q-sound" data-q="sound" aria-pressed="${!!sound}">Sound ${sound ? 'on' : 'off'}</button>${onDevice ? `<button type="button" class="q-btn q-quiet q-device" data-q="device" aria-haspopup="dialog" aria-label="Continue on another device"><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><rect x="1" y="2" width="15" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="6" width="10" height="13" rx="3" fill="currentColor"/></svg><span>Continue on another device</span></button>` : ''}<button type="button" class="q-btn q-quiet q-skip" data-q="enter">Skip the line</button></header>
   <section class="q-place" aria-label="Your place in line">
     <p class="q-ev">${event.img ? `<i class="q-pic"><img src="${esc(event.img)}" alt=""></i>` : ''}<span><b>${esc(event.name)}</b><span>${esc([event.kind, event.date].filter(Boolean).join(', ').replace(/ ([ap]m)/, '\u00a0$1'))}</span></span></p>
     <h1 tabindex="-1"><b class="q-num"></b><span class="q-of"></span></h1>
@@ -451,13 +443,16 @@ export function openQueue({ host, event, playerName = '', reduced = false, onEnt
   }
   const wake = () => { if (!raf && !gone) raf = requestAnimationFrame(frame) };
   const bar = () => { const t = $('.q-backb span').textContent = game ? 'Waiting room' : 'All events'; $('.q-backb').setAttribute('aria-label', game ? `Back to the ${t.toLowerCase()}` : t) };
+  // a browser plays nothing before the first tap or key, so a sound that is already on starts with that one
+  const wakeSound = () => { if (!sound || gone) return true; try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); return true } catch { return false } };
   const enter = () => { if (gone) return; saveTyped(); rec.in = true; setPlace(event.id, rec); destroy(); onEnter() };
 
   // ---- hands
   const on = (el, ev, f, o) => { el.addEventListener(ev, f, o); offs.push(() => el.removeEventListener(ev, f, o)) }, offs = [];
+  on(root, 'pointerdown', wakeSound, true); on(root, 'keydown', wakeSound, true);
   on(root, 'click', e => { const b = e.target.closest('button'); if (!b) return; if (phase === 'done' && over.contains(b) && performance.now() - doneAt < 450) return e.preventDefault();   // the last tap of a game is not an answer
     if (b.dataset.game) return openGame(b.dataset.game, b); if (b.dataset.tab) { tab = b.dataset.tab; return board() }
-    ({ back: () => game ? closeGame() : (destroy(), onLeave()), enter, device: () => { if (phase === 'play') pause(); onDevice({ ...rec }) }, start, resume, sound: () => { sound = !sound; if (sound) { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch { sound = false } } b.setAttribute('aria-pressed', sound); b.textContent = sound ? 'Sound on' : 'Sound off'; if (phase === 'play' && G.canvas) scene.focus({ preventScroll: true }) } })[b.dataset.q]?.() });
+    ({ back: () => game ? closeGame() : (destroy(), onLeave()), enter, device: () => { if (phase === 'play') pause(); onDevice({ ...rec }) }, start, resume, sound: () => { sound = !sound; if (sound && !wakeSound()) sound = false; onSound(sound); b.setAttribute('aria-pressed', sound); b.textContent = sound ? 'Sound on' : 'Sound off'; if (phase === 'play' && G.canvas) scene.focus({ preventScroll: true }) } })[b.dataset.q]?.() });
   on(root, 'submit', e => { e.preventDefault(); if (saveTyped()) { result(); board(); over.querySelector('[data-q=start]').focus({ preventScroll: true }); tell('Score saved') } else over.querySelector('input').focus() });
   let finger = null; on(scene, 'pointerdown', e => { if (phase !== 'play' || !G.canvas || e.button || finger !== null) return; e.preventDefault(); scene.focus({ preventScroll: true }); if (G.up) { finger = e.pointerId; try { scene.setPointerCapture(finger) } catch { /* a scripted pointer */ } } G.down(T(e.timeStamp)) });
   const lift = e => { if (e.pointerId !== finger) return; finger = null; if (phase === 'play') e.type === 'pointerup' ? G.up?.(T(e.timeStamp)) : G.cancel?.() }; on(scene, 'pointerup', lift); on(scene, 'pointercancel', lift); on(scene, 'contextmenu', e => e.preventDefault());

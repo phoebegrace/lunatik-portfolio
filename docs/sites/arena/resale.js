@@ -12,7 +12,7 @@
 //   resaleCard({host, listing, method, reduced, onUnlist(ticket), onDemoSold({ticket, next, refund}), onDemoUnsold(ticket), onBuying(ticket), clock}) -> {update(ticket), state(), destroy()}
 // Marks: resaleMark(ctx, x, y, markSize(gap)) on the picture, resaleSvg(size) for keys and text, class r-seat on a seat of the list.
 // A ticket is the one checkout.js knows, plus resale: {status, price, at, hold, soldAt, refund}. Nothing is stored or sent from here.
-import { codeOf, peso } from './checkout.js?v=1';
+import { codeOf, peso } from './checkout.js?v=2';
 
 // ---- rules ---------------------------------------------------------------------------------------------------------------
 export const CLOSES = 3 * 36e5, HOLD = 10 * 6e4, DEMO = 1e4;

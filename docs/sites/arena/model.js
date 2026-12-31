@@ -1,17 +1,25 @@
-// Events, seats, standing places, sample prices and sample availability. The same numbers as build/avail.py, seat for seat.
+// Events, seats, standing places, sample prices and sample availability. A seat is free, taken, pending, on resale or the visitor's own. The same numbers as build/avail.py, seat for seat.
 import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS } from './data.js?v=2';
 export { STAGE, EYE, STANDS };
 export { CAMERAS } from './data.js?v=2';
 
 // an event is on the page only when its arena is ready; ?court=1 shows the game early for tests
 export const READY = { afterlight: true, rosewire: true, court: false };
+// `sale: false`: shown everywhere with its own page and pictures, but it has no seats here yet, because its stage is not built. Until then
+// no other concert's stage may stand in for it. `art`, `logo` and `home` are its own pictures, `artist` its page in artist.js
 export const EVENTS = {
-  afterlight: { name: 'Afterlight', kind: 'Concert', date: 'Saturday 13 March 2027, 8:00 pm', short: 'Sat 13 March 2027, 8 pm', ics: '20270313T200000', end: '20270313T230000' },
-  rosewire: { name: 'Rosewire', kind: 'Concert', date: 'Saturday 24 April 2027, 8:00 pm', short: 'Sat 24 April 2027, 8 pm', light: [255, 77, 151], ics: '20270424T200000', end: '20270424T230000' },
+  nuit: { name: 'NUIT', title: 'First Light', kind: 'Concert', date: 'Wednesday 15 September 2027, 8:00 pm', short: 'Wed 15 Sept 2027, 8 pm', light: [255, 227, 168], ics: '20270915T200000', end: '20270915T230000', sale: false,
+    artist: 'nuit', logo: 'nuit/logo.svg', art: { wide: 'nuit/event-wide.webp', card: 'nuit/event-card-plain.webp', tall: 'nuit/event-tall.webp' },
+    home: { img: 'nuit/event-wide-plain.webp', tall: 'nuit/event-tall-plain.webp', win: [.35, .33, .63, .33, .63, .66, .35, .66], winT: [.21, .6, .77, .6, .77, .79, .21, .79] } },
+  afterlight: { name: 'Afterlight', kind: 'Concert', date: 'Saturday 13 March 2027, 8:00 pm', short: 'Sat 13 March 2027, 8 pm', img: 'img/home-afterlight.webp', ics: '20270313T200000', end: '20270313T230000' },
+  rosewire: { name: 'Rosewire', kind: 'Concert', date: 'Saturday 24 April 2027, 8:00 pm', short: 'Sat 24 April 2027, 8 pm', light: [255, 77, 151], img: 'img/home-rosewire.webp', ics: '20270424T200000', end: '20270424T230000' },
   court: { name: 'North vs South', kind: 'Basketball', note: 'Exhibition game', date: 'Saturday 15 May 2027, 7:00 pm', short: 'Sat 15 May 2027, 7 pm', ics: '20270515T190000', end: '20270515T213000' },
 };
 const early = new URLSearchParams(globalThis.location?.search || '').get('court') === '1';
-export const SHOWS = Object.fromEntries(Object.entries(EVENTS).filter(([k]) => READY[k] || (k === 'court' && early)));
+export const SHOWS = Object.fromEntries(Object.entries(EVENTS).filter(([k, e]) => e.sale !== false && (READY[k] || (k === 'court' && early))));
+// everything the visitor can hear about, in this order: what is on sale and what is only announced
+export const LISTED = Object.fromEntries(Object.entries(EVENTS).filter(([k, e]) => SHOWS[k] || e.sale === false));
+export const fullName = e => e.title ? `${e.name}: ${e.title}` : e.name;
 export const isGame = show => EVENTS[show]?.kind === 'Basketball';
 export const MAX = 4;   // places one visitor can hold for one event, seats and standing together
 export const ACCENT = '#8ccbff';
@@ -78,6 +86,14 @@ export function pendingIn(sec, show) {
   return wait[id] = W;
 }
 export const isPending = (q, show) => isOpen(q.sec, show) && pendingIn(q.sec, show).has(q.row + q.n) && !turned.has(show + '/' + key(q)) && !booked.has(show + '/' + key(q));
+// other people's tickets put back on sale, sample data for about one seat in a hundred. Somebody holds the seat, so it is in `taken`,
+// but anyone can buy it for the same price. The same dice as sampleResale in resale.js and resale() in build/avail.py
+const again = {}, dice = s => { let c = crc32(s); c ^= c >>> 16; c = Math.imul(c, 0x85ebca6b); c ^= c >>> 13; c = Math.imul(c, 0xc2b2ae35); c ^= c >>> 16; return (c >>> 0) / 4294967296 };
+export function resaleIn(sec, show) {
+  const id = sec + show; if (again[id]) return again[id]; const T = taken(sec, show), L = SECTIONS[sec].list, k = T.size ? .01 * L.length / T.size : 0;
+  return again[id] = new Set(L.filter(q => T.has(q.row + q.n) && dice(`${id}:${key(q)}`) < k).map(q => q.row + q.n));
+}
+export const isResale = (q, show) => isOpen(q.sec, show) && resaleIn(q.sec, show).has(q.row + q.n) && !booked.has(show + '/' + key(q));
 export function price(sec, row, show) {
   if (isV(sec)) return standOf(sec, show).price;
   const l = sec[0], front = row.charCodeAt(0) - 65 < (l === '2' ? 8 : 4);
@@ -87,16 +103,18 @@ export function price(sec, row, show) {
 // seats booked on this device: Set of "show/sec/row-n"; standing places booked here: "show/V1" -> how many
 export const booked = new Set(), stood = new Map();
 export const isFree = (q, show) => isOpen(q.sec, show) && !taken(q.sec, show).has(q.row + q.n) && !booked.has(show + '/' + key(q)) && (!pendingIn(q.sec, show).has(q.row + q.n) || turned.get(show + '/' + key(q)) === 'free');
+// what a visitor can choose: a free seat, or one on resale
+export const canBuy = (q, show) => isFree(q, show) || isResale(q, show);
 export function standLeft(id, show) { const s = standOf(id, show); return s.cap - Math.floor(s.cap * (.45 + .45 * twister(crc32(id + show)).random())) - (stood.get(show + '/' + id) || 0) }
 export function info(sec, show) {
-  if (isV(sec)) { const s = standOf(sec, show); return { left: Math.max(0, standLeft(sec, show)), total: s.cap, lo: s.price, hi: s.price, level: 'VIP Standing' } }
-  const S = SECTIONS[sec]; let left = 0, lo = Infinity, hi = 0;
-  for (const q of S.list) if (isFree(q, show)) { left++; const p = price(sec, q.row, show); lo = Math.min(lo, p); hi = Math.max(hi, p) }
-  if (!left) lo = hi = price(sec, Object.keys(S.rows).at(-1), show);
-  return { left, total: S.list.length, lo, hi, level: S.levelName };
+  if (isV(sec)) { const s = standOf(sec, show); return { left: Math.max(0, standLeft(sec, show)), resale: 0, total: s.cap, lo: s.price, hi: s.price, level: 'VIP Standing' } }
+  const S = SECTIONS[sec]; let left = 0, resale = 0, lo = Infinity, hi = 0;
+  for (const q of S.list) if (canBuy(q, show)) { isFree(q, show) ? left++ : resale++; const p = price(sec, q.row, show); lo = Math.min(lo, p); hi = Math.max(hi, p) }
+  if (!left && !resale) lo = hi = price(sec, Object.keys(S.rows).at(-1), show);
+  return { left, resale, total: S.list.length, lo, hi, level: S.levelName };
 }
 // the whole event in one line: places left and the lowest price
-export function sum(show) { const L = [...openOf(show), ...standsOf(show)].map(s => info(s, show)); return { left: L.reduce((a, i) => a + i.left, 0), total: L.reduce((a, i) => a + i.total, 0), lo: Math.min(...L.filter(i => i.left).map(i => i.lo)), hi: Math.max(...L.map(i => i.hi)) } }
+export function sum(show) { const L = [...openOf(show), ...standsOf(show)].map(s => info(s, show)); return { left: L.reduce((a, i) => a + i.left, 0), resale: L.reduce((a, i) => a + i.resale, 0), total: L.reduce((a, i) => a + i.total, 0), lo: Math.min(...L.filter(i => i.left + i.resale).map(i => i.lo)), hi: Math.max(...L.map(i => i.hi)) } }
 
 // ---- price levels, dearest first. The same colours mean the same level at every event; light is front, dark is back ----
 export const TIER = { V0: '#fbeaa6', V1: '#e6bd4e', 20: '#ffa27a', 21: '#de7650', 40: '#6fd0bf', 41: '#3fa596', 50: '#c3b1f5', 51: '#9a86d6' };
@@ -145,7 +163,7 @@ export function best(show, { n, max, by, stand }) {
       const R = SECTIONS[sec].rows[row];
       for (let i = 0; i + n <= R.length; i++) {
         const W = R.slice(i, i + n);
-        if (!W.every(q => isFree(q, show)) || W.some((q, j) => j && Math.hypot(q.x - W[j - 1].x, q.y - W[j - 1].y) > .75)) continue;
+        if (!W.every(q => canBuy(q, show)) || W.some((q, j) => j && Math.hypot(q.x - W[j - 1].x, q.y - W[j - 1].y) > .75)) continue;
         const v = view(W[n >> 1], show); if (!isGame(show) && v.angle > 80) continue;                 // never suggest seats beside or behind the screen
         const score = by === 'close' ? v.stage + Math.max(0, v.angle - 45) * .35 : by === 'straight' ? v.angle * 1.5 + v.screen * .35 : p / 100 + v.stage * .12 + v.angle * .05;
         if (!top || score < top.score) top = { sec, row, seats: W, price: p, score, ...v };

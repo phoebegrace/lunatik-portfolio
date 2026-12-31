@@ -1,7 +1,7 @@
 // Cart, checkout, ticket machine and ticket wallet. A mock-up: nothing here can take, send or keep a payment detail.
-//   openCart({host, items, event, fees, holdUntil, reduced, onRemove(id), onCheckout(), onClose(), onExpire()})
-//   openCheckout({host, items, account, total, event, fees, holdUntil, reduced, onPaid(method), onBack(), onEdit(), onExpire()})
-//   printTickets({host, tickets, reduced, onDone(), onShare(tickets)})
+//   openCart({host, items, event, fees, holdUntil, reduced, onRemove(id), onCheckout(), onClose(), onExpire(), onDevice()})      onDevice is optional: 'Continue on another device'
+//   openCheckout({host, items, account, total, event, fees, holdUntil, reduced, preferred, onStep(step), onPaid(method), onBack(), onEdit(), onExpire()})      preferred: {way: 'wallet' | 'card' | 'bank' | 'shop', wallet, card: test card} is picked first
+//   printTickets({host, tickets, reduced, sound, onSound(on), onDone(), onShare(tickets)})
 //   wallet({host, tickets, onOpen(t), onCalendar(t, file), onSave(t, blob), onView(t), onCancel(t), onResell(t), onBrowse(), onShare(tickets, one)})      each returns {destroy()}
 // onCancel, onResell and onShare are optional: their button is there only when the function is. A ticket on resale or sold shows no working code and cannot be shared.
 // onShare is optional: with it a Share button shows. tickets: everything bought for that event; one: the ticket that was open, if one was.
@@ -23,7 +23,7 @@ const I = { x: svg(14, 14, '<path d="M2 2l10 10M12 2L2 12"/>'), l: svg(16, 12, '
 const many = n => `${n} ${n === 1 ? 'ticket' : 'tickets'}`, DEMO = 'Demo checkout. No real payment, no real ticket.';
 export const evOf = (q, event) => q.event && typeof q.event === 'object' ? q.event : event || { id: q.event, name: '', date: '' };
 export const place = q => q.kind === 'stand' ? String(q.label || `VIP Standing ${String(q.section).replace(/\D/g, '')}`).split(',')[0] : `Row ${q.row}, seat ${q.n}`;
-const under = q => q.kind === 'stand' ? 'Standing place' : `Section ${q.section}`;
+const under = q => q.kind === 'stand' ? 'Standing place' : `Section ${q.section}${q.from === 'resale' ? ', resale' : ''}`;
 const full = q => q.kind === 'stand' ? `${place(q)}, standing place` : `Section ${q.section}, row ${q.row}, seat ${q.n}`;
 
 /** a double tap must not press what has just appeared under the finger: the second tap counts only on the same control */
@@ -53,7 +53,7 @@ const lines = (items, fees) => { const s = sums(items, fees); return `<dl class=
 const pic = q => q.img ? `<img src="${esc(q.img)}" alt="" decoding="async">` : '<i></i>';
 
 // ---- cart ----------------------------------------------------------------------------------------------------------------
-export function openCart({ host, items, event, fees = FEE, holdUntil, onRemove, onCheckout, onClose, onExpire }) {
+export function openCart({ host, items, event, fees = FEE, holdUntil, onRemove, onCheckout, onClose, onExpire, onDevice }) {
   let L = [...items], over = false, gone = false, off = () => { };
   const root = make(`<div class="c-cart" role="dialog" aria-modal="true" aria-label="Your cart"><div class="c-scrim"></div><section class="c-side"><header><div><h2 tabindex="-1">Your cart</h2><p class="c-m c-ev"></p></div><button class="c-ic" data-c="close" aria-label="Close cart">${I.x}</button></header><p class="c-hold" hidden><span>Held for you</span><b></b></p><div class="c-body"></div><footer></footer><p class="c-vh" role="status"></p></section></div>`);
   const $ = s => root.querySelector(s), say = t => { $('[role=status]').textContent = t };
@@ -63,12 +63,12 @@ export function openCart({ host, items, event, fees = FEE, holdUntil, onRemove, 
     $('.c-body').innerHTML = over ? `<div class="c-none"><span class="c-badge">${I.clock}</span><h3>Your 10 minutes are up.</h3><p class="c-m">The places are free again. You can pick them once more if nobody else has taken them.</p></div>`
       : L.length ? `<ul class="c-list">${L.map(q => `<li data-id="${esc(q.id)}">${pic(q)}<div><b>${esc(place(q))}</b><span class="c-m">${esc(under(q))}${mixed ? `, ${esc(evOf(q, event).name)}` : ''}</span><span class="c-p">${peso(q.price)}</span></div><button class="c-ic" data-c="drop" aria-label="Remove ${esc(full(q))}">${I.x}</button></li>`).join('')}</ul>`
         : '<div class="c-none"><h3>Nothing in your cart.</h3><p class="c-m">Open a section, look from a seat and choose it. It lands here.</p></div>';
-    $('footer').innerHTML = L.length && !over ? `${lines(L, fees)}<button class="c-btn c-w" data-c="pay">Check out</button><p class="c-m c-fine">Up to 4 places for each event.</p>` : '<button class="c-btn c-w" data-c="close">Back to the arena</button>';
+    $('footer').innerHTML = L.length && !over ? `${lines(L, fees)}<button class="c-btn c-w" data-c="pay">Check out</button>${onDevice ? '<button class="c-link c-dev" data-c="device" aria-haspopup="dialog">Continue on another device</button>' : ''}<p class="c-m c-fine">Up to 4 places for each event.</p>` : '<button class="c-btn c-w" data-c="close">Back to the arena</button>';
   }
   const shut = (f, ...a) => { if (gone) return; gone = true; api.destroy(); f?.(...a) };
   root.addEventListener('click', e => {
     if (e.target.classList.contains('c-scrim')) return shut(onClose); const b = e.target.closest('[data-c]'); if (!b) return;
-    if (b.dataset.c === 'close') shut(onClose); else if (b.dataset.c === 'pay') shut(onCheckout);
+    if (b.dataset.c === 'close') shut(onClose); else if (b.dataset.c === 'pay') shut(onCheckout); else if (b.dataset.c === 'device') onDevice?.();
     else { const id = b.closest('li').dataset.id, i = L.findIndex(q => String(q.id) === id), q = L[i]; if (!q) return; L.splice(i, 1); paint(); say(`${full(q)} removed. ${L.length ? `Total ${peso(sums(L, fees).total)}.` : 'Your cart is empty.'}`); (root.querySelectorAll('[data-c=drop]')[Math.min(i, L.length - 1)] || $('h2')).focus(); onRemove?.(q.id) }
   });
   paint(); const lift = layer(host, root, { esc: () => shut(onClose), first: 'h2' }); let told = 0;
@@ -85,8 +85,8 @@ export function testCard() { let n; do n = '424242424242' + String(rnd(1e4)).pad
 const CHIP = '<svg class="c-chip" viewBox="0 0 46 34" aria-hidden="true"><rect width="46" height="34" rx="6.500" fill="#b9ad92"/><rect x=".8" y=".8" width="44.400" height="32.400" rx="5.800" fill="none" stroke="#e6dcc4" stroke-width=".9"/><path d="M0 11.500h14.500M0 22.500h14.500M31.500 11.500H46M31.500 22.500H46M14.500 0v34M31.500 0v34M14.500 17h17" stroke="#6d644f" stroke-width="1.100" fill="none"/><rect x="17" y="8" width="12" height="18" rx="3.500" fill="#c8bda3" stroke="#6d644f" stroke-width="1.100"/></svg>';
 const WAVES = '<svg class="c-nfc" width="22" height="26" viewBox="0 0 22 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9.500c1.600 2.200 1.600 4.800 0 7M8 6.500c3 4 3 9 0 13M13 3.500c4.400 6 4.400 13 0 19"/></svg>';
 
-export function openCheckout({ host, items, account = {}, total, event, fees = FEE, holdUntil, reduced, onPaid, onBack, onEdit, onExpire }) {
-  const S = { step: 'details', way: 'wallet', wallet: WALLETS[0], shop: SHOPS[0], card: null, why: '', ref: '' }, T = sums(items, fees), due = total ?? T.total, e0 = evOf(items[0] || {}, event); let gone = false, paid = false, lapsed = false, timer, off = () => { };
+export function openCheckout({ host, items, account = {}, total, event, fees = FEE, holdUntil, reduced, preferred, onStep, onPaid, onBack, onEdit, onExpire }) {
+  const S = { step: 'details', way: 'wallet', wallet: WALLETS[0], shop: SHOPS[0], card: null, why: '', ref: '', ...preferred }, T = sums(items, fees), due = total ?? T.total, e0 = evOf(items[0] || {}, event); let gone = false, paid = false, lapsed = false, timer, off = () => { };
   const pay$ = peso(due), feeRow = due - T.seats;
   const root = make(`<div class="c-out" role="dialog" aria-modal="true" aria-label="Checkout"><header class="c-top"><button class="c-back" data-c="back">${I.l}<span>Back</span></button><ol class="c-steps" aria-label="Steps">${['Details', 'Payment', 'Done'].map(a => `<li>${a}</li>`).join('')}</ol><p class="c-hold"><span>Held for you</span><b></b></p></header><p class="c-demo">${DEMO}</p><div class="c-cols"><main class="c-main"></main><aside class="c-aside"><details open><summary><span>${many(items.length)}</span><b>${pay$}</b></summary><p class="c-evn"><b>${esc(e0.name)}</b><span class="c-m">${esc(e0.date)}</span></p><ul class="c-list">${items.map(q => `<li>${pic(q)}<div><b>${esc(place(q))}</b><span class="c-m">${esc(under(q))}</span></div><span>${peso(q.price)}</span></li>`).join('')}</ul><dl class="c-sum"><div><dt>${many(items.length)}</dt><dd>${peso(T.seats)}</dd></div><div><dt>Service fee, sample</dt><dd>${peso(feeRow)}</dd></div><div class="c-tot"><dt>Total</dt><dd>${pay$}</dd></div></dl></details></aside></div><p class="c-vh" role="status"></p></div>`);
   const $ = s => root.querySelector(s), main = $('.c-main'), say = t => { $('[role=status]').textContent = t };
@@ -112,7 +112,7 @@ export function openCheckout({ host, items, account = {}, total, event, fees = F
     over: () => big('c-bad', I.clock, 'Your 10 minutes are up.', 'The places are free again and nothing was paid. You can pick them once more if nobody else has taken them.', '<div class="c-act"><button class="c-btn c-w" data-c="leave">Back to the arena</button></div>'),
   };
   function show(step, focus = 'h1') {
-    S.step = step; root.dataset.step = step; main.innerHTML = `<div class="c-pg">${scr[step]()}</div>`; const n = { details: 0, ok: 2 }[step] ?? 1; root.querySelectorAll('.c-steps li').forEach((l, i) => { l.toggleAttribute('data-on', i <= n); i === n ? l.setAttribute('aria-current', 'step') : l.removeAttribute('aria-current') });
+    S.step = step; root.dataset.step = step; onStep?.(step); main.innerHTML = `<div class="c-pg">${scr[step]()}</div>`; const n = { details: 0, ok: 2 }[step] ?? 1; root.querySelectorAll('.c-steps li').forEach((l, i) => { l.toggleAttribute('data-on', i <= n); i === n ? l.setAttribute('aria-current', 'step') : l.removeAttribute('aria-current') });
     $('.c-back').hidden = /work|ok|over/.test(step); $('.c-hold').style.visibility = holdUntil && !/ok|over/.test(step) ? '' : 'hidden'; root.scrollTop = 0; main.querySelector(focus)?.focus({ preventScroll: true });
     if (/work|fail|ok|over/.test(step)) say(main.querySelector('h1').textContent);
   }
@@ -196,9 +196,9 @@ function plan(n) { const T = []; let t = 1.15; for (let i = 0; i < n; i++) { con
 const PRIVATE = share => `<p class="c-m c-priv">${share ? 'Share covers your QR. ' : ''}Save picture shows it: keep this one private.</p>`;
 const TILT = [-.9, .8, -.4, 1.1];
 
-export function printTickets({ host, tickets, reduced, onDone, onShare }) {
+export function printTickets({ host, tickets, reduced, sound: loud = false, onSound, onDone, onShare }) {
   const n = tickets.length, P = plan(Math.max(1, n)); let gone = false, over = false, raf, t0 = 0, t = 0, fixed = false, G, top = 0, sound = null, played = 0, busy = false, tex = [], texT = null, moved;
-  const root = make(`<div class="c-print" role="dialog" aria-modal="true" aria-label="Ticket machine"><div class="c-rig"><img class="c-base" alt=""><img class="c-glow" alt=""><div class="c-lcd" aria-hidden="true"><b></b><i><s></s></i></div></div><canvas class="c-fx" aria-hidden="true"></canvas><p class="c-m c-dl">Demo. No real ticket.</p><div class="c-ctl"><button class="c-btn c-q c-s" data-c="sound" aria-pressed="false">Sound off</button><button class="c-btn c-q c-s" data-c="skip">Skip</button></div><div class="c-tray" aria-hidden="true"></div><div class="c-end" hidden><div class="c-hd"><h1 tabindex="-1">${n === 1 ? 'Your ticket is ready.' : 'Your tickets are ready.'}</h1><p class="c-m">${DEMO.replace('checkout', 'tickets')}</p></div><div class="c-deck"></div><div class="c-ft">${n > 1 ? `<div class="c-pg2"><button class="c-ic" data-c="prev" aria-label="Previous ticket">${I.l}</button><span></span><button class="c-ic" data-c="next" aria-label="Next ticket">${I.r}</button></div>` : ''}<div class="c-row">${onShare ? '<button class="c-btn" data-c="share">Share</button>' : ''}<button class="c-btn c-q" data-c="save">Save picture</button><button class="c-btn${onShare ? ' c-q' : ''}" data-c="done">My tickets</button></div>${PRIVATE(onShare)}</div></div><p class="c-vh" role="status"></p></div>`);
+  const root = make(`<div class="c-print" role="dialog" aria-modal="true" aria-label="Ticket machine"><div class="c-rig"><img class="c-base" alt=""><img class="c-glow" alt=""><div class="c-lcd" aria-hidden="true"><b></b><i><s></s></i></div></div><canvas class="c-fx" aria-hidden="true"></canvas><p class="c-m c-dl">Demo. No real ticket.</p><div class="c-ctl"><button class="c-btn c-q c-s" data-c="sound" aria-pressed="${!!loud}">Sound ${loud ? 'on' : 'off'}</button><button class="c-btn c-q c-s" data-c="skip">Skip</button></div><div class="c-tray" aria-hidden="true"></div><div class="c-end" hidden><div class="c-hd"><h1 tabindex="-1">${n === 1 ? 'Your ticket is ready.' : 'Your tickets are ready.'}</h1><p class="c-m">${DEMO.replace('checkout', 'tickets')}</p></div><div class="c-deck"></div><div class="c-ft">${n > 1 ? `<div class="c-pg2"><button class="c-ic" data-c="prev" aria-label="Previous ticket">${I.l}</button><span></span><button class="c-ic" data-c="next" aria-label="Next ticket">${I.r}</button></div>` : ''}<div class="c-row">${onShare ? '<button class="c-btn" data-c="share">Share</button>' : ''}<button class="c-btn c-q" data-c="save">Save picture</button><button class="c-btn${onShare ? ' c-q' : ''}" data-c="done">My tickets</button></div>${PRIVATE(onShare)}</div></div><p class="c-vh" role="status"></p></div>`);
   const $ = s => root.querySelector(s), fx = $('.c-fx'), x = fx.getContext('2d'), rig = $('.c-rig'), glow = $('.c-glow'), lcd = $('.c-lcd b'), bar = $('.c-lcd s'), deck = $('.c-deck'), say = a => { $('[role=status]').textContent = a };
   const buf = document.createElement('canvas'), shade = document.createElement('canvas');                                                                   // one soft shadow, reused by every ticket
   function layout() {
@@ -262,7 +262,8 @@ export function printTickets({ host, tickets, reduced, onDone, onShare }) {
   function stack() { [...deck.children].forEach((b, i) => { const d = (i - top + n) % n; b.style.zIndex = n - d; b.style.transform = d ? `translate(${[0, 7, -8, 5][d]}px,${[0, 13, 21, 30][d]}px) rotate(${[0, 1.5, -1.6, .9][d]}deg) scale(${1 - d * .012})` : 'none'; b.setAttribute('aria-hidden', d ? 'true' : 'false'); b.classList.toggle('c-back2', d > 0) }); const s = $('.c-pg2 span'); if (s) s.textContent = `${place(tickets[top])}, ${top + 1} of ${n}` }
   function flip(d) { if (n < 2 || busy || !over) return; if (reduced) { top = (top + d + n) % n; stack(); return say(full(tickets[top])) } busy = true; const go = deck.children[d > 0 ? top : (top - 1 + n) % n], W = root.clientWidth, tall = W / root.clientHeight <= 1, away = `translate(${tall ? Math.min(W * .86, 380) : W * .42}px,${-14}px) rotate(${tall ? 9 : 5}deg)`; go.style.transform = away; moved = setTimeout(() => { top = (top + d + n) % n; stack(); say(full(tickets[top])); moved = setTimeout(() => busy = false, 260) }, 230) }
   const act = { skip: () => finish(), next: () => flip(1), prev: () => flip(-1), share: () => onShare?.(tickets), save: async () => { const t = tickets[top]; keepFile(slug(t) + '.png', await ticketPicture(t)); say('Picture saved. Keep this one private.') }, done: () => { if (gone) return; api.destroy(); onDone?.() },
-    sound(b) { if (sound) { sound.close?.(); sound = null } else { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; sound = new A() } b.setAttribute('aria-pressed', !!sound); b.textContent = sound ? 'Sound on' : 'Sound off' } };
+    sound(b) { if (sound) { sound.close?.(); sound = null } else { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; sound = new A() } b.setAttribute('aria-pressed', !!sound); b.textContent = sound ? 'Sound on' : 'Sound off'; onSound?.(!!sound) } };
+  if (loud) try { sound = new (window.AudioContext || window.webkitAudioContext)() } catch { /* silent */ }
   root.addEventListener('click', e => { const b = e.target.closest('[data-c]'); b && act[b.dataset.c]?.(b) }); root.addEventListener('keydown', e => { if (!over) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; d && (e.preventDefault(), flip(d)) });
   const fit = () => { if (gone) return; layout(); if (over) { size(); stack() } else draw(t) }, ro = new ResizeObserver(() => { if (G && (G.W !== root.clientWidth || G.H !== root.clientHeight)) fit() });
   const lift = layer(host, root, { esc: () => over ? act.done() : finish() }); layout(); ro.observe(root);

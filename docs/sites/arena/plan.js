@@ -1,8 +1,11 @@
 // The seat plan with prices, the numbered plan that stands in for the 3D, the small map, and the drawn view used when 3D is not available.
-import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER } from './model.js?v=2';
+import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER } from './model.js?v=4';
 const NS = 'http://www.w3.org/2000/svg';
 export const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p?.append(e); return e };
 const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2);
+// the resale mark, two arrows passing each other: the shape of resale.js, r is half its width
+const ARROW = [[-1, -.62], [.2, -.62], [.2, -1.05], [1.05, -.4], [.2, .25], [.2, -.18], [-1, -.18]];
+export const swap = r => [1, -1].map(s => 'M' + ARROW.map(([a, b]) => `${(a * r * s).toFixed(3)} ${((b - .12) * r * s).toFixed(3)}`).join('L') + 'Z').join('');
 
 // ---- small map ----------------------------------------------------------------------------------------------------
 export function mini(w, show, { lit, seat, cone } = {}) {
@@ -79,7 +82,7 @@ export class Plan {
     this.v = { x: 0, y: 0, k: 5, r: 0 }; this.lab = {};
     this.names = el('g', {}, this.txt);
     this.rows = el('g', {}, this.txt); this.stageT = el('text', { class: 'st' }, this.txt); this.stageT.textContent = 'Stage';
-    this.svg.addEventListener('pointermove', e => { const h = this.hit(e); if (h?.seat || h?.sec !== this.hot) { this.hot = h?.sec; this.blocks.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); if (h?.sec && h.sec !== this.sec) this.blocks.querySelector(`[data-s="${h.sec}"]`).classList.add('hot') } this.svg.style.cursor = h && (h.seat ? isFree(h.seat, this.show) || this.mine(h.seat) : true) ? 'pointer' : ''; this.onHover?.(h?.seat || null) });
+    this.svg.addEventListener('pointermove', e => { const h = this.hit(e); if (h?.seat || h?.sec !== this.hot) { this.hot = h?.sec; this.blocks.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); if (h?.sec && h.sec !== this.sec) this.blocks.querySelector(`[data-s="${h.sec}"]`).classList.add('hot') } this.svg.style.cursor = h && (h.seat ? isFree(h.seat, this.show) || isResale(h.seat, this.show) || this.mine(h.seat) : true) ? 'pointer' : ''; this.onHover?.(h?.seat || null) });
     this.svg.addEventListener('pointerleave', () => this.onHover?.(null));
     this.svg.addEventListener('click', e => { const h = this.hit(e); if (!h) return; if (h.seat) this.onSeat?.(h.seat); else if (h.sec !== this.sec) this.onSection?.(h.sec); else if (h.spot) this.onSpot?.(...h.spot) });
     new ResizeObserver(() => this.fit(true)).observe(host);
@@ -101,7 +104,7 @@ export class Plan {
   }
   refresh() {
     if (!this.show) return; let h = '';
-    for (const id of this.ids) { if (isV(id)) { h += `<path class="cr" d="${crowd(id, this.show)}"/>`; continue } let a = '', b = '', m = ''; for (const q of SECTIONS[id].list) { const p = 'M' + quad(q) + 'Z'; if (this.mine(q)) m += p; else if (isFree(q, this.show)) a += p; else { b += p; if (isPending(q, this.show)) a += 'M' + quad(q, .2, .2, 0) + 'Z' } } h += `<path class="t" d="${b}"/><path class="f" d="${a}"/>${m ? `<path class="m" d="${m}"/>` : ''}` }
+    for (const id of this.ids) { if (isV(id)) { h += `<path class="cr" d="${crowd(id, this.show)}"/>`; continue } let a = '', b = '', m = ''; for (const q of SECTIONS[id].list) { const p = 'M' + quad(q) + 'Z'; if (this.mine(q)) m += p; else if (isFree(q, this.show) || isResale(q, this.show)) a += p; else { b += p; if (isPending(q, this.show)) a += 'M' + quad(q, .2, .2, 0) + 'Z' } } h += `<path class="t" d="${b}"/><path class="f" d="${a}"/>${m ? `<path class="m" d="${m}"/>` : ''}` }
     this.seats.innerHTML = h; this.near.innerHTML = ''; this.nums();
   }
   dim(fn) { this.blocks.querySelectorAll('.blk').forEach(p => p.classList.toggle('dim', !fn(p.dataset.s))) }
@@ -134,9 +137,11 @@ export class Plan {
     for (const row in S.rows) {
       const R = S.rows[row], ends = R.length > 1 ? [[R[0], R[1]], [R.at(-1), R.at(-2)]] : [[R[0], R[0]]];
       for (const [q, p] of ends) { const [a, b] = this.screen(q.x + (q.x - p.x) * 1.35, q.y + (q.y - p.y) * 1.35); h += `<text class="rl" x="${f1(a)}" y="${f1(b + 4)}">${row}</text>` }
-      if (k > 26) for (const q of R) { const [a, b] = this.screen(q.x, q.y), m = this.mine(q), fr = isFree(q, this.show); h += `<text class="${m ? 'nm' : fr ? 'nf' : 'nt'}" font-size="${f1(Math.min(13, k * .27))}" x="${f1(a)}" y="${f1(b + Math.min(13, k * .27) * .36)}">${m || fr ? q.n : isPending(q, this.show) ? '' : '×'}</text>` }
+      if (k > 26) for (const q of R) { const [a, b] = this.screen(q.x, q.y), m = this.mine(q), rs = !m && isResale(q, this.show), fr = isFree(q, this.show); h += `<text class="${m ? 'nm' : fr ? 'nf' : 'nt'}" font-size="${f1(Math.min(13, k * .27))}" x="${f1(a)}" y="${f1(b + Math.min(13, k * .27) * .36)}">${m || fr ? q.n : rs || isPending(q, this.show) ? '' : '×'}</text>` }
     }
     this.rows.innerHTML = h; let w = ''; if (k > 26) for (const q of S.list) if (!this.mine(q) && isPending(q, this.show)) w += `<path class="t" d="M${quad(q)}Z"/><path class="ck" d="M${f2(q.x - .115)} ${f2(-q.y)}a.115 .115 0 1 0 .23 0a.115 .115 0 1 0 -.23 0"/><path class="ck" transform="translate(${f2(q.x)} ${f2(-q.y)}) rotate(${(-this.v.r * 180 / Math.PI).toFixed(1)})" d="M0 -.065V0L.05 .025"/>`;
+    // on resale: the mark on the seat, upright whichever way the section is turned
+    for (const q of S.list) if (!this.mine(q) && isResale(q, this.show)) w += `<path class="rs" transform="translate(${f2(q.x)} ${f2(-q.y)}) rotate(${(-this.v.r * 180 / Math.PI).toFixed(1)})" d="${swap(.135)}"/>`;
     for (const q of S.list) if (this.mine(q)) sel += `<path class="ring" d="M${quad(q, .245, .245)}Z"/>`; this.near.innerHTML = w + sel;
   }
 }
