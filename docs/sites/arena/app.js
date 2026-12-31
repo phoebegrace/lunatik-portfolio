@@ -334,7 +334,7 @@ const free_ = q => isFree(q, S.show);
 const nextFree = q => { const L = SECTIONS[q.sec].list, i = L.indexOf(q); return [...L.slice(i + 1), ...L.slice(0, i)].find(s => free_(s) && !picked(s)) || null };
 const planBtn = (c = 'q') => `<a class="btn ${c}" href="#${S.show}/plan" data-k="plan">Seat plan and prices</a>`;
 const H = {
-  account() { return `<div class="acct"><div class="acol"><h1 tabindex="-1">${S.me ? 'Your details' : 'Create your account'}</h1><p class="m lead2">${S.me ? 'This name goes on your next tickets.' : 'Your name goes on your tickets. It takes a moment.'}</p>${form(S.me ? 'Save details' : 'Create account')}${S.me ? '' : '<a class="btn q w" href="#events" data-act="lookfirst">Look around first</a>'}</div><div class="apic"><img src="views/afterlight/205.webp${V_}" alt="The stage seen from a seat in section 205" decoding="async"></div></div>` },
+  account() { return `<div class="acct"><div class="acol"><h1 tabindex="-1">${S.me ? 'Your details' : 'Sign in or create an account'}</h1><p class="m lead2">${S.me ? 'This name goes on your next tickets.' : S.next ? `You need an account before you join the line for ${SHOWS[S.next.split('/')[0]].name}.` : 'Your name goes on your tickets. Use the same email to see the tickets you already have.'}</p>${form(S.me ? 'Save details' : 'Continue')}${S.me ? '' : '<a class="btn q w" href="#events" data-act="lookfirst">Back to events</a>'}</div><div class="apic"><img src="views/afterlight/205.webp${V_}" alt="The stage seen from a seat in section 205" decoding="async"></div></div>` },
   events() {
     return `<div class="mid-c evs"><div class="evw"><h1 tabindex="-1">What are you coming to see?</h1><ul class="evl n${Object.keys(SHOWS).length}">${Object.entries(SHOWS).map(([k, s]) => { const i = sum(k), n = S.picks[k].length; return `<li><a class="ev-c" href="#${k}/line" data-ev="${k}" data-k="ev${k}"><span class="pic"><img src="${plateFile(k)}" alt="" decoding="async"></span><span class="tx"><span class="m">${s.kind}${s.note ? `, ${s.note.toLowerCase()}` : ''}</span><b>${s.name}</b><span class="dt">${s.date}</span><span class="ft"><span>${n ? `<span class="yours">${things(S.picks[k])} chosen</span>` : `<span class="m">${plural(i.left, isGame(k) ? 'seat' : 'place')} left</span>`}</span><span><span class="m">From</span> <span class="pr">${php(i.lo)}</span></span></span></span></a></li>` }).join('')}</ul></div></div>`;
   },
@@ -463,7 +463,7 @@ document.addEventListener('submit', e => {
   const v = Object.fromEntries(F.map(f => [f.name, f.value.trim().replace(/\s+/g, ' ')])), had = S.me, d = v.mobile.replace(/\D/g, '').replace(/^(63|0)/, ''); if (d) v.mobile = `+63 ${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
   // edited details keep their tickets; tickets made before there were accounts go to the first one
   const from = had ? mail() : null; S.me = v; for (const t of S.all) if ((t.owner || null) === from) { t.owner = mail(); if (!had) t.holder ??= v.name } rebook(); tidy(); allStates(); const kept = save('localStorage', 'pa-account', v); keepTickets(); if (!kept) say('This browser does not keep details, so they last until you close the page.');
-  if (S.gate) { S.gate = false; paint(false); confirm() } else { if (had) say('Details saved.'); go('events', true) }
+  if (S.gate) { S.gate = false; paint(false); confirm() } else { const next = !had && S.next; if (had) say('Details saved.'); go(next || 'events', true) }
 });
 document.addEventListener('focusout', e => { if (e.target.closest?.('[data-form]') && e.target.name && e.target.value) checkField(e.target) });
 document.addEventListener('input', e => { if (e.target.closest?.('[data-form]') && e.target.hasAttribute('aria-invalid')) checkField(e.target) });
@@ -471,7 +471,7 @@ const first = () => S.me.name.split(' ')[0];
 function paintTop() {
   const m = S.mode, ev = $('#evb'), acc = $('#acc'), up = portrait(); ev.hidden = !(m === 'aerial' || (!up && ['plan', 'section'].includes(m))); ev.innerHTML = `<b>${SHOWS[S.show].name}</b><span>Change event</span>`;
   acc.hidden = m === 'account' || (up && ['section', 'seat', 'review'].includes(m)) || (m === 'seat'); const f = acc.contains(document.activeElement);
-  acc.innerHTML = !S.me ? `<a class="btn q s" href="#account" data-k="acc">Create account</a>` : `<button class="btn q s abtn" data-act="menu" aria-expanded="${!!S.menu}" aria-controls="amenu" aria-label="Your account, ${esc(first())}">${I.me}<span>${esc(first())}</span>${I.u}</button>${S.menu ? `<div id="amenu" class="glass">${S.menu === 'sure' ? `<p>Sign out and remove your name, email and mobile number from this device? Your tickets come back when you create an account with the same email.</p><button class="btn w" data-act="out" data-k="out">Sign out</button><button class="btn q w" data-act="menu">Stay signed in</button>` : `<div class="who"><b>${esc(S.me.name)}</b><span class="m sm">${esc(S.me.email)}</span></div><a href="#tickets">My tickets</a><a href="#account">Edit details</a><button data-act="signout">Sign out</button>`}</div>` : ''}`;
+  acc.innerHTML = !S.me ? `<a class="btn q s" href="#account" data-k="acc">Sign in</a>` : `<button class="btn q s abtn" data-act="menu" aria-expanded="${!!S.menu}" aria-controls="amenu" aria-label="Your account, ${esc(first())}">${I.me}<span>${esc(first())}</span>${I.u}</button>${S.menu ? `<div id="amenu" class="glass">${S.menu === 'sure' ? `<p>Sign out and remove your name, email and mobile number from this device? Your tickets come back when you create an account with the same email.</p><button class="btn w" data-act="out" data-k="out">Sign out</button><button class="btn q w" data-act="menu">Stay signed in</button>` : `<div class="who"><b>${esc(S.me.name)}</b><span class="m sm">${esc(S.me.email)}</span></div><a href="#tickets">My tickets</a><a href="#account">Edit details</a><button data-act="signout">Sign out</button>`}</div>` : ''}`;
   if (f && !acc.contains(document.activeElement)) $('button,a', acc)?.focus({ preventScroll: true });
 }
 document.addEventListener('pointerdown', e => { if (S.menu && !e.target.closest('#acc')) { S.menu = ''; paintTop() } });
@@ -603,11 +603,13 @@ let booted = false;
 function route() {
   let hash = location.hash.slice(1); try { hash = decodeURIComponent(hash) } catch { } const [a, b, c] = hash.split('/'), isShow = Object.hasOwn(SHOWS, a), was = { show: S.show, mode: S.mode, sec: S.sec }; let mode = 'aerial', sec = null, seat = null, show = isShow ? a : S.show, note = ''; S.cmp = false; S.look = null; S.sure = null; S.menu = ''; S.gate = false;
   if (a === 'account' || a === 'events' || a === 'tickets') mode = a; else if (a === 'ticket') { const t = S.tickets.find(t => t.id === b); mode = t ? 'ticket' : 'tickets'; if (t) { if (S.ticket !== t) S.tix = 0; S.ticket = t; show = t.show } }
-  else if (!isShow) { mode = S.me || read('sessionStorage', 'pa-look', 0) ? 'events' : 'account'; history.replaceState(null, '', '#' + mode) }   // the bare address: an account first, then the events
+  else if (!isShow) { mode = 'events'; history.replaceState(null, '', '#events') }   // the bare address: the events, never the sign-in page
+  else if (b === 'line' && !S.me) { S.next = a + '/line'; mode = 'account'; history.replaceState(null, '', '#account') }   // an account before the line
   else if (['review', 'plan', 'line'].includes(b)) mode = b;
   else if (standOf(b, a)) { mode = c === 'stand' ? 'seat' : 'section'; sec = b; S.lit = b; if (mode === 'seat') seat = spotOf(b, a) }
   else if (Object.hasOwn(SECTIONS, b)) { if (!isOpen(b, a)) { note = `Section ${b} is behind the stage and closed for this concert.`; history.replaceState(null, '', '#' + a) } else { mode = 'section'; sec = b; S.lit = b; const m = /^([A-Z])-(\d+)$/.exec(c || ''); if (m && (seat = seatOf(b, m[1], +m[2]))) mode = 'seat'; else if (c) history.replaceState(null, '', `#${a}/${b}`) } }
   else if (b) history.replaceState(null, '', '#' + a);   // no such place: the arena, under its own address
+  if (mode !== 'account') S.next = null;
   const swap = show !== was.show; if (mode !== 'aerial') S.finder = null; if (mode !== 'plan' || swap) { S.psec = null; S.tier = null } if (swap) { S.max = S.best.max = null; S.pin = null; S.last = S.picks[show].at(-1) || null }
   if (seat) S.from = seat; else if (sec !== S.from?.sec) S.from = null; if (queue && (mode !== 'line' || swap)) { queue.destroy(); queue = null } Object.assign(S, { show, mode, sec, seat }); body.dataset.mode = mode; if (sec && !isV(sec)) S.row[sec] = seat ? seat.row : S.row[sec]; S.near = false; if (opener && mode !== 'aerial') { opener.remove(); opener = null }
   if (swap && box.cam) { project(); S.row = seat && !isV(sec) ? { [sec]: seat.row } : {} }
@@ -651,7 +653,7 @@ $('#below').addEventListener('click', e => { const b = e.target.closest('[data-l
 
 // ---- start ----------------------------------------------------------------------------------------------------------------------------------------------------------
 const sr = document.createElement('div'); sr.id = 'sr'; sr.className = 'vh'; sr.setAttribute('aria-live', 'polite'); body.append(sr);
-{ const h = location.hash.slice(1).split('/')[0]; if (Object.hasOwn(SHOWS, h)) S.show = h; S.mode = Object.hasOwn(SHOWS, h) ? 'aerial' : 'account' }
+{ const h = location.hash.slice(1).split('/')[0]; if (Object.hasOwn(SHOWS, h)) S.show = h; S.mode = Object.hasOwn(SHOWS, h) ? 'aerial' : 'events' }
 const later = window.requestIdleCallback || (f => setTimeout(f, 300)), soon = () => later(() => setTimeout(() => { if (S.mode === 'aerial' && !navigator.connection?.saveData) intent() }, 900), { timeout: 1200 });
 layout(); route(); if (S.mode === 'aerial') { setT(aerialT()); drawMap() }
 document.fonts?.ready.then(() => { if (S.mode === 'aerial') { setT(aerialT()); drawMap() } measure(); fitCards() });
