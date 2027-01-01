@@ -1,8 +1,8 @@
 // Phoebe's Arena in real time. See createWorld at the end; the page talks to nothing else.
 import * as THREE from './vendor/three.module.min.js';
 import { loadPack } from './world/load.js?v=2';
-import * as G from './world/glsl.js?v=5';
-import { aerialCam, seatCam, sectionCam, standCam, suiteCam, loungeCam, suiteSeat, suiteAt, roomAt, makePath, viewProj, basis, frameBox, roofed, EYE } from './world/flight.js?v=5';
+import * as G from './world/glsl.js?v=7';
+import { aerialCam, seatCam, hold, sectionCam, standCam, suiteCam, loungeCam, suiteSeat, suiteAt, roomAt, makePath, viewProj, basis, frameBox, roofed, EYE } from './world/flight.js?v=7';
 
 const NSEAT = 11544, V = '?v=3', clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // what differs between the events. look = light levels of a place that are this event's own; closed sections, standing areas and people come with the event's file
@@ -13,6 +13,10 @@ const SHOWS = {
     look: { aerial: { wall: 2.7, stick: 3.6, beam: .09, strip: 2.5, halo: 1, lens: 40, bulb: 4, dots: 3293 }, section: { strip: 2.5, halo: 1.1, lens: 65, bulb: 4, dots: 3293, beam: .07 }, seat: { ribbon: 1.1, stick: 7, strip: 2.5, halo: 1.15, lens: 80, beam: .10, bulb: 5, dots: 3293 }, stand: { ribbon: 1, strip: 2.5, halo: 1.1, lens: 65, beam: .06, bulb: 4.5, dots: 1800 } } },
   afterlight: { kind: 0, arms: 1, A: [.42, .74, 1], B: [.36, .16, 1], K: [.86, .93, 1], stick: [.16, .50, 1], air: [.46, .60, .88], strip: [.64, .835, 1], halo: [.68, .85, 1], wall: 1, box: [16.6, 5.95, 7.2, 25.2], cab: [68, 14], aud: .5, look: {} },
   rosewire: { kind: 1, arms: 1, A: [1, .035, .36], B: [1, .13, .42], K: [1, .84, .90], stick: [1, .035, .30], air: [1, .16, .34], strip: [1, .035, .36], halo: [1, .5, .6], wall: 1.25, box: [15.2, 5.9, 8.8, 26.6], cab: [55, 17], aud: .5, look: { seat: { ribbon: 1.1 } } },
+  // aisle: the soft lamp behind the seats of the upper rings, as in build/render_views.py
+  // pool: strength of the lamps straight above the walkway on the deck, from above and during the show (watts / 4 pi^2 / distance^2); accent: the one orange light
+  parallane: { kind: 4, arms: 1, A: [.93, .965, 1], B: [1, .20, .018], K: [.95, .975, 1], stick: [.86, .93, 1], air: [1, .97, .93], strip: [.93, .965, 1], halo: [.942, .971, 1], accent: [1, .20, .018], wall: 1, box: [13.6, 4.5, 9.7, 24.7], cab: [51, 19], aud: .6, aisle: { 4: .10, 5: .32, S: .2 }, pool: [.71, 1.99],
+    look: { aerial: { wall: 2.2, stick: 2.4, beam: .10, strip: 2, halo: 2, accent: 2.6, lens: 40 }, section: { wall: 1.5, strip: 4, halo: 5, lens: 65, beam: .14, ribbon: .5 }, seat: { wall: 1.5, ribbon: .42, flat: 1, stick: 1.7, strip: 4, halo: 6, lens: 80, beam: .24 }, stand: { wall: 1.5, ribbon: .42, flat: 1, stick: 2, strip: 4, halo: 5, lens: 65, beam: .14 } } },
   court: { kind: 2, A: [.62, .74, 1], B: [.62, .74, 1], K: [1, .97, .93], stick: [0, 0, 0], strip: [0, 0, 0], halo: [0, 0, 0], wall: 1, box: [1, 0, 1, -1e4], cab: [1, 1], aud: 1, flat: [0, .014, 1], still: .12,
     look: { aerial: { ribbon: .62, wall: 1 }, section: { ribbon: .62, flat: 1, exp: .55, wall: .9, step: .3 }, seat: { ribbon: .62, flat: 1, wall: .8, exp: .6, lens: 60, step: .3, crisp: 1.3 } } },
 };
@@ -25,16 +29,17 @@ const ALB = {
   nosing: [k3(lin('#c3a32c'), .82), .7], step: [[0, 0, 0], .5], ribbon: [[0, 0, 0], .4], suite: [k3(lin('#8d8781'), .8), .7], warm: [[0, 0, 0], 1], warm2: [[0, 0, 0], 1], conc: [[0, 0, 0], 1], exit: [[0, 0, 0], 1], sign: [lin('#1d3f9a'), .5], white: [[0, 0, 0], 1], glass: [[0, 0, 0], .1], floor: [[.135, .137, .142], .5],
   paint: [k3(lin('#c3c1c4'), .84), .65], curtain: [k3(lin('#101a3c'), .8), .95], woodwall: [k3(lin('#5a4126'), .8), .7], white100: [k3(lin('#e6e4df'), .88), .55], tile: [k3(lin('#2d2627'), .8), .45], rail: [k3(lin('#c9c9cd'), .9), .5], lamp: [[0, 0, 0], 1], panel: [k3(lin('#1b2563'), .9), .5],
   st_cloth_black: [[.0105, .0102, .0100], .95], st_ctruss: [[.33, .33, .35], .5], st_court: [[1, 1, 1], .3], st_tiles: [[.048, .040, .041], .4], st_shell: [[.014, .014, .016], .55], st_pad: [[.018, .032, .26], .42], st_corner: [[.008, .016, .13], .4], st_seatpale: [[.42, .47, .60], .5], st_seatblue: [[.020, .036, .16], .5], st_belt: [[.02, .035, .22], .6], st_white: [[.78, .78, .76], .5], st_ring: [[.75, .14, .02], .4], st_clockled: [[0, 0, 0], 1], st_endpanel: [[0, 0, 0], 1], st_ball: [[.50, .15, .035], .65], st_cloth: [[.7, .7, .68], .9],
+  st_board: [[.5, .5, .5], .42], st_pale: [[.46, .465, .47], .48], st_accent: [[0, 0, 0], .5], st_bar: [[.055, .055, .058], .4],
   st_marble: [[.5, .5, .5], .16], st_brass: [[.62, .40, .16], .30], st_greenmetal: [[.012, .040, .030], .34], st_velvet: [[.016, .026, .040], .95],
   st_speaker: [[.012, .012, .013], .7], st_rig: [[.022, .022, .025], .5], st_barricade: [[.09, .09, .095], .5], st_booth: [[.03, .03, .032], .7], st_desk: [[0, 0, 0], .6], st_drape: [[.006, .006, .007], 1], st_crew: [[.012, .011, .01], 1], st_deck: [[.010, .010, .012], .25], st_strip: [[0, 0, 0], .5], st_halo: [[0, 0, 0], .5], st_truss: [[.045, .045, .05], .4], st_led_floor: [[.006, .006, .007], .28], st_metal: [[.02, .02, .022], .4],
 };
 // light levels per view; a = work-light bake, s = show bake (each on its own exposure)
 const TOP = { bowl: 1, seat: 1 };   // brings the bowl seen from above to the brightness of the path-traced plate
 const LOOK = {   // sat and lift: the same last step the plates get; crisp: colour before the film look
-  aerial: { a: 1, s: 0, exp: 1.36, wall: 3.6, floor: 2.4, beam: .12, stick: 3.2, strip: 5, halo: 2.2, lens: 50, ribbon: 1.1, flat: 1, glow: .08, veil: .025, vig: 0, key: 0, crowd: 0, others: 0, near: 5, rise: 0, sat: 1.18, lift: .014, crisp: 1, step: .66, dots: 0, bulb: 4, su: 0, dim: 0 },
-  section: { a: .33, s: .8, exp: .68, wall: 2.8, floor: 1.3, beam: .10, stick: 2.6, strip: 6, halo: 5, lens: 90, ribbon: .8, flat: 1, glow: .05, veil: .015, vig: .12, key: 1, crowd: 0, others: 1, near: 7, rise: 0, sat: 1.06, lift: .005, crisp: 1, step: 2.2, dots: 0, bulb: 4, su: 0, dim: 0 },
-  seat: { a: 0, s: 1, exp: .75, wall: 2.8, floor: 1.3, beam: .15, stick: 5.5, strip: 6, halo: 7, lens: 110, ribbon: 1.6, flat: 0, glow: .11, veil: .03, vig: .12, key: 0, crowd: 1, others: 1, near: 0, rise: 1, sat: 1, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4, su: 0, dim: 0 },
-  stand: { a: .25, s: .9, exp: .8, wall: 2.8, floor: 1.3, beam: .08, stick: 4, strip: 6, halo: 5, lens: 90, ribbon: 1.2, flat: .5, glow: .07, veil: .02, vig: .12, key: 0, crowd: 0, others: 1, near: 6, rise: 0, sat: 1.03, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4, su: 0, dim: 0 },
+  aerial: { a: 1, s: 0, exp: 1.36, wall: 3.6, floor: 2.4, beam: .12, stick: 3.2, strip: 5, halo: 2.2, lens: 50, ribbon: 1.1, flat: 1, glow: .08, veil: .025, vig: 0, key: 0, crowd: 0, others: 0, near: 5, rise: 0, sat: 1.18, lift: .014, crisp: 1, step: .66, dots: 0, bulb: 4, accent: 4, su: 0, dim: 0 },
+  section: { a: .33, s: .8, exp: .68, wall: 2.8, floor: 1.3, beam: .10, stick: 2.6, strip: 6, halo: 5, lens: 90, ribbon: .8, flat: 1, glow: .05, veil: .015, vig: .12, key: 1, crowd: 0, others: 1, near: 7, rise: 0, sat: 1.06, lift: .005, crisp: 1, step: 2.2, dots: 0, bulb: 4, accent: 4, su: 0, dim: 0 },
+  seat: { a: 0, s: 1, exp: .75, wall: 2.8, floor: 1.3, beam: .15, stick: 5.5, strip: 6, halo: 7, lens: 110, ribbon: 1.6, flat: 0, glow: .11, veil: .03, vig: .12, key: 0, crowd: 1, others: 1, near: 0, rise: 1, sat: 1, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4, accent: 4, su: 0, dim: 0 },
+  stand: { a: .25, s: .9, exp: .8, wall: 2.8, floor: 1.3, beam: .08, stick: 4, strip: 6, halo: 5, lens: 90, ribbon: 1.2, flat: .5, glow: .07, veil: .02, vig: .12, key: 0, crowd: 0, others: 1, near: 6, rise: 0, sat: 1.03, lift: 0, crisp: 1, step: 2.2, dots: 0, bulb: 4, accent: 4, su: 0, dim: 0 },
 };
 const Q = [   // quality steps, best first
   { dpr: 2, msaa: 4, n0: 13, n1: 30, p0: 15, p1: 34, crowd: 1, shadow: 2048, beams: 1 },
@@ -46,7 +51,7 @@ const Q = [   // quality steps, best first
 const pad4 = (a, n, C, fill) => { const o = new C(n * 4); for (let i = 0; i < n; i++) { o[i * 4] = a[i * 3]; o[i * 4 + 1] = a[i * 3 + 1]; o[i * 4 + 2] = a[i * 3 + 2]; o[i * 4 + 3] = fill ? fill[i] : 0; } return o; };
 const rnd = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-export async function createWorld({ canvas, base = '', show = 'afterlight', reduced = false, quality = null, onProgress = () => {}, onSeatHover = () => {}, onSeatTap = () => {}, onSectionTap = () => {}, onSectionHover = () => {}, onView = null, suites = [], onSuiteHover = () => {}, onSuiteTap = () => {} }) {
+export async function createWorld({ canvas, base = '', show = 'afterlight', reduced = false, quality = null, onProgress = () => {}, onSeatHover = () => {}, onSeatTap = () => {}, onSectionTap = () => {}, onSectionHover = () => {}, onView = null, suites = [], onSuiteHover = () => {}, onSuiteTap = () => {}, free: free_ = () => null }) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('WebGL2 is not available');
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
@@ -71,15 +76,15 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     uVP: { value: new THREE.Matrix4() }, uCam: { value: v3() }, uTime: { value: 0 }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uNear: { value: 0 }, uDetail: { value: tex(detail, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso, premultiplyAlpha: false }) },
     uKeyP: { value: v3() }, uKeyD: { value: v3() }, uKeyC: { value: v3(1, .95, .9) }, uRimP: { value: v3() }, uRimC: { value: v3() }, uKeyOn: { value: 0 }, uSVP: { value: new THREE.Matrix4() }, uShadow: { value: null }, uSoft: { value: 3 },
     uColA: { value: v3() }, uColB: { value: v3() }, uColK: { value: v3() }, uWall: { value: null }, uWallBox: { value: new THREE.Vector4() }, uWallE: { value: 3 }, uShowKind: { value: 0 },
-    uAlb: { value: [] }, uEmi: { value: [] }, uRise: { value: 0 }, uFade: { value: 1 }, uAmp: { value: 1 }, uFloor: { value: null }, uFloorE: { value: 1 }, uCab: { value: new THREE.Vector2() },
+    uAlb: { value: [] }, uEmi: { value: [] }, uPool: { value: 0 }, uAisle: { value: 0 }, uRise: { value: 0 }, uFade: { value: 1 }, uAmp: { value: 1 }, uFloor: { value: null }, uFloorE: { value: 1 }, uCab: { value: new THREE.Vector2() },
     uPlace: { value: null }, uLight0: { value: null }, uLight1: { value: null }, uState: { value: null }, uPeople: { value: null }, uCrowd: { value: 0 }, uClearR: { value: 12.5 }, uClear: { value: v3(0, 0, -99) }, uSway: { value: reduced ? 0 : 1 },
     uMine: { value: v3(...MINE) }, uRib: { value: new THREE.Vector4() }, uAud: { value: .5 }, uShade: { value: 0 }, uSit: { value: 0 }, uNV: { value: 20 }, uLampR: { value: .118 }, uTint: { value: 1 }, uFocal: { value: 1000 }, uMaxPt: { value: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] }, uStickE: { value: 2.6 }, uStickA: { value: v3() }, uStick: { value: v3() }, uLampE: { value: 110 }, uBeam: { value: .15 },
     uRing: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uBall: { value: new THREE.Vector4(0, 0, 0, 1) }, uHaloC: { value: v3() }, uDots: { value: 0 }, uBulbC: { value: v3() },
     uCardC: { value: null }, uCardN: { value: null },
     uCutA: { value: new THREE.Vector4() }, uCutB: { value: new THREE.Vector4() }, uFree: { value: 0 }, uKeyTop: { value: 99 }, uBand: { value: 0 }, uPlate: { value: 0 }, uSuE: { value: 1 }, uPlates: { value: null }, uRoom: { value: new THREE.Vector4(1, 1, 0, 0) }, uRoomL: { value: 1 }, uHall: { value: v3() },
   };
-  /* the last four came after core.bin was made */ const MATS = [...new Set([...core.meta.mats, 'st_marble', 'st_brass', 'st_greenmetal', 'st_velvet'])]; for (const m of MATS) { const [c, g] = ALB[m]; U.uAlb.value.push(new THREE.Vector4(...c, g)); U.uEmi.value.push(new THREE.Vector4(0, 0, 0, 0)); }
-  while (U.uAlb.value.length < 64) { U.uAlb.value.push(new THREE.Vector4()); U.uEmi.value.push(new THREE.Vector4()); }
+  /* the last ones came after core.bin was made */ const MATS = [...new Set([...core.meta.mats, 'st_marble', 'st_brass', 'st_greenmetal', 'st_velvet', 'st_board', 'st_pale', 'st_accent', 'st_bar'])]; for (const m of MATS) { const [c, g] = ALB[m]; U.uAlb.value.push(new THREE.Vector4(...c, g)); U.uEmi.value.push(new THREE.Vector4(0, 0, 0, 0)); }
+  while (U.uAlb.value.length < 68) { U.uAlb.value.push(new THREE.Vector4()); U.uEmi.value.push(new THREE.Vector4()); }
   const mat = (vs, fs, own = {}, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...U, ...own }, ...o });
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const cam0 = new THREE.Camera();
   const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm), u = value => ({ value });
@@ -159,7 +164,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     b.people = game ? figures(d, true) : concertPeople ||= figures(core, false);
     b.stands = Object.fromEntries((d.meta.pens || []).map((p, i) => ['V' + (i + 1), standArea(p)]));
     const ls = d.meta.ls; b.stage = solid(d.P, d.N, d.M, d.F, d.meta.ch, g, true); b.stage.light(d.aerial_stage, d.seat_stage, ls.aerial_stage, ls.seat_stage);
-    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', attr(d.wP, 3, true)); wg.setAttribute('uv', attr(d.wU, 2, true)); wg.setIndex(attr(d.wF, 1)); put(wg, mat(G.wallVS, G.wallFS), 0, g);
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', attr(d.wP, 3, true)); wg.setAttribute('uv', attr(d.wU, 2, true)); wg.setIndex(attr(d.wF, 1)); put(wg, mat(G.wallVS, G.wallFS, {}, SHOWS[name].kind === 4 ? { side: THREE.DoubleSide } : {}), 0, g);
     // performers use the static shader's sister with colour per vertex
     const pn = d.pP.length / 3, pg = new THREE.BufferGeometry(); pg.setAttribute('position', attr(pad4(d.pP, pn, Int16Array), 4, true)); pg.setAttribute('normal', attr(pad4(d.pN, pn, Int8Array), 4, true)); pg.setAttribute('aC', attr(pad4(d.pC, pn, Uint8Array), 4, true)); pg.setAttribute('aA', attr(pad4(d.aerial_perf, pn, Uint8Array, d.pI), 4, true)); pg.setAttribute('aB', attr(pad4(d.seat_perf, pn, Uint8Array), 4, true)); pg.setIndex(attr(d.pF, 1));
     put(pg, mat(G.perfVS, G.perfFS, { uLS: u(new THREE.Vector2(ls.aerial_perf, ls.seat_perf)) }), 0, g);
@@ -275,7 +280,7 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     const a = aspect(); if (at.kind === 'aerial') return aerialCam(a);
     if (at.kind === 'section') return at.suite ? suiteCam(at.suite, showName, a, box()) : at.stand ? standCam(at.stand, showName, a, box()) : sectionCam(SEC[at.sec].list, at.sec, a, box(), showName);
     if (at.seat.lounge) { const c = loungeCam(at.suite, showName, a, box()); if (at.yaw !== undefined) { c.yaw = at.yaw; c.pitch = at.pitch; } return c; }
-    const c = seatCam(at.seat, showName, a, box(), at.seat.spot || at.suite ? '' : at.seat.sec + at.seat.row + at.seat.n); if (at.seat.spot) c.yaw = at.seat.spot.yaw + c.turn; if (at.yaw !== undefined) { c.yaw = at.yaw + c.turn; c.pitch = at.pitch; } return c;
+    const c = seatCam(at.seat, showName, a, box(), at.seat.spot || at.suite ? '' : at.seat.sec + at.seat.row + at.seat.n); if (at.seat.spot) c.yaw = at.seat.spot.yaw + c.turn; if (at.yaw !== undefined) { c.yaw = at.yaw + c.turn; c.pitch = at.pitch; } const w_ = still_ ? null : free_(); return hold(c, showName, w_ && [...w_, c.f / a]);
   }
   function posed(c) { // look-around and gentle parallax on top
     const o = { ...c, p: c.p.slice() }; if (mode === 'seat') { o.yaw += free.yaw + free.px * .018; o.pitch = clamp(o.pitch + free.pitch - free.py * .012, -1.2, 1.1); const b = basis(o); for (let i = 0; i < 3; i++) o.p[i] += b.r[i] * free.px * .05 + (i === 2 ? -free.py * .025 : 0); }
@@ -329,8 +334,8 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
     const c = posed(cur), S = SHOWS[showName], a = aspect(), z = c.p[2]; frameNo++;
     viewProj(c, a, mode === 'seat' ? .12 : z > 40 ? 6 : .25, 420, VP); U.uVP.value.fromArray(VP); U.uCam.value.set(...c.p); U.uTime.value = time; U.uFocal.value = c.f * h / 2; U.uW.value.set(look.a, look.s, 0, 0); U.uNear.value = look.near;
     const inside = roofed(z) * look.rise; U.uRise.value = inside; for (const m of [bowl.byClass[2], S.kind === 2 && SH.stage.byClass[2]]) if (m) m.uniforms.uFade.value = inside;
-    U.uWallE.value = look.wall * S.wall; U.uShade.value = S.arms && clear?.spot ? look.crowd : 0; U.uFloorE.value = look.floor; U.uDots.value = S.rings ? look.dots : 0; if (S.rings) { U.uHaloC.value.set(...S.halo).multiplyScalar(look.halo); U.uBulbC.value.set(...S.bulb).multiplyScalar(look.bulb); } U.uBeam.value = look.beam; U.uStickE.value = look.stick; U.uLampE.value = look.lens * (S.kind === 2 ? inside : 1); SH.lamps.visible = S.kind !== 2 || inside > .01; U.uKeyOn.value = look.key; U.uCrowd.value = look.crowd; U.uClearR.value = clear?.suite ? 4.5 : SH.people.seated ? 9.5 : 12.5; if (clear) U.uClear.value.set(clear.x, clear.y, clear.z + 1); else U.uClear.value.set(0, 0, -999);
-    setE('ribbon', [look.ribbon, 0, 0], 1, 2); U.uRib.value.w = look.flat; setE('step', [1, .84, .64], look.step); setE('warm', [1, .74, .46], 5); setE('warm2', [1, .92, .82], 1); setE('lamp', [1, .97, .92], 6 * inside); setE('st_clockled', [1, .10, .03], 3.5); setE('st_endpanel', [.80, .87, 1], .55); setE('conc', [1, .86, .68], 1.5); setE('exit', [.05, .9, .35], .5); setE('white', [.85, .88, .95], .75); setE('st_desk', [.45, .62, 1], 1.2); setE('st_strip', S.strip, look.strip); setE('st_halo', S.halo, look.halo); setE('st_led_floor', [0, 0, 0], 1, 3);
+    U.uWallE.value = look.wall * S.wall; U.uShade.value = S.arms && clear?.spot ? look.crowd : 0; U.uFloorE.value = look.floor; U.uDots.value = S.rings ? look.dots : 0; if (S.rings) { U.uHaloC.value.set(...S.halo).multiplyScalar(look.halo); U.uBulbC.value.set(...S.bulb).multiplyScalar(look.bulb); } U.uPool.value = S.pool ? look.a * S.pool[0] + look.s * S.pool[1] : 0; U.uAisle.value = at.kind === 'seat' && S.aisle ? (S.aisle[at.seat.ring] || 0) * look.crowd : 0; U.uBeam.value = look.beam; U.uStickE.value = look.stick; U.uLampE.value = look.lens * (S.kind === 2 ? inside : 1); SH.lamps.visible = S.kind !== 2 || inside > .01; U.uKeyOn.value = look.key; U.uCrowd.value = look.crowd; U.uClearR.value = clear?.suite ? 4.5 : SH.people.seated ? 9.5 : 12.5; if (clear) U.uClear.value.set(clear.x, clear.y, clear.z + 1); else U.uClear.value.set(0, 0, -999);
+    setE('ribbon', [look.ribbon, 0, 0], 1, 2); U.uRib.value.w = look.flat; setE('step', [1, .84, .64], look.step); setE('warm', [1, .74, .46], 5); setE('warm2', [1, .92, .82], 1); setE('lamp', [1, .97, .92], 6 * inside); setE('st_clockled', [1, .10, .03], 3.5); setE('st_endpanel', [.80, .87, 1], .55); setE('conc', [1, .86, .68], 1.5); setE('exit', [.05, .9, .35], .5); setE('white', [.85, .88, .95], .75); setE('st_desk', [.45, .62, 1], 1.2); setE('st_strip', S.strip, look.strip); setE('st_halo', S.halo, look.halo); if (S.accent) setE('st_accent', S.accent, look.accent); setE('st_led_floor', [0, 0, 0], 1, 3);
     if (layer) { const b = suitesOn ? sstep(34, 66, z) : 0; U.uBand.value = b; U.uPlate.value = suitesOn ? look.su : 0; U.uFree.value = b; U.uSuE.value = 1.25 / Math.pow(2, look.exp); layer.visible = b > .003 || U.uPlate.value > .003; }
     SH.beams.geometry.instanceCount = at.kind === 'seat' && at.seat.y > 17 ? SH.front : SH.all;
     frustum(); for (const k of chunks) k.o.visible = (k.cls !== 2 || (k.stage && S.kind !== 2) || inside > .003) && inView(k.c[0], k.c[1], k.c[2], k.rad + (k.stage ? 0 : 1.2));

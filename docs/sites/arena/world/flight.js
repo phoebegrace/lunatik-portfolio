@@ -1,5 +1,5 @@
 // Cameras and flight paths. Plain numbers only, so the same code is checked outside the browser.
-import { busy, solid } from './clear.js?v=3';
+import { busy, solid } from './clear.js?v=4';
 // camera = {p:[x,y,z], yaw (right of +Y), pitch, f (1/tan of half the vertical angle), sx, sy (picture shift, -1..1)}
 export const EYE = 1.18, PHONE = 0.8, R = Math.PI / 180;
 const A0 = { p: [-33.4334259, -89.8575821, 118.4517288], yaw: 20 * R, pitch: -49 * R, fx: 2 * 28 / 36, sx: .164, sy: .008 * 16 / 9, ap: 16 / 9 };
@@ -33,22 +33,29 @@ export function frameBox(fr, W, H) {                               // free area 
   const l = fr.left / W * 2 - 1, r = 1 - fr.right / W * 2, b = fr.bottom / H * 2 - 1, t = 1 - fr.top / H * 2;
   return { x: (l + r) / 2, y: (b + t) / 2, w: Math.max(.2, (r - l) / 2), h: Math.max(.2, (t - b) / 2) };
 }
-const FOCUS = { nuit: [0, -4, 3.2], afterlight: [0, -4, 3.3], rosewire: [0, 9.2, 3.3], court: [0, 0, 0] };
+const FOCUS = { nuit: [0, -4, 3.2], afterlight: [0, -4, 3.3], rosewire: [0, 9.2, 3.3], parallane: [0, -7, 2.8], court: [0, 0, 0] };
+const LOOP = { parallane: [6.2, -5.4, 20.6] };   // floor inside a walkway (half width, from y, to y): whoever stands there has the performers' other stage behind, and keeps to the main stage
 // seat = {x,y,z,yaw,ring,k(row index)}; same line of sight as the path-traced views
 export function seatCam(s, show, a, box, id) {
-  const fx = -Math.sin(s.yaw), fy = Math.cos(s.yaw), e = [s.x + fx * .02, s.y + fy * .02, s.z + EYE]; let yaw, pitch;
+  const fx = -Math.sin(s.yaw), fy = Math.cos(s.yaw), e = [s.x + fx * .02, s.y + fy * .02, s.z + EYE], L = LOOP[show], ring = L && Math.abs(e[0]) < L[0] && e[1] > L[1] && e[1] < L[2] && e[2] < 4; let yaw, pitch;
   if (id === '203J10' && show !== 'court') { const d = [-e[0], 8 - e[1], 1 - e[2]]; yaw = Math.atan2(d[0], d[1]); pitch = Math.atan2(d[2], Math.hypot(d[0], d[1])); }
   else {
     const n = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, game = show === 'court', F = FOCUS[show] || FOCUS.afterlight, t = Math.min(1, Math.max(0, (e[1] - 8) / 20)), m = game ? [0, 0, 13.6] : [0, 27.7 * (1 - t) + 14 * t, 9 * (1 - t) + 2 * t];
-    const d1 = n(F.map((v, i) => v - e[i])), d2 = n(m.map((v, i) => v - e[i])), d = n(d1.map((v, i) => v + d2[i])); yaw = Math.atan2(d[0], d[1]); pitch = Math.asin(d[2]) - (game ? 1.6 : 4.5 - 3.5 * t) * R;
+    const d1 = n(F.map((v, i) => v - e[i])), d2 = n(m.map((v, i) => v - e[i])), d = ring ? d2 : n(d1.map((v, i) => v + d2[i])); yaw = Math.atan2(d[0], d[1]); pitch = Math.asin(d[2]) - (game ? 1.6 : 4.5 - 3.5 * t) * R;
     if (game) pitch = Math.min(Math.max(pitch, Math.atan2(16.95 - e[2], Math.max(1, Math.hypot(e[0], e[1]) - 5.05)) - 25.7 * R), pitch + 6 * R);   // close seats look up a little, so that the scoreboard fits
   }
   if (s.ring === 'S') { const x = Math.cos(pitch), z = Math.sin(pitch) - 1.4 / 30; pitch = Math.atan2(z, x); }   // from a suite a touch lower, over its own rail
   const c = cover({ fx: 2 * 20.5 / 36, sx: 0, sy: 0, ap: 16 / 9 }, a); c.turn = 0;
   if (a < 1.2) { const k = Math.min(1, (1.2 - a) / .5);
     // a narrow window cannot hold both the performers and the screen from the side, so it keeps the performers in and leans to the screen
-    const F = FOCUS[show] || FOCUS.afterlight; let t = Math.atan2(F[0] - e[0], F[1] - e[1]) - yaw; t = Math.atan2(Math.sin(t), Math.cos(t)); c.turn = Math.sign(t) * Math.min(26 * R, Math.max(0, Math.abs(t) - 9 * R)) * k; yaw += c.turn; c.f += (1.42 - c.f) * k; c.sy = box ? box.y * .85 * k : 0; }
+    const F = FOCUS[show] || FOCUS.afterlight; let t = Math.atan2(F[0] - e[0], F[1] - e[1]) - yaw; t = Math.atan2(Math.sin(t), Math.cos(t)); c.turn = ring ? 0 : Math.sign(t) * Math.min(26 * R, Math.max(0, Math.abs(t) - 9 * R)) * k; yaw += c.turn; c.f += (1.42 - c.f) * k; c.sy = box ? box.y * .85 * k : 0; }
   return { p: e, yaw, pitch, ...c };
+}
+// the performers stay where the page does not cover them: [from, to] in clip units is free. The picture is shifted, not turned, so that a finished picture and the live view stay one
+export function hold(c, show, free) {
+  const F = FOCUS[show], L = LOOP[show], e = c.p; if (!free || !F || show === 'court' || L && Math.abs(e[0]) < L[0] && e[1] > L[1] && e[1] < L[2] && e[2] < 4) return c;
+  const v = F.map((q, i) => q - e[i]), b = basis(c), d = v[0] * b.f[0] + v[1] * b.f[1] + v[2] * b.f[2]; if (d < 1) return c; const x = free[2] * (v[0] * b.r[0] + v[1] * b.r[1]) / d;
+  c.sx += x < free[0] ? Math.min(.7, free[0] - x) : x > free[1] ? Math.max(-.7, free[1] - x) : 0; return c;
 }
 // fits points into the free area for one direction; the camera backs off until they all fit
 function fit(q, mid, yaw, el, a, box) {

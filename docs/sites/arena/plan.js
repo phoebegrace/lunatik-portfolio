@@ -1,5 +1,5 @@
 // The seat plan with prices, the numbered plan that stands in for the 3D, the small map, and the drawn view used when 3D is not available.
-import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER, SUITES, isS, suiteOf, suitesOf, suiteState } from './model.js?v=7';
+import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER, SUITES, isS, suiteOf, suitesOf, suiteState } from './model.js?v=8';
 const NS = 'http://www.w3.org/2000/svg';
 export const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p?.append(e); return e };
 const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2);
@@ -33,6 +33,8 @@ const tile = id => { const s = suiteOf(id), w = s.w / 2 - .22, [a, b] = [1.1, -3
 // a row as a line that runs past both ends; the section outline trims it
 const rowLine = R => { const a = R[0], b = R[1] || a, y = R.at(-2) || a, z = R.at(-1), ext = (p, q, k) => { const l = Math.hypot(p.x - q.x, p.y - q.y) || 1; return [p.x + (p.x - q.x) / l * k, p.y + (p.y - q.y) / l * k] }; const s = R.length > 1 ? [ext(a, b, 4), ...R.map(q => [q.x, q.y]), ext(z, y, 4)] : [[a.x - a.fy * 4, a.y + a.fx * 4], [a.x + a.fy * 4, a.y - a.fx * 4]]; return 'M' + s.map(p => f2(p[0]) + ' ' + f2(-p[1])).join('L') };
 const COURT = (() => { const arc = s => `M-6.6 ${s * 14}V${s * 11}A6.75 6.75 0 0 ${s > 0 ? 1 : 0} 6.6 ${s * 11}V${s * 14}`; return `M-7.5 -14H7.5V14H-7.5ZM-7.5 0H7.5M1.8 0A1.8 1.8 0 1 1 -1.8 0A1.8 1.8 0 1 1 1.8 0M-2.45 -14V-8.2H2.45V-14M-2.45 14V8.2H2.45V14${arc(1)}${arc(-1)}` })();
+// where the word stands on the deck: on the main stage, behind a walkway that runs round an area
+const stageY = st => st.loop ? (Math.max(...st.deck.map(p => p[1])) + Math.max(...st.loop.map(p => p[1]))) / 2 : (st.deck[0][1] + st.deck[1][1]) / 2;
 export function priceArt(show, uid = 'pp') {
   const st = STAGE[show]; let defs = '', g = '', txt = '';
   for (const id of ORDER) {
@@ -46,7 +48,7 @@ export function priceArt(show, uid = 'pp') {
   // the suites between the 200s and the 400s: one field each. A suite is one thing to book, so its field also says when it is gone
   for (const { id, n } of SUITES) { const poly = tile(id), w = suiteState(id, show); if (w === 'closed') { g += `<path class="shut" d="${dz(poly)}"/>`; continue } g += `<g data-s="${id}" class="su ${GONE(w)}"><path data-t="S0" fill="${TIER.S0}" d="${dz(poly)}"/><path class="rim" d="${dz(poly)}"/></g>`; const [x, y] = mid(poly); txt += `<text class="su ${GONE(w)}" data-n="${id}" x="${f2(x)}" y="${f2(-y)}" dy=".35em">${n}</text>` }
   const game = isGame(show); if (!game) for (const l in LEVELS) { const M = ORDER.filter(id => id[0] === l && !isOpen(id, show)).map(id => mid(moved(id, SECTIONS[id].poly))); if (!M.length) continue; const cx = M.reduce((a, p) => a + p[0], 0) / M.length, y = M.map(p => [Math.abs(p[0] - cx), p[1]]).sort((a, b) => a[0] - b[0]).slice(0, 2).reduce((a, p) => a + p[1] / Math.min(2, M.length), 0); txt += `<text class="cl" x="${f2(cx)}" y="${f2(-y)}" dy=".35em">Closed</text>` }
-  return `<defs>${defs}</defs><path class="floor" d="M-16.8 -30.6H16.8V30.6H-16.8Z"/>${g}<path class="deck" d="${dz(st.deck)}"/>${game ? `<path class="lines" d="${COURT}"/>` : ''}<path class="sel" d=""/><g class="tx">${txt}<text class="st" x="0" y="${game ? 3.9 : f2(-(st.deck[0][1] + st.deck[1][1]) / 2)}" dy=".35em">${game ? 'Court' : 'Stage'}</text></g>`;
+  return `<defs>${defs}</defs><path class="floor" d="M-16.8 -30.6H16.8V30.6H-16.8Z"/>${g}<path class="deck" d="${dz(st.deck)}"/>${game ? `<path class="lines" d="${COURT}"/>` : ''}<path class="sel" d=""/><g class="tx">${txt}<text class="st" x="0" y="${game ? 3.9 : f2(-stageY(st))}" dy=".35em">${game ? 'Court' : 'Stage'}</text></g>`;
 }
 const GONE = w => w === 'free' || w === 'resale' ? '' : 'gone';
 function mid(P) { let a = 0, x = 0, y = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c }); return [x / a / 3, y / a / 3] }

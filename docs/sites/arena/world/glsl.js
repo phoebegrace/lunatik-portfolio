@@ -4,7 +4,7 @@ const head = `precision highp float; precision highp int; precision highp sample
 const common = `
 uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform vec4 uW; uniform float uNear; uniform sampler2D uDetail;
 uniform vec3 uKeyP, uKeyD, uKeyC, uRimP, uRimC; uniform float uKeyOn, uKeyTop; uniform mat4 uSVP; uniform sampler2D uShadow; uniform float uSoft;
-uniform vec3 uColA, uColB, uColK; uniform sampler2D uWall; uniform vec4 uWallBox; uniform float uWallE, uShowKind;
+uniform vec3 uColA, uColB, uColK; uniform sampler2D uWall; uniform vec4 uWallBox; uniform float uWallE, uShowKind, uAisle;
 uniform vec4 uRing[4], uBall; uniform vec3 uHaloC; uniform float uDots;       // kind 3 only: rings (y, height, radius, half width of the light), mirror ball, strength of the spots it throws
 const float PI = 3.14159265;
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -13,6 +13,7 @@ float vnoise(vec3 p){ // smooth noise from the tile texture, two slices
   float z = floor(p.z), f = smoothstep(0.,1.,p.z-z); vec2 a = p.xy*.031 + z*vec2(.371,.713), b = p.xy*.031 + (z+1.)*vec2(.371,.713);
   return mix(textureLod(uDetail,a,1.).g, textureLod(uDetail,b,1.).g, f); }
 float dawn(){ return .5-.5*cos(uTime*.0873); }                   // the last ring: a slow sunrise, 72 seconds there and back
+float pulse(float y){ return 1.+.22*sin(uTime*.5-y*.3)*smoothstep(0.,4.,uTime); }      // Parallane: a slow wave of light that runs down the lamps over the two long arms; still at the first moment and with less motion
 vec3 dots(vec3 P, vec3 N, float k){                                      // small soft spots of a slowly turning mirror ball, one for each cell of latitude and longitude
   k *= uDots; if (k <= 0.) return vec3(0.); vec3 d = P-uBall.xyz; float r = length(d); d /= r; float nl = dot(N,-d); if (nl <= 0. || r < uBall.w*1.2) return vec3(0.);
   float v = asin(clamp(d.z,-1.,1.))*8.9127, i = floor(v), n = max(3.,floor(56.*cos((i+.5)/8.9127))), u = (atan(d.y,d.x)+uTime*.045)/6.2831853*n, j = mod(floor(u),n); vec2 id = vec2(i+31.,j);
@@ -40,7 +41,7 @@ vec3 ringsAt(vec3 P, vec3 R, float lod){ // the glowing rings, the round wall in
     if (i == 0) { vec2 q = vec2((abs(h.x)-13.2)/5.43+.5, (h.z-6.2)/8.96), e = smoothstep(vec2(-.03),vec2(.03),q)*smoothstep(vec2(1.03),vec2(.97),q); if (h.x < 0.) q.x = 1.-q.x; c += textureLod(uWall,vec2(q.x*.25+(h.x > 0. ? .75 : 0.),q.y),lod).rgb*uWallE*e.x*e.y; } }
   return c; }
 vec3 screenAt(vec3 P, vec3 R, float lod){ // the lit screen as seen in a glossy surface
-  if (uShowKind > 2.5) return ringsAt(P,R,lod);
+  if (abs(uShowKind-3.) < .5) return ringsAt(P,R,lod);
   if (R.y < .02) return vec3(0.); float t = (uWallBox.w-P.y)/R.y; if (t < 0.) return vec3(0.); vec3 h = P+R*t; vec2 uv = vec2(h.x/uWallBox.x*.5+.5, (h.z-uWallBox.y)/uWallBox.z);
   vec2 e = smoothstep(vec2(-.02),vec2(.02),uv)*smoothstep(vec2(1.02),vec2(.98),uv); return textureLod(uWall, uv, lod).rgb*e.x*e.y*uWallE; }
 `;
@@ -54,11 +55,13 @@ in vec3 position; in vec3 normal; in vec4 aA; in vec4 aB; uniform vec2 uLS; unif
 out vec3 vP, vN, vL; flat out int vM;
 void main(){ vec3 p = position*60.; vN = normal; vM = int(aA.a*255.+.5);
   if (uPart == 0 || uPart == 1) p.z = min(p.z, mix(vM == 9 ? 26.02 : 25.99, 60., uRise)); if (uPart == 4 && p.z > 25.5) p.z -= 1.15*(1.-uRise);
-  vP = p; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; vec3 q = uCam-p; if (vM == 10 || vM == 11 || vM == 30 || vM == 36 || vM == 37 || vM == 45 || vM == 46) p += q*(vM < 40 ? .0014 : .0004);     // thin things on a step or a floor: a hair closer to the eye, or they flicker from afar
+  vP = p; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; vec3 q = uCam-p; if (vM == 10 || vM == 11 || vM == 30 || vM == 36 || vM == 37 || vM == 45 || vM == 46 || vM == 65) p += q*(vM < 40 ? .0014 : .0004);     // thin things on a step or a floor: a hair closer to the eye, or they flicker from afar
   gl_Position = uVP*vec4(p,1.); }`;
 
 export const staticFS = head + lit + `
-in vec3 vP, vN, vL; flat in int vM; uniform vec4 uCutA, uCutB; uniform vec4 uAlb[64]; uniform vec4 uEmi[64]; uniform vec4 uRib; uniform float uFade, uAmp; uniform int uPart; uniform sampler2D uFloor; uniform float uFloorE; out vec4 o;
+in vec3 vP, vN, vL; flat in int vM; uniform vec4 uCutA, uCutB; uniform vec4 uAlb[68]; uniform vec4 uEmi[68]; uniform float uPool; uniform vec4 uRib; uniform float uFade, uAmp; uniform int uPart; uniform sampler2D uFloor; uniform float uFloorE; out vec4 o;
+// Parallane: twelve hard-edged pools of light on each long arm of the walkway, from lamps straight above (places and power as in build/stage.py)
+float pools(vec3 P, vec3 N){ if (P.z > 3. || N.z < .1) return 0.; float y = P.y+7.6, i = clamp(floor(y/2.3636+.5),0.,11.), h = 20.55-P.z, r = length(vec2(abs(P.x)-7.3, y-i*2.3636)), R = h*.059; return smoothstep(R,R-max(.13*R,fwidth(r)),r)*N.z*374.4/(h*h)*uPool*pulse(i*2.3636-7.6); }
 void main(){
   if (uPart != 5) { ${suiteCut} }
   vec4 m = uAlb[vM], e = uEmi[vM]; vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(vN); if (dot(N,V) < 0. && uPart != 0) N = -N;
@@ -68,13 +71,14 @@ void main(){
   vec3 a = abs(N); vec2 uv = a.z > .6 ? vP.xy : (a.x > a.y ? vP.yz : vP.xz); vec4 d1 = texture(uDetail, uv*.42), d2 = texture(uDetail, uv.yx*.057+.31);
   vec3 alb = m.rgb; float gl = m.a; vec3 em = vec3(0.); if (uPart == 0 && (vM == 9)) alb *= 1.-.72*uW.x;   // the outside of the building gets no light from the hall
   float grit = (d1.r-.5)*2., blot = (d2.g-.5)*2.;
-  if (vM <= 1 || vM == 21) { alb *= (1.+grit*.42)*(1.+blot*.20); gl *= 1.+blot*.3; }
+  if (vM <= 1 || vM == 21) { alb *= (1.+grit*.42)*(1.+blot*(vM == 21 && uShowKind > 3.5 ? .05 : .20)); gl *= 1.+blot*.3; }
   else if (vM == 10) { float w = smoothstep(-.35,.5,blot+grit*.8+.35); alb = mix(vec3(.09,.085,.075), alb, .35+.65*w); alb = mix(alb, m.rgb*.92, smoothstep(.2,1.,uW.x)); }
   else if (vM < 22) alb *= 1.+blot*.16+grit*.06;
   // the game: painted wood, floor tiles, padded boards
   if (vM == 45) { alb = texture(uFloor, vec2((vP.x+10.4)/20.8, (vP.y+17.2)/34.4)).rgb*(1.+grit*.03+blot*.05); gl = .3; }
   else if (vM == 46) { vec2 t = vP.xy/1.2, q = floor(t), g = abs(fract(t)-.5); alb = mix(vec3(.040,.033,.034), vec3(.062,.050,.050), hash(q+3.)); float w = fwidth(t.x)+fwidth(t.y); alb = mix(alb, vec3(.095,.085,.085), smoothstep(.4965-w,.4975,max(g.x,g.y))*min(1.,.012/max(w,.012))); }
   else if (vM == 59) { vec2 q = vec2((vP.x+14.)/28., (vP.y+12.)/42.); alb = texture(uFloor, q).rgb*(1.+grit*.02); }
+  else if (vM == 63) alb = texture(uFloor, vec2((vP.x+15.)/30., (vP.y+12.)/42.)).rgb*(1.+grit*.025);      // pale boards with a fine ruler and one orange line
   else if (vM == 43) alb *= 1.+blot*.5+grit*.25;
   else if (vM == 39 || vM == 35 || vM == 38) alb *= 1.+blot*.10+grit*.10;
   int k = int(e.a+.5);
@@ -87,10 +91,11 @@ void main(){
     em = c*uFloorE*(1.+.14*sin(uTime*.7+q.y*9.)); }
   float nv = max(0.,dot(N,V)), fr = pow(1.-nv,5.);
   vec3 hi, kl = keyLight(vP,N,V,mix(90.,12.,gl),vM==8||vM==23?.9:.12*(1.-gl)+.02,hi);
-  vec3 L = vL + kl*.318 + dots(vP,N,uPart == 5 || vM == 21 ? .46*uW.x+uW.y : uW.y*(1.-uKeyOn)); if (vM == 36 || vM == 37) L = max(L, vec3(.8)*uW.x); if (uPart == 0 && vM == 9) L = vec3(.32,.33,.36)*uW.x; vec3 c = alb*L + hi*(vM==8?.5:.35);
+  vec3 L = vL + kl*.318 + dots(vP,N,uPart == 5 || vM == 21 ? .46*uW.x+uW.y : uW.y*(1.-uKeyOn)); if (vM == 36 || vM == 37) L = max(L, vec3(.8)*uW.x); if (uPool > 0. && uPart == 5) L += uColK*pools(vP,N); if (uPart == 0 && vM == 9) L = vec3(.32,.33,.36)*uW.x; vec3 c = alb*L + hi*(vM==8?.5:.35);
+  if (uShowKind > 3.5 && uPart == 5 && (vM == 32 || vM == 23 || vM == 34)) c *= 1.-.6*uW.x; if (uAisle > 0.) L += uAisle*vec3(1.,.93,.86)*(.25+.75*max(0.,N.z))/(1.+D*D*.06)*step(D,14.), c = alb*L + hi*(vM==8?.5:.35);
   c += vL*fr*(1.-gl)*.35;                                          // grazing sheen of sealed surfaces
-  if (vM == 8 || vM == 25 || vM == 34 || vM == 32 || vM == 60 || vM == 61) { vec3 R = reflect(-V,N); c += alb*vL*(.35+1.5*smoothstep(-.1,.9,R.z)); }
-  if (N.z > .5 && (vM == 29 || vM == 33 || vM == 21)) { vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.02; float F = (.04+.96*fr)*(vM == 33 ? 1. : vM == 29 ? .8 : .25); c += screenAt(vP,normalize(R),vM == 21 ? 6. : 3.5)*F; }
+  if (vM == 8 || vM == 25 || vM == 34 || vM == 32 || vM == 60 || vM == 61 || vM == 66) { vec3 R = reflect(-V,N); c += alb*vL*(.35+1.5*smoothstep(-.1,.9,R.z)); }
+  if (N.z > .5 && (vM == 29 || vM == 33 || vM == 21 || vM == 63)) { vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.02; float F = (.04+.96*fr)*(vM == 33 ? 1. : vM == 29 ? .8 : vM == 63 ? .45 : .25); c += screenAt(vP,normalize(R),vM == 21 ? 6. : vM == 63 ? 5. : 3.5)*F; }
   if (vM == 59 && N.z > .5) { vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.012; c += ringsAt(vP,normalize(R),1.5)*(.045+.9*fr); }
   else if (vM == 60) c = c*.24 + alb*ringsAt(vP,reflect(-V,N),5.)*.35;            // metal shows its surroundings, hardly the light that falls on it
   else if (vM == 61) c *= .34;
@@ -110,6 +115,9 @@ export const wallVS = head + common + `in vec3 position; in vec2 uv; out vec2 vU
 export const wallFS = head + lit + `in vec2 vU; in vec3 vP; uniform vec2 uCab; out vec4 o;
 void main(){ ${nearCut}
   vec3 dx = dFdx(vP), dy = dFdy(vP); vec3 N = normalize(cross(dx,dy)); vec2 q = vU; float t = uTime;
+  if (uShowKind > 3.5) { // one picture on 17 blades: its slats turn a little and come back, very slowly; the line of numbers stands still. A faint wave of light goes from blade to blade
+    q.x += .035*sin(t*.11)*step(.062,vU.y); vec3 c = textureGrad(uWall, q, dFdx(vU), dFdy(vU)).rgb*(1.+.07*sin(t*.45-floor(vU.x*17.)*.5)*smoothstep(0.,4.,t));
+    vec2 g = vU*uCab, f = fwidth(g), e = abs(fract(g)-.5); float vis = clamp(.35-max(f.x,f.y)*3.,0.,1.); c *= .985+.015*(hash(floor(g))*2.-1.); c *= 1.-.2*vis*step(.485,max(e.x,e.y)); o = vec4(c*uWallE, 1.); return; }
   if (uShowKind > 2.5) { // two still pictures that breathe, and between them the round wall where the day begins: brighter and wider, very slowly
     float k = dawn(), mid = step(.2501,vU.x)*step(vU.x,.7499); if (mid > .5) q = vec2(.5,.25)+(vU-vec2(.5,.25))*(1.-.35*k); q.x = mid > .5 ? q.x : vU.x; vec3 c = textureGrad(uWall, q, dFdx(vU), dFdy(vU)).rgb*(mid > .5 ? 1.+.38*k : 1.+.05*sin(t*.5+vU.x*9.+vU.y*2.));
     vec2 g = vU*uCab, f = fwidth(g), e = abs(fract(g)-.5); float vis = clamp(.35-max(f.x,f.y)*3.,0.,1.); c *= .985+.015*(hash(floor(g))*2.-1.); c *= 1.-.2*vis*step(.485,max(e.x,e.y)); o = vec4(c*uWallE, 1.); return; }
@@ -160,7 +168,7 @@ void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(v
   alb = mix(alb, uMine, vS.b*.92*(vM==0||vM==1?1.:.25));
   float ao = vO.x*1.35; ao = ao/(1.+max(0.,ao-.7)*.55);
   vec3 L = (lobe(n,vF,vU,vR)+vec3(.016,.018,.024)*uW.y)*ao; vec3 hi, kl = keyLight(vP,N,V,gloss,spec,hi);
-  L += dots(vP,N,uW.y*(1.-uKeyOn)*min(1.,ao)); float fr = pow(1.-max(0.,dot(N,V)),4.); L += kl*.318*mix(.55,1.,min(1.,ao));
+  L += dots(vP,N,uW.y*(1.-uKeyOn)*min(1.,ao)) + uAisle*vec3(1.,.93,.86)*(.25+.75*max(0.,N.z))*min(1.,ao)/(1.+D*D*.06)*step(D,14.); float fr = pow(1.-max(0.,dot(N,V)),4.); L += kl*.318*mix(.55,1.,min(1.,ao));
   vec3 c = alb*L + hi + (vF+vU)*.5*ao*fr*(vM==0?.05:vM==2?.13:.10) + (vM==0 ? alb*L*fr*.8 : vec3(0.));
   vec3 up = reflect(-V,N); c += vU*spec*.9*ao*pow(max(0.,up.z),3.);
   c += uMine*vS.b*(vM==0||vM==1?.30:.03); float hv = floor(vS.a*255.*.5+.01)/127.; c += (alb*.55+vec3(.01))*hv*(vM==0||vM==1?1.:.15);
@@ -176,7 +184,7 @@ vec3 sway(vec3 p, float ph, vec3 at){ float s = sin(uTime*2.05+ph*1.4+at.x*.16+a
 export const bodyVS = head + common + inst + crowd + `
 in vec3 position; in vec3 normal; in vec3 aC; in float sid; out vec3 vP, vN, vn, vF, vU, vR, vC; out float vz;
 void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a,b), s = abs(b.x); vec3 p = sway(position*2.184467, b.w*6.283, a.xyz)*vec3(s,s,b.y); vz = p.z; p *= mix(.0,1.,step(.01,k))*mix(.9,1.,k);
-  float cy = cos(a.w), sy = sin(a.w); mat3 R = mat3(cy,sy,0.,-sy,cy,0.,0.,0.,1.); vP = a.xyz+R*p; vn = normal; vN = R*normal; vC = aC*aC*(b.x<0.?1.:uAud)*mix(1.,.16+.84*smoothstep(3.,11.,distance(a.xy,uCam.xy)),uShade); lobes(int(b.z+.5),vR,vU,vF); vF = max(vF, (vU+vR)*.5*uSit);   // backs seen against the bright court keep a little light
+  float cy = cos(a.w), sy = sin(a.w); mat3 R = mat3(cy,sy,0.,-sy,cy,0.,0.,0.,1.); vP = a.xyz+R*p; vn = normal; vN = R*normal; vC = aC*aC; if (uShowKind > 3.5) vC.b = min(vC.b, max(vC.r,vC.g)*1.03); vC *= (b.x<0.?mix(1.,.55,uW.x*step(3.5,uShowKind)):uAud)*mix(1.,.16+.84*smoothstep(3.,11.,distance(a.xy,uCam.xy)),uShade); lobes(int(b.z+.5),vR,vU,vF); vF = max(vF, (vU+vR)*.5*uSit);   // backs seen against the bright court keep a little light
   vF *= k; vU *= k; vR *= k; gl_Position = uVP*vec4(vP,1.); }`;
 export const bodyFS = head + lit + inst + `in vec3 vP, vN, vn, vF, vU, vR, vC; in float vz; uniform float uSit; out vec4 o;
 void main(){ vec3 V = normalize(uCam-vP), n = normalize(vn), N = normalize(vN); float ao = mix(.06+.6*smoothstep(.3,1.8,vz), .22+.62*smoothstep(.25,1.05,vz), uSit); vec3 L = lobe(vec3(n.x,n.y,n.z),vF,vU,vR)*ao+dots(vP,N,uW.y); float fr = pow(1.-max(0.,dot(N,V)),3.);
@@ -189,7 +197,7 @@ void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a
   float ss = sin(uTime*2.05+b.w*8.796+a.x*.16+a.y*.11)*uSway; vec2 cp = position.xy; vec3 p = a.xyz + vec3(0.,0.,1.*b.y) + (rt*(cp.x*.62*s + ss*.05*max(0.,cp.y)*(cos(az+1.57))) + up*cp.y*1.12*b.y)*q; vP = p; vz = 1.+cp.y;
   vT = (vec2(aV, c+8.*e) + vec2(cp.x*.5+.5, cp.y*.5+.5))/vec2(uNV,16.); lobes(int(b.z+.5),vR,vU,vF); vF *= k; vU *= k; vR *= k; vK = b.x < 0. ? 1. : uAud; vCS = vec2(cy,sy); gl_Position = uVP*vec4(p,1.); }`;
 export const cardFS = head + lit + inst + `in vec2 vT; in vec3 vF, vU, vR, vP; flat in vec2 vCS; flat in float vK; in float vz; uniform sampler2D uCardC, uCardN; uniform float uSit; out vec4 o;
-void main(){ vec4 t = texture(uCardC,vT); if (t.a < .42) discard; vec3 c = t.rgb/max(t.a,.01); c = c*c*vK; vec3 n = normalize(texture(uCardN,vT).xyz/max(t.a,.01)*2.-1.); vec3 N = vec3(n.x*vCS.x-n.y*vCS.y, n.x*vCS.y+n.y*vCS.x, n.z), V = normalize(uCam-vP);
+void main(){ vec4 t = texture(uCardC,vT); if (t.a < .42) discard; vec3 c = t.rgb/max(t.a,.01); c = c*c*vK; if (uShowKind > 3.5) c = vec3(c.rg,min(c.b,max(c.r,c.g)*1.03))*(1.-.45*uW.x); vec3 n = normalize(texture(uCardN,vT).xyz/max(t.a,.01)*2.-1.); vec3 N = vec3(n.x*vCS.x-n.y*vCS.y, n.x*vCS.y+n.y*vCS.x, n.z), V = normalize(uCam-vP);
   float ao = mix(.06+.6*smoothstep(.3,1.8,vz), .22+.62*smoothstep(.25,1.05,vz), uSit); vec3 L = lobe(n,vF,vU,vR)*ao+dots(vP,N,uW.y); float fr = pow(1.-max(0.,dot(N,V)),3.); vec3 S = screenAt(vP,normalize(vec3(-vP.x*.03,1.,.12)),7.); L += S*.10*max(0.,N.y)*uW.y; o = vec4(c*L+(vU*.5+vR*.5+S*.05)*fr*.045*ao, 1.); }`;
 // one figure into the card sheet
 export const sheetVS = head + `in vec3 position; in vec3 normal; in vec3 aC; uniform float uAz, uEl; uniform vec4 uCell; out vec3 vn, vC; out float vd;
@@ -208,8 +216,8 @@ in vec4 aP; in vec4 aD; uniform float uFocal, uMaxPt, uLampE, uLampR; out vec3 v
 void main(){ vL = 0.; vec3 to = uCam-aP.xyz; float d = length(to), f = abs(dot(to/d, aD.xyz)); int k = int(aD.w+.5); vec3 c = k==0?uColA:k==1?uColB:uColK; gl_Position = uVP*vec4(aP.xyz+to/d*.12,1.); float r = uLampR*sqrt(max(.12,f))*uFocal/d, m = 1.; if (r < .85) { m = r*r/(.85*.85); r = .85; } vR = r; vC = c*uLampE*m; gl_PointSize = min(uMaxPt, 2.*r+1.5); vC *= smoothstep(uNear*.95,uNear*1.05+.01,d); if (uLampR > .2) vC *= smoothstep(.0,.25,-dot(to/d, -aD.xyz)); }`;
 export const beamVS = head + common + `
 in vec3 position; in vec4 aP; in vec4 aD; uniform float uBeam; out vec3 vN, vP, vC; out float vV;
-void main(){ float v = position.z, r = mix(.10,.68,v), ph = aP.x*1.7+aP.y*.9; vec3 d = aD.xyz, u = normalize(cross(d,vec3(.13,.31,1.))), w = cross(d,u); d = normalize(d+u*.085*sin(uTime*.42+ph)+w*.06*sin(uTime*.31+ph*1.7)); u = normalize(cross(d,vec3(.13,.31,1.))); w = cross(d,u);
-  vec3 n = u*position.x+w*position.y; float s = aP.w; vP = aP.xyz + d*(.26+26.*v)*s + n*r; vN = n; vV = v; int k = int(aD.w+.5); vC = k==0?uColA:k==1?uColB*1.25:uColK*.8; gl_Position = uVP*vec4(vP,1.); }`;
+void main(){ float v = position.z, k4 = step(3.5,uShowKind), r = mix(.10,.68,v)*(1.-.38*k4), ph = aP.x*1.7+aP.y*.9; vec3 d = aD.xyz, u = normalize(cross(d,vec3(.13,.31,1.))), w = cross(d,u); if (k4 < .5) d = normalize(d+u*.085*sin(uTime*.42+ph)+w*.06*sin(uTime*.31+ph*1.7)); u = normalize(cross(d,vec3(.13,.31,1.))); w = cross(d,u);
+  vec3 n = u*position.x+w*position.y; float s = aP.w; vP = aP.xyz + d*(.26+26.*v)*s + n*r; vN = n; vV = v; int k = int(aD.w+.5); vC = k==0?uColA:k==1?uColB*1.25:uColK*.8; if (k4 > .5) vC *= abs(aP.x) < 7.5 && aP.z > 20. ? pulse(aP.y) : 1.; gl_Position = uVP*vec4(vP,1.); }`;      // Parallane: slimmer beams that stay parallel
 export const beamFS = head + lit + `in vec3 vN, vP, vC; in float vV; uniform float uBeam; out vec4 o;
 void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; float f = pow(abs(dot(normalize(vN),V)),2.2); float fall = pow(1.-vV,1.6)/(.10+vV*3.2); vec3 q = vP*.9+vec3(uTime*.16,uTime*.05,-uTime*.10); float h = vnoise(q*2.2)*.6+vnoise(q*6.1+3.)*.4; h = pow(clamp(h,0.,1.),2.4)*4.6;
   o = vec4(vC*(f*fall*h*uBeam*smoothstep(max(.3,uNear*.95),max(3.5,uNear*1.3),D)), 0.); }`;

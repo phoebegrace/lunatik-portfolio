@@ -4,7 +4,7 @@
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), peso = n => '₱' + Number(n).toLocaleString('en-US'), num = n => Number(n).toLocaleString('en-US');
 const V = '?v=4', LOGO = '<svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><path fill-rule="evenodd" d="M9 1h12l8 7v10l-8 7H9l-8-7V8zM11.5 7l-4 3.6v5l4 3.6h7l4-3.6v-5l-4-3.6z" fill="#f3f5f8"/></svg>';
 const FACE = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="5.6" r="3.4"/><path d="M2.6 16c.7-3.2 3.2-5 6.4-5s5.7 1.8 6.4 5"/></svg>';
-// The picture of an event. An event that brings its own `home` in model.js needs no line here.
+// The picture of an event. An event that brings its own `home` with `img` and `small` in model.js needs no line here.
 const PICS = { nuit: { small: 'nuit/event-wide-small.webp' }, afterlight: { img: 'home/afterlight-wide.webp', small: 'home/afterlight-small.webp' }, rosewire: { img: 'home/rosewire-wide.webp', small: 'home/rosewire-small.webp' }, court: { img: 'home/court-wide.webp', small: 'home/court-small.webp' } };
 // One seat for each level, the first section that the event sells.
 const LOOK = { 2: [['219', '205', '221'], 'Closest to the floor.'], 4: [['420B', '403A', '422'], 'Above the suites, the whole floor in view.'], 5: [['503B', '520A', '501'], 'The highest seats and the lowest price.'] };
@@ -14,7 +14,7 @@ const WATCH = { nuit: ['nuit/teaser-wide.mp4', 'nuit/teaser-wide-last.webp', 'Fi
 /** events and views for openHome, out of model.js. `M` is the module, `index` is views/index.json (may be empty) */
 export function homeData(M, index = {}) {
   const all = M.LISTED || M.SHOWS;
-  const events = Object.entries(all).map(([id, e]) => { const sale = !!M.SHOWS[id], s = sale ? M.sum(id) : {}; return { id, name: e.name, title: e.title, logo: e.logo, kind: e.kind + (e.note ? ', ' + e.note.toLowerCase() : ''), date: e.date, sale, from: s.lo, left: s.left, unit: M.isGame(id) ? 'seat' : 'place', img: (e.home || PICS[id] || { img: `img/aerial-${id}.webp` }).img, small: PICS[id]?.small } });
+  const events = Object.entries(all).map(([id, e]) => { const sale = !!M.SHOWS[id], s = sale ? M.sum(id) : {}; return { id, name: e.name, title: e.title, logo: e.logo, kind: e.kind + (e.note ? ', ' + e.note.toLowerCase() : ''), date: e.date, sale, from: s.lo, left: s.left, unit: M.isGame(id) ? 'seat' : 'place', img: (e.home || PICS[id] || { img: `img/aerial-${id}.webp` }).img, small: e.home?.small || PICS[id]?.small } });
   // the first event that has a picture from every level. Without the list: one whose pictures have long been there
   const has = (id, secs) => secs.find(s => index[id]?.[s] && M.isOpen(s, id)), show = (events.find(e => e.sale && Object.values(LOOK).every(([secs]) => has(e.id, secs))) || events.find(e => e.sale && PICS[e.id]?.img))?.id;
   const views = !show ? [] : Object.entries(LOOK).flatMap(([l, [secs, note]]) => {

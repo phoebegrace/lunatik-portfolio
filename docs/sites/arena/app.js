@@ -1,7 +1,7 @@
-import * as M from './model.js?v=7';
-import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER, SUITES, SUITE_SHOWS, PREMIER, isS, suiteOf, suitesOf, suiteAt, suiteState, suiteSpot, suiteSide, suitePic, suiteSum, bestSuites, fieldAt, labelOf } from './model.js?v=7';
-import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=7';
-import { booking, load, unkey } from './book.js?v=9';
+import * as M from './model.js?v=8';
+import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER, SUITES, SUITE_SHOWS, PREMIER, isS, suiteOf, suitesOf, suiteAt, suiteState, suiteSpot, suiteSide, suitePic, suiteSum, bestSuites, fieldAt, labelOf, inLoop, focusOf } from './model.js?v=8';
+import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=8';
+import { booking, load, unkey } from './book.js?v=10';
 import * as K from './store.js?v=4';
 import { openMenu } from './menu.js?v=5';
 
@@ -30,7 +30,7 @@ const things_ = P => plural(P.length, P.every(q => q.stand) ? 'place' : P.some(q
 const LV = () => [...(standsOf(S.show).length ? [['V', 'VIP Standing']] : []), ['2', LEVELS[2]], ['S', PREMIER], ['4', LEVELS[4]], ['5', LEVELS[5]]];
 const span = () => { const s = sum(S.show); return [Math.floor(s.lo / 500) * 500, Math.ceil(s.hi / 500) * 500] };
 const viewed = new Set(), shots = new Map();
-let views = {}; const viewsP = fetch('views/index.json?v=7').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
+let views = {}; const viewsP = fetch('views/index.json?v=8').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
 function photoOf(sec, show = S.show, q) {
   if (isS(sec)) { const p = suitePic(sec, show, q?.view), v = p && views[show]?.[p.key]; return v?.file ? { sec, from: p.id, own: p.own, by: p.by, view: v.view, yaw: v.yaw, pitch: v.pitch, src: 'views/' + v.file } : null }
   let v = views[show]?.[sec]; if (!v) return null; const L = Array.isArray(v) ? v : [v]; v = (q && L.find(a => a.row === q.row && +a.n === +q.n)) || L[0]; if (!v?.file) return null;
@@ -41,7 +41,7 @@ const aim = q => { const p = photoFor(q); return p?.exact && p.yaw !== undefined
 const photoFor = q => { const p = photoOf(q.sec, S.show, q); return p && { ...p, exact: q.suite ? p.own : q.stand ? !!p.spot && q.x !== undefined && Math.hypot(p.spot[0] - q.x, p.spot[1] - q.y) < .3 : p.row === q.row && p.n === q.n } };
 const photoText = (p, sec) => p.from ? p.own ? '' : `Picture from ${placeName(p.from)}, ${p.by}` : p.spot ? `Detailed view from another spot in ${placeName(sec)}` : `Detailed view from section ${sec}, row ${p.row}, seat ${p.n}`;
 // where the visitor stands in an area: the spot tapped last, else the one with a photo, else the front
-function spotOf(id, show = S.show) { const k = show + '/' + id; if (S.spot[k]) return S.spot[k]; const p = photoOf(id, show); if (!p?.spot) return spotAt(id, show, 0); const [x, y, z] = p.spot, i = standOf(id, show).spots.findIndex(s => Math.hypot(s.x - x, s.y - y) < .3); return { sec: id, stand: true, i, x, y, z, eye: z, yaw: p.yaw } }
+function spotOf(id, show = S.show) { const k = show + '/' + id; if (S.spot[k]) return S.spot[k]; const p = photoOf(id, show); if (!p?.spot) return spotAt(id, show, standOf(id, show).first || 0); const [x, y, z] = p.spot, i = standOf(id, show).spots.findIndex(s => Math.hypot(s.x - x, s.y - y) < .3); return { sec: id, stand: true, i, x, y, z, eye: z, yaw: p.yaw } }
 
 // ---- icons ---------------------------------------------------------------------------------------------------------------
 const svg = (w, h, d, x = '') => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${x}>${d}</svg>`;
@@ -79,7 +79,7 @@ function layout() {
   box.w = Math.max(W, H * r); box.h = box.w / r; box.x = (W - box.w) / 2; box.y = (H - box.h) / 2; Object.assign(layer.style, { width: box.w + 'px', height: box.h + 'px', left: box.x + 'px', top: box.y + 'px' });
   const dp = Math.min(2, devicePixelRatio || 1); marks.width = W * dp; marks.height = H * dp; drawn.width = Math.min(1600, W * dp); drawn.height = drawn.width * H / W;
   if (flip) { box.cam = cam; project(); plate(true) }
-  if (flip || was !== up) paint(false);
+  if (flip || was !== up) paint(false); else body.classList.toggle('mir', mir());
   if (S.mode === 'aerial' && !away) { gsap.killTweensOf(T); setT(aerialT()) } else setT({}); drawMap(); measure(); fitCards(); fitMap();
   if (W3) { W3.resize(); S.mode === 'aerial' ? 0 : setFrame(frame()); if (S.mode === 'seat') fitPhoto() } if (S.mode === 'seat' && !live()) drawSeat(); dirty = 9;
 }
@@ -178,8 +178,8 @@ async function world() {
   wState = 'loading'; const made = reduced;
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw 0;
-    const m = await import('./world.js?v=7');
-    const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, suites: SUITES, onSuiteTap: id => { if (S.mode === 'section' && id !== S.sec && P2[id]) go(`${S.show}/${id}`) }, onSuiteHover: id => S.mode === 'section' && suiteTip(id !== S.sec ? id : null), onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
+    const m = await import('./world.js?v=9');
+    const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, suites: SUITES, onSuiteTap: id => { if (S.mode === 'section' && id !== S.sec && P2[id]) go(`${S.show}/${id}`) }, onSuiteHover: id => S.mode === 'section' && suiteTip(id !== S.sec ? id : null), free: clearOf, onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
     for (const id of ORDER) w.setStates(id, (row, n) => state3(seatOf(id, row, n))); await w.setShow(S.show); W3 = w; setSuites(); if (w.show !== S.show) lacks.add(S.show); wState = 'ready'; W3.resize();
     if (S.mode === 'aerial') { await W3.toAerial({ instant: true }); if (S.mode === 'aerial') W3?.pause(); else scenes(true) } else scenes(true);
   } catch { wState = 'failed'; W3 = null }
@@ -201,6 +201,10 @@ function frame() {
   return f;
 }
 // the picture must not jump when the covered area changes, so a new frame is handed over once the camera is already moving
+// on the right-hand side of the hall the performers are at the left of the picture: there the seat's panel and the small map change places, or the panel would cover them
+const mir = () => { if (S.mode !== 'seat' || portrait() || box.H <= 480 || isGame(S.show) || S.seat?.view === 'lounge') return false; const [x, y] = labelAt(S.sec), F = focusOf(S.sec, S.show), C = STAGE[S.show].screen.center, t = Math.atan2(C[0] - x, C[1] - y) - Math.atan2(F[0] - x, F[1] - y); return Math.atan2(Math.sin(t), Math.cos(t)) > .25 };
+// beside a seat's panel: from where to where the window is free, in clip units of the 3D, with room for the whole group of performers (widths as .seatp in style.css)
+const clearOf = () => { if (portrait()) return null; const { W, H, w, x } = box, p = 28 + (H <= 480 ? 340 : W <= 1180 ? 360 : W >= 1700 ? 430 : 392), u = v => (v - x) / w * 2 - 1, m = mir(); return [u(m ? 0 : p) + .13, u(m ? W - p : W) - .13] };
 let fr = {}; const setFrame = f => { fr = f; W3.setFrame(f) };
 function travel(fn) { const f = frame(), diff = Object.keys(f).some(k => Math.abs(f[k] - (fr[k] ?? -1)) > 1); if (!diff) return fn(); if (W3.mode === 'aerial') { setFrame(f); return fn() } fn(); setFrame(f); return fn() }
 const states = sec => { if (isS(sec)) return setSuites(); if (!W3) return; W3.setStates(sec, (row, n) => state3(seatOf(sec, row, n))); W3.refresh(sec); dirty = 9 };
@@ -244,7 +248,7 @@ async function showPhoto(p) { const im = new Image(); im.src = p.src + V_; try {
 // without the 3D an upright screen shows only a slice of the picture: the slice with the performers in it
 const slice = () => portrait() ? Math.max(280, ($('.seatp')?.offsetTop || box.H) + 36) : box.H;
 function lean(p) {
-  const w = slice() * 16 / 9, q = p.from ? suiteOf(p.from) : p.spot ? { x: p.spot[0], y: p.spot[1] } : seatOf(p.sec, p.row, p.n); if (w <= box.W + 1 || p.yaw === undefined || !q) return 50; let t = Math.atan2(-q.x, STAGE[S.show].focus[1] - q.y) - p.yaw * Math.PI / 180; t = Math.atan2(Math.sin(t), Math.cos(t)); t = Math.sign(t) * Math.min(.45, Math.max(0, Math.abs(t) - .157));
+  const w = slice() * 16 / 9, q = p.from ? suiteOf(p.from) : p.spot ? { x: p.spot[0], y: p.spot[1] } : seatOf(p.sec, p.row, p.n); if (w <= box.W + 1 || p.yaw === undefined || !q) return 50; let t = Math.atan2(-q.x, focusOf(p.sec, S.show)[1] - q.y) - p.yaw * Math.PI / 180; t = Math.atan2(Math.sin(t), Math.cos(t)); t = Math.sign(t) * Math.min(.45, Math.max(0, Math.abs(t) - .157));
   return Math.max(0, Math.min(100, ((.5 + Math.tan(t) / 1.756) * w - box.W / 2) / (w - box.W) * 100));
 }
 // a finished picture lies over the live view at the size of its own lens; inside a lounge that is a wider one
@@ -290,7 +294,7 @@ function drawSpots() {
   Q.forEach(([x, y], i) => { const on = i === 3; if (i < 3 && i === me.i) return; c.beginPath(); c.arc(x, y, on ? 10 : 7, 0, 7); c.fillStyle = on ? ACCENT : '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = on ? '#fff' : 'rgba(8,8,10,.7)'; c.stroke(); const N = SPOTS(S.sec), w = i < 3 ? N[i] : me.i >= 0 ? N[me.i] : 'You'; c.lineWidth = 4; c.strokeStyle = 'rgba(8,8,10,.8)'; c.strokeText(w, x, y - 23); c.fillStyle = '#fff'; c.fillText(w, x, y - 23) });
 }
 // the third spot of an area that runs along the walkway is beside the main stage, not at the back
-const SPOTS = id => { const d = i => view(spotAt(id, S.show, i), S.show).stage; return ['Front', 'Middle', d(2) < d(1) ? 'Side' : 'Back'] };
+const SPOTS = id => { const d = i => view(spotAt(id, S.show, i), S.show)[inLoop(id, S.show) ? 'screen' : 'stage']; return ['Front', 'Middle', d(2) < d(1) ? 'Side' : 'Back'] };
 // where a tap on the live picture lands on the floor of the area, from four points whose place in the picture is known
 function floorAt(px, py) {
   const Z = 1.6, st = standOf(S.sec, S.show), X = st.poly.map(p => p[0]), Y = st.poly.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), W = [[a, c], [b, c], [b, d], [a, d]], Q = W3.points(W.map(p => [...p, Z])); if (Q.some(p => p.depth < 1)) return null;
@@ -596,7 +600,7 @@ let painted = '';
 function paint(anim = true) {
   const id = [S.mode, S.sec, S.mode === 'seat' && key(S.seat), S.finder, S.cmp, S.mode === 'seat' && S.seat.stand && 'stand', S.mode === 'seat' && S.seat.view, ['plan', 'line'].includes(S.mode) && S.show, S.mode === 'about' && S.page].join(), fresh = id !== painted, hadFocus = ui.contains(document.activeElement), k = document.activeElement?.dataset?.k, sc = $$('.rows,.strip,.list,.mid-c', ui).map(e => [e.className.split(' ')[0], e.scrollLeft, e.scrollTop]);
   if (!fresh && ['line', 'account', 'link', ...PAGES].includes(S.mode)) { if (page?.mode === 'home') page.api?.update({ me: S.me, events: page.data() }); return paintTop() }   // these run themselves; a form someone is typing in is never redrawn
-  painted = id; ui.innerHTML = H[S.mode](); paintTop(); if (PAGES.includes(S.mode)) { openPage(); return } if (S.mode === 'account') B.account(ui.firstElementChild); if (S.mode === 'link') B.follow(ui.firstElementChild); if (S.mode === 'plan') planShow(); if (S.mode === 'line') lineUp(); if (S.mode === 'events' && S.me) later(() => load('queue').catch(() => { })); fitCards(); fitMap();
+  painted = id; body.classList.toggle('mir', mir()); ui.innerHTML = H[S.mode](); paintTop(); if (PAGES.includes(S.mode)) { openPage(); return } if (S.mode === 'account') B.account(ui.firstElementChild); if (S.mode === 'link') B.follow(ui.firstElementChild); if (S.mode === 'plan') planShow(); if (S.mode === 'line') lineUp(); if (S.mode === 'events' && S.me) later(() => load('queue').catch(() => { })); fitCards(); fitMap();
   if (!fresh) sc.forEach(([c, x, y]) => { const e = $('.' + c, ui); if (e) { e.scrollLeft = x; e.scrollTop = y } });
   else { const r = $('.rows [aria-pressed=true]', ui); if (r) r.parentNode.scrollLeft = r.offsetLeft - r.parentNode.clientWidth / 2 + 22; const sL = S.last?.sec === S.sec && $(`.strip [data-k="s${S.last.n}"]`, ui); if (sL) sL.parentNode.scrollLeft = sL.offsetLeft - sL.parentNode.clientWidth / 2; else firstFree() }
   if (fresh && anim && !reduced && !['account', 'link', 'line', 'profile'].includes(S.mode)) gsap.from([...ui.children].flatMap(c => c.classList.contains('intro') || c.classList.contains('cmp') || c.classList.contains('evs') ? [...c.children] : [c]), { opacity: 0, y: 18, duration: .55, stagger: .06, ease: 'power3.out', delay: S.opening ? .55 : S.mode === 'aerial' && flying() ? portrait() ? 1 : 1.35 : S.mode === 'section' || S.mode === 'seat' ? .3 : .08, clearProps: 'transform,opacity' });

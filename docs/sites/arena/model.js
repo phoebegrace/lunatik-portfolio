@@ -1,10 +1,10 @@
 // Events, seats, standing places, sample prices and sample availability. A seat is free, taken, pending, on resale or the visitor's own. The same numbers as build/avail.py, seat for seat.
-import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS, SUITES, SUITE_SHOWS } from './data.js?v=4';
+import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS, SUITES, SUITE_SHOWS } from './data.js?v=5';
 export { STAGE, EYE, STANDS, SUITES, SUITE_SHOWS };
-export { CAMERAS } from './data.js?v=4';
+export { CAMERAS } from './data.js?v=5';
 
 // an event is on the page only when its arena is ready
-export const READY = { nuit: true, afterlight: true, rosewire: true, court: true };
+export const READY = { nuit: true, afterlight: true, rosewire: true, parallane: true, court: true };
 // `sale: false`: announced, with its own page and pictures, but no seats, plan or line. Its arena is ready: taking `sale: false` away puts it on sale,
 // and that is the only change needed. `art`, `logo` and `home` are its own pictures, `ticket` the picture on its tickets, `artist` its page in artist.js
 export const EVENTS = {
@@ -13,6 +13,7 @@ export const EVENTS = {
     home: { img: 'nuit/event-wide-plain.webp', tall: 'nuit/event-tall-plain.webp', win: [.35, .33, .63, .33, .63, .66, .35, .66], winT: [.21, .6, .77, .6, .77, .79, .21, .79] } },
   afterlight: { name: 'Afterlight', kind: 'Concert', date: 'Saturday 13 March 2027, 8:00 pm', short: 'Sat 13 March 2027, 8 pm', img: 'img/home-afterlight.webp', ics: '20270313T200000', end: '20270313T230000' },
   rosewire: { name: 'Rosewire', kind: 'Concert', date: 'Saturday 24 April 2027, 8:00 pm', short: 'Sat 24 April 2027, 8 pm', light: [255, 77, 151], img: 'img/home-rosewire.webp', ics: '20270424T200000', end: '20270424T230000' },
+  parallane: { name: 'Parallane', title: 'Zero Drift', kind: 'Concert', date: 'Saturday 9 October 2027, 8:00 pm', short: 'Sat 9 Oct 2027, 8 pm', light: [226, 232, 240], img: 'img/home-parallane.webp', home: { img: 'home/parallane-wide.webp', small: 'home/parallane-small.webp' }, ics: '20271009T200000', end: '20271009T230000' },
   court: { name: 'North vs South', img: 'home/court-small.webp', kind: 'Basketball', note: 'Exhibition game', date: 'Saturday 15 May 2027, 7:00 pm', short: 'Sat 15 May 2027, 7 pm', ics: '20270515T190000', end: '20270515T213000' },
 };
 // for tests: ?nuit=1 (or ?court=1) before the # puts that event on sale in this window only
@@ -140,7 +141,7 @@ export function tiers(show) {
   const T = {};
   const add = (id, o) => (T[id] ??= { id, color: TIER[id], left: 0, secs: new Set(), ...o });
   if (SUITE_SHOWS[show]) { const u = suiteSum(show); add('S0', { name: PREMIER, rows: 'Whole suite', price: u.lo, hi: u.hi, left: u.left, resale: u.resale, secs: new Set(suitesOf(show)) }) }
-  for (const s of standsOf(show)) { const id = tierOf(s, '', show), t = add(id, { name: 'VIP Standing', rows: id === 'V0' ? 'By the stage' : 'Further back', price: price(s, '', show) }); t.left += info(s, show).left; t.secs.add(s) }
+  for (const s of standsOf(show)) { const id = tierOf(s, '', show), t = add(id, { name: 'VIP Standing', rows: STAGE[show].loop ? id === 'V0' ? 'In the loop' : 'Around it' : id === 'V0' ? 'By the stage' : 'Further back', price: price(s, '', show) }); t.left += info(s, show).left; t.secs.add(s) }
   for (const s of openOf(show)) for (const row in SECTIONS[s].rows) { const id = tierOf(s, row, show), l = s[0], cut = l === '2' ? 'H' : 'D', t = add(id, { name: LEVELS[l], rows: id[1] === '0' ? `Rows A to ${cut}` : `Rows ${String.fromCharCode(cut.charCodeAt(0) + 1)} to ${lastRow[l]}`, price: price(s, row, show) }); t.left += SECTIONS[s].rows[row].filter(q => isFree(q, show)).length; t.secs.add(s) }
   return Object.values(T).sort((a, b) => b.price - a.price);
 }
@@ -166,10 +167,14 @@ export const fieldAt = (id, x, y) => { const s = SUITE[id]; return [s.x + s.f[1]
 const LOWER = new Set(['201', '202', '221', '222']);
 export const labelOf = (id, show) => { if (isS(id)) return fieldAt(id, 0, 1.22); if (isV(id)) return standOf(id, show).label; const s = SECTIONS[id], [x, y, z] = s.label; return LOWER.has(id) ? [x + s.fx * 2.4, y + s.fy * 2.4, z - 1.2] : s.label };
 export const suiteSide = (id, show) => SUITE_SHOWS[show].side.includes(SUITE[id].n);
+// an area inside a walkway that runs round it: there one looks at the main stage, the walkway's far end lies behind
+export const inLoop = (id, show) => { const L = STAGE[show].loop, s = standOf(id, show); return !!L && !!s && inside(s.label[0], s.label[1], L) };
+// what a visitor in this section looks for: the performers, and from inside the walkway the front of the main stage
+export const focusOf = (id, show) => { const s = STAGE[show]; return inLoop(id, show) ? [0, Math.max(...s.loop.map(p => p[1]))] : s.focus };
 // a place to stand: the named spots of an area, or the nearest point inside it to where the visitor tapped
 export const spotAt = (id, show, i = 0) => { const s = standOf(id, show).spots[i]; return { sec: id, stand: true, i, ...s, eye: s.z } };
 export function spotNear(id, show, x, y) {
-  const s = standOf(id, show), P = s.poly, F = STAGE[show].focus, S = STAGE[show].screen.center, m = .7, c = s.label;
+  const s = standOf(id, show), P = s.poly, F = focusOf(id, show), S = STAGE[show].screen.center, m = .7, c = s.label;
   const good = (a, b) => inside(a, b, P) && P.every((p, i) => seg(a, b, p, P[(i + 1) % P.length]) >= m - 1e-6); let bx = c[0], by = c[1], bd = Infinity;
   if (good(x, y)) { bx = x; by = y } else { const X = P.map(p => p[0]), Y = P.map(p => p[1]); for (let a = Math.min(...X); a < Math.max(...X); a += .3) for (let b = Math.min(...Y); b < Math.max(...Y); b += .3) { const d = Math.hypot(a - x, b - y); if (d < bd && good(a, b)) { bd = d; bx = a; by = b } } if (bd > 4) return null }
   const ys = Math.atan2(S[0] - bx, S[1] - by), yf = Math.atan2(F[0] - bx, F[1] - by), d = Math.atan2(Math.sin(yf - ys), Math.cos(yf - ys)), k = Math.PI / 180;

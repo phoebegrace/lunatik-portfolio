@@ -10,7 +10,8 @@
 .h-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.6),transparent 18%,transparent 52%,#000),linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.35) 34%,transparent 60%)}
 .h-say{position:relative;z-index:1;padding:0 var(--pad) clamp(28px,5svh,56px)}.h-say h2{font-size:clamp(54px,min(7.6vw,16svh),140px);line-height:.9;letter-spacing:-.05em;margin:10px 0 16px}.h-say h2 img{height:clamp(120px,24svh,230px);width:auto}.h-say h2 span{display:block;font-size:clamp(34px,3.6vw,64px);line-height:1;letter-spacing:-.04em;margin-top:18px}
 .h-new{font-weight:500;font-size:17px}.h-say>p:not(.h-new){font-size:clamp(17px,1.3vw,21px);margin-bottom:22px}
-.h-tabs{position:absolute;z-index:2;right:var(--pad);bottom:clamp(28px,5svh,56px);display:flex;gap:12px}.h-tabs button{width:clamp(120px,11vw,184px);text-align:left;padding:0;border:0;background:none;color:var(--dim);font:inherit;font-size:16px;cursor:pointer}.h-tabs img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:8px;opacity:.55;transition:opacity .2s}.h-tabs [aria-pressed=true]{color:var(--ink);font-weight:500}.h-tabs [aria-pressed=true] img,.h-tabs button:hover img{opacity:1}.h-tabs button:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:14px}
+/* beside the date, never over it: with more events the pictures get narrower */
+.h-tabs{position:absolute;z-index:2;left:calc(var(--pad) + clamp(390px,29vw,480px));right:var(--pad);bottom:clamp(28px,5svh,56px);display:flex;justify-content:flex-end;gap:12px}.h-tabs button{flex:0 1 clamp(120px,11vw,184px);min-width:0;text-align:left;padding:0;border:0;background:none;color:var(--dim);font:inherit;font-size:16px;cursor:pointer}.h-tabs img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:8px;opacity:.55;transition:opacity .2s}.h-tabs [aria-pressed=true]{color:var(--ink);font-weight:500}.h-tabs [aria-pressed=true] img,.h-tabs button:hover img{opacity:1}.h-tabs button:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:14px}
 
 .h-sec{padding:clamp(56px,6vw,112px) var(--pad) 0;max-width:1760px;margin:0 auto}.h-sec h2{margin-bottom:clamp(22px,2.4vw,42px)}
 .h-home ul{list-style:none;margin:0;padding:0}.h-home [hidden]{display:none!important}
@@ -42,5 +43,7 @@
   .h-tabs{position:static;padding:0 var(--pad);gap:10px}.h-tabs button{flex:1;width:auto;min-width:0;font-size:14px}.h-tabs span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media (max-width:480px){.h-say .btn,.h-txt .btn{flex:1 1 auto;padding:0 18px}}
-@media (max-height:520px) and (min-width:821px){.h-hero{height:100svh;min-height:330px}}
+@media (min-width:821px) and (max-width:1279px){.h-tabs{gap:10px}.h-tabs button{font-size:14px}.h-tabs span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (max-height:520px) and (min-width:821px){.h-hero{height:100svh;min-height:330px}.h-new{display:none}.h-say h2{margin:0 0 10px}.h-say h2 img{height:clamp(84px,26svh,120px)}.h-say h2 span{font-size:30px;margin-top:10px}.h-say>p:not(.h-new){margin-bottom:14px}.h-say{padding-bottom:22px}.h-tabs{bottom:22px}}
 @media (max-width:480px){.h-find input{font-size:16px}}
+@media (max-width:820px) and (max-height:520px){.h-slide{height:340px}.h-bg{height:100%}.h-new{display:none}.h-say h2{margin:0 0 10px;font-size:54px}.h-say h2 img{height:84px}.h-say h2 span{font-size:28px;margin-top:10px}.h-say>p:not(.h-new){margin-bottom:14px}.h-slide::after{background:linear-gradient(rgba(0,0,0,.6),transparent 20%,rgba(0,0,0,.35) 45%,#000)}}
