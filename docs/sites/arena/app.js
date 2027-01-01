@@ -1,8 +1,8 @@
 import * as M from './model.js?v=7';
 import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER, SUITES, SUITE_SHOWS, PREMIER, isS, suiteOf, suitesOf, suiteAt, suiteState, suiteSpot, suiteSide, suitePic, suiteSum, bestSuites, fieldAt, labelOf } from './model.js?v=7';
 import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=7';
-import { booking, load, unkey } from './book.js?v=8';
-import * as K from './store.js?v=3';
+import { booking, load, unkey } from './book.js?v=9';
+import * as K from './store.js?v=4';
 import { openMenu } from './menu.js?v=5';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement, body = document.body;
@@ -101,7 +101,7 @@ const plateTo = (o, d = .5) => { const b = plates[front]; gsap.killTweensOf([...
 // ---- the seats that cannot be had, seen from above: drawn dark over the picture, one's own in blue. It fades together with the picture
 const goneC = $('#gone'); let goneSig = '';
 function drawGone() {
-  if (!box.w || !box.cam || S.mode !== 'aerial') return; const k = Math.min(2, devicePixelRatio || 1) * Math.max(1, aerialT().s), W = Math.min(2800, Math.round(box.w * k)), H = Math.round(W * box.h / box.w), L = openOf(S.show), sig = [S.show, box.cam, W, H, ...L.map(s => { const i = info(s, S.show); return i.left + '.' + i.resale }), picks().length, B.own.size, suitesOf(S.show).map(s => suiteWord(s)[0]).join('')].join();
+  if (!box.w || !box.cam || S.mode !== 'aerial' || (film && !film.on)) return; const k = Math.min(2, devicePixelRatio || 1) * Math.max(1, aerialT().s), W = Math.min(2800, Math.round(box.w * k)), H = Math.round(W * box.h / box.w), L = openOf(S.show), sig = [S.show, box.cam, W, H, ...L.map(s => { const i = info(s, S.show); return i.left + '.' + i.resale }), picks().length, B.own.size, suitesOf(S.show).map(s => suiteWord(s)[0]).join('')].join();
   if (sig === goneSig) return; goneSig = sig; goneC.width = W; goneC.height = H; const g = goneC.getContext('2d'), M = CAMERAS[box.cam], put = (P) => { g.moveTo(P[0][0] * W, P[0][1] * H); for (let i = 1; i < P.length; i++) g.lineTo(P[i][0] * W, P[i][1] * H); g.closePath() };
   // a seat from above is its cushion and its back: [side, forward, up] in metres
   const parts = [[[-.25, .3, .48], [.25, .3, .48], [.25, -.2, .48], [-.25, -.2, .48]], [[-.25, -.18, .46], [.25, -.18, .46], [.25, -.3, .95], [-.25, -.3, .95]]];
@@ -239,7 +239,7 @@ async function scenes(late, cut) {
 }
 let away = false, atSec = null;   // a jump between far-apart seats dips to black instead of crossing the hall
 function arrive(q) { const p = photoFor(q); if (p?.exact) showPhoto(p); if (S.mode === 'seat') paint(false) }
-const V_ = '?v=5';
+const V_ = '?v=6';
 async function showPhoto(p) { const im = new Image(); im.src = p.src + V_; try { await im.decode() } catch { return false } if (S.mode !== 'seat' || S.seat.sec !== p.sec || p.from && S.seat.view !== (p.view === 'lounge' ? 'lounge' : 'seats')) return false; photo.src = im.src; photo.style.objectPosition = lean(p) + '% 50%'; fitPhoto(); await show2(photo, true, .8); return true }
 // without the 3D an upright screen shows only a slice of the picture: the slice with the performers in it
 const slice = () => portrait() ? Math.max(280, ($('.seatp')?.offsetTop || box.H) + 36) : box.H;
@@ -343,7 +343,7 @@ function changed(sec) { B.saveCart(); if (sec) states(sec); plan0?.show && plan0
 // other people finish or give up: now and then one pending seat is bought or opens again, a few times in a visit, never while a finger is down
 let down_ = false; for (const n of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(n, () => down_ = n === 'pointerdown', true);
 function drift() {
-  setTimeout(drift, 24000 + Math.random() * 20000); if (document.hidden || down_ || turned.size > 11 || !['aerial', 'section', 'seat'].includes(S.mode) || B.busy || S.finder || gsap.isTweening(T)) return;
+  setTimeout(drift, 24000 + Math.random() * 20000); if (document.hidden || down_ || turned.size > 11 || !['aerial', 'section', 'seat'].includes(S.mode) || B.busy || film || S.finder || gsap.isTweening(T)) return;
   if (isS(S.sec) || Math.random() < .08) { const L = suitesOf(S.show).filter(id => stateOf(suiteQ(id)) === 'pending'), id = isS(S.sec) ? S.sec : L[0]; if (L.includes(id)) settle(suiteQ(id), Math.random() < .45 ? 'free' : 'taken'); return }
   const O = openOf(S.show), sec = S.sec && !isV(S.sec) ? S.sec : O[Math.floor(Math.random() * O.length)], L = SECTIONS[sec].list.filter(q => isPending(q, S.show)); if (!L.length) return; settle(L[Math.floor(Math.random() * L.length)], Math.random() < .45 ? 'free' : 'taken');
 }
@@ -558,17 +558,38 @@ async function lineUp() {
   let m; try { m = await load('queue') } catch { } if (!await B.ready() || !still()) return; if (!m) { K.setPlace(k, { s: 1, t: Date.now(), in: true }); return go(B.after(k), true) }
   // where the event's small picture was when the visitor went in: the arena opens out of it
   host.addEventListener('click', e => { if (!e.target.closest('[data-q=enter]')) return; const P = $('.q-pic', host), c = P?.getBoundingClientRect(); if (c?.width && c.bottom > 0) { const i = P.firstElementChild.getBoundingClientRect(), w = i.height * box.w / box.h; qFrom = { im: pic, c, r: { left: i.left + (i.width - w) / 2, top: i.top, width: w } } } else { const o = stage.getBoundingClientRect(), w = o.width * .3, h = w / 1.6, l = o.left + (o.width - w) / 2, t = o.top + (o.height - h) / 2; qFrom = { im: pic, c: { left: l, top: t, right: l + w, bottom: t + h }, r: { left: l - w * .1, top: t - h * .1, width: w * 1.2 } } } }, true);
-  queue = m.openQueue({ host, event: { id: k, name: fullName(s), date: s.date, kind: s.kind, img: picOf(k, 'wide') }, playerName: S.me ? first() : '', reduced, sound: S.set.sound, onSound: B.sound, onDevice: () => B.link(k), onEnter() { queue = null; const to = B.after(k); if (B.ses?.active) B.ses.save(); to === k ? openEvent(k, qFrom, true) : go(to, true) }, onLeave() { queue = null; go('events', true) } });
+  queue = m.openQueue({ host, event: { id: k, name: fullName(s), date: s.date, kind: s.kind, img: picOf(k, 'wide') }, playerName: S.me ? first() : '', reduced, sound: S.set.sound, onSound: B.sound, onDevice: () => B.link(k), onEnter() { queue = null; sent = !qFrom; const to = B.after(k); if (B.ses?.active) B.ses.save(); to === k ? openEvent(k, qFrom, true) : go(to, true) }, onLeave() { queue = null; go('events', true) } });
   const r = $('.q-root', host); if (!r) return; new MutationObserver(() => host.scrollTop = 0).observe(r, { attributes: true, attributeFilter: ['data-view'] }); $('h1', r)?.focus({ preventScroll: true });
 }
 async function openEvent(k, from, swap) {
-  if (reduced || !from?.im?.naturalWidth) return go(k, swap); let { im, c, r, old, sc = 0 } = from; const o = stage.getBoundingClientRect(), art = !!artOf(k);
+  if (reduced || !from?.im?.naturalWidth || mayFilm()) return go(k, swap); let { im, c, r, old, sc = 0 } = from; const o = stage.getBoundingClientRect(), art = !!artOf(k);
   // an event with a picture of its own: that one grows, and then clears for the arena
   if (art) { const w = c.right - c.left, h = c.bottom - c.top, s = Math.max(w / box.w, h / box.h); r = { left: c.left + (w - box.w * s) / 2, top: c.top + (h - box.h * s) / 2, width: box.w * s } }
   opener?.remove(); const box0 = opener = document.createElement('div'); box0.className = 'opener'; box0.setAttribute('aria-hidden', 'true'); const w = document.createElement('div'), g = im.cloneNode(); g.removeAttribute('style'); g.style.width = box.w + 'px'; g.style.height = box.h + 'px'; g.style.objectFit = 'cover'; w.append(g); if (old) { old.inert = true; box0.append(old) } box0.append(w); stage.insertBefore(box0, ui); if (old) old.scrollTop = sc;
   S.opening = true; gsap.set(tags, { opacity: 0 }); go(k, swap); S.opening = false; const v = { t: c.top - o.top, r: o.right - c.right, b: o.bottom - c.bottom, l: c.left - o.left, x: r.left - o.left, y: r.top - o.top, s: r.width / box.w, q: 20 };
   const draw = () => { w.style.clipPath = `inset(${v.t}px ${v.r}px ${v.b}px ${v.l}px round ${v.q}px)`; g.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})` }; draw(); old && gsap.to(old, { opacity: 0, duration: .3 });
   await gsap.to(v, { t: 0, r: 0, b: 0, l: 0, q: 0, x: box.x + T.x, y: box.y + T.y, s: T.s, duration: .95, ease: 'power3.inOut', onUpdate: draw }); await Promise.race([plateP, wait(1500)]); if (art) await gsap.to(box0, { opacity: 0, duration: .5, ease: 'power1.inOut' }); box0.remove(); if (opener === box0) opener = null; if (S.mode === 'aerial') { tagsOn(true, .45); gsap.fromTo(map, { autoAlpha: 0 }, { autoAlpha: 1, duration: .45, overwrite: true }) }
+}
+
+// ---- the entrance: a short film (entrance.js) over the arena that is opened for the first time in this browser. Whoever comes by the address of a section, a seat,
+// the plan or the cart, holds places already, wants less motion or saves data never gets it; if it is not there at once, the arena is
+let film = null, sent = false; const OUTSIDE = BARE.filter(m => m !== 'plan');
+// Mbps, from the files that have come already: the fastest of the larger ones. Safari does not tell how fast the line is. Nothing known (all from the cache): no limit
+const line = () => { const L = performance.getEntriesByType('resource').filter(e => e.transferSize > 4e4 && e.responseEnd > e.responseStart).map(e => e.transferSize / (e.responseEnd - e.responseStart) / 125); return L.length ? Math.max(...L) : 99 };
+function mayFilm() { const c = navigator.connection; return !reduced && !S.finder && !B.lost && !B.busy && !Object.values(S.picks).some(P => P.length) && !K.get('localStorage', 'pa-entrance') && !K.get('sessionStorage', 'pa-late') && !c?.saveData && !/2g|3g/.test(c?.effectiveType) && !(c?.downlink < 2) && line() > 2.5 && !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') }
+function playFilm(again) {
+  const host = document.createElement('div'), t0 = performance.now(), limit = again ? 8000 : 1500; let plateOn = false; host.id = 'film'; host.style.cssText = 'position:fixed;inset:0;z-index:34;background:#000'; body.append(host); plateP.then(() => plateOn = true);
+  // the way out if the film does not start: the browser fades the cover by itself, also while the page is busy with the 3D
+  const out = document.hidden ? null : host.animate?.([{ opacity: 1 }, { opacity: 0 }], { delay: limit, duration: 300, fill: 'forwards' });
+  const me = film = { api: null, close() { if (film !== me) return; film = null; clearTimeout(late); me.api?.destroy(); host.remove(); drawGone() } };   // `on`: the heavy drawing of the taken seats waits until the film moves
+  const miss = () => { me.close(); again ? say('The film did not load. Check your connection and try again.') : K.put('sessionStorage', 'pa-late', 1) }, late = setTimeout(miss, limit);
+  // the picture of the arena comes first, the film never shares the line with it. Not there after 0.9 s: a slow line, and no film
+  const slow = again ? 0 : setTimeout(() => film === me && !plateOn && miss(), 900);
+  Promise.all([load('entrance'), again || plateP]).then(([m]) => {
+    if (film !== me) return; clearTimeout(late); clearTimeout(slow);
+    me.api = m.openEntrance({ host, limit, spent: performance.now() - t0, behind: ['.skip', '.top', 'main', '#foot'].map(s => $(s)), loading: () => wState === 'loading' ? wPct : plateOn ? null : 0, busy: () => B.busy, past: () => out?.playState === 'finished', onLeave(keys) { me.on = true; drawGone(); if (keys) $('h1', ui)?.focus({ preventScroll: true }) },
+      onSeen() { out?.cancel(); setTimeout(() => { me.on = true; drawGone() }, 200); K.put('localStorage', 'pa-entrance', 1); if (S.mode === 'aerial') intent() }, onEnd: why => ['end', 'skip', 'busy', 'stall'].includes(why) ? me.close() : miss() });
+  }).catch(() => film === me && miss());
 }
 
 let painted = '';
@@ -611,6 +632,7 @@ const A = {
  
   bn(d) { S.best.n = +d.n; paint(false) }, by(d) { S.best.by = d.v; paint(false) },
   take(d) { const r = recL[+d.i], at = `${S.show}/${r.sec}`; if (r.suite) { if (inCart(r.sec) || takeSuite(r.seats[0])) { say(`${placeName(r.sec)} is in your cart.`); go(at) } return } if (!B.need(S.show, r.stand ? at + '/stand' : url(r.seats[0]).slice(1))) return; const L = r.stand ? r.seats : r.seats.filter(q => !picked(q)); if (L.length > B.room(S.show)) return full_(); if (r.stand) for (const q of L) step(r.sec, 1); else { picks().push(...L); S.last = r.seats[0]; changed(r.sec) } say(`${things(r.seats)} in your cart, ${isV(r.sec) ? placeName(r.sec) : 'section ' + r.sec}.`); go(`${S.show}/${r.sec}`) },
+  film() { if (film || S.mode !== 'aerial') return; scrollTo(0, 0); playFilm(true) },
   tap(d) { S.tap = d.v; paint(false) }, wide() { S.wide = !S.wide; paint(false); firstFree() }, mapseat(d) { const q = unkey(d.q); if (portrait() && S.row[S.sec] !== q.row) S.row[S.sec] = q.row; if (!mine(q) && !free_(q)) { nope(q); return paint(false) } if (portrait() && !B.may(S.show) && !isBooked(q)) return go(url(q)); if (portrait()) { if (!isBooked(q)) toggle(q); const e = $(`.strip [data-k="s${q.n}"]`, ui); if (e) e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.clientWidth / 2 } else tapSeat(q) }, row(d) { S.row[S.sec] = d.r; const x = $('.rows').scrollLeft; paint(false); $('.rows').scrollLeft = x; firstFree() }, seat(d) { const q = unkey(d.q); if (!mine(q) && !free_(q)) nope(q); else if (!B.may(S.show)) go(url(q)); else toggle(q) },
   drop(d) { toggle(unkey(d.q)) }, choose() { toggle(S.seat) }, both(d) { toggle(unkey(d.q)) },
   pin() { S.pin = S.pin && same(S.pin, S.seat) ? null : S.seat; paint(false); if (S.pin) { shot(S.seat); say(`${name(S.seat)} is kept. Open another seat and compare the two.`) } }, cmp() { S.cmp = true; scene.classList.add('soft'); paint() }, uncmp() { S.cmp = false; paint(); scenes(true) },
@@ -626,7 +648,7 @@ ui.addEventListener('pointerleave', () => hov && hover(null));
 // the seat list is one stop for the keyboard; the arrows walk through it the way it looks
 ui.addEventListener('keydown', e => { const m = e.target.closest('.st'); if (!m || !/^Arrow/.test(e.key)) return; const q = unkey(m.dataset.q), R = SECTIONS[q.sec].rows, K = Object.keys(R), row = { ArrowUp: 1, ArrowDown: -1 }[e.key]; let t; if (row) { const L = R[K[K.indexOf(q.row) + row]]; t = L && L.reduce((a, s) => Math.hypot(s.x - q.x, s.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? s : a) } else t = R[q.row][q.n - 1 + (e.key === 'ArrowLeft' ? 1 : -1)]; e.preventDefault(); e.stopPropagation(); if (t) { m.tabIndex = -1; const n = $(`.st[data-q="${key(t)}"]`, ui); n.tabIndex = 0; n.focus() } });
 document.addEventListener('keydown', e => {
-  if (B.busy) return; if (e.key === 'Escape') { if (S.finder) A.close(); else if (S.mode === 'plan' && S.psec) A.allprices(); else if (bare(S.mode) && S.mode !== 'plan') return; else if (S.cmp) A.uncmp(); else if (S.mode !== 'aerial') location.hash = $('#back').getAttribute('href') }
+  if (B.busy || film) return; if (e.key === 'Escape') { if (S.finder) A.close(); else if (S.mode === 'plan' && S.psec) A.allprices(); else if (bare(S.mode) && S.mode !== 'plan') return; else if (S.cmp) A.uncmp(); else if (S.mode !== 'aerial') location.hash = $('#back').getAttribute('href') }
   if (S.mode === 'seat' && !S.cmp && /^Arrow/.test(e.key) && !e.target.closest('input,select')) { S.look ??= [0, 0]; S.look[0] = Math.max(-1, Math.min(1, S.look[0] + ({ ArrowLeft: .12, ArrowRight: -.12 }[e.key] || 0))); S.look[1] = Math.max(-.4, Math.min(.4, S.look[1] + ({ ArrowUp: .08, ArrowDown: -.08 }[e.key] || 0))); if (live()) { if (!S.near) show2(photo, false, .3); W3.look(...S.look) } else { S.yaw = S.look[0]; drawSeat() } e.preventDefault() }
 });
 
@@ -635,7 +657,8 @@ document.addEventListener('keydown', e => {
 function go(h, replace) { h = h.replace(/^#/, ''); if (replace) { history.replaceState(null, '', '#' + h); route() } else if (location.hash === '#' + h) route(); else { history.pushState(null, '', '#' + h); route() } }
 let booted = false;
 function route() {
-  let hash = location.hash.slice(1); try { hash = decodeURIComponent(hash) } catch { } let [a, b, c] = hash.split('/'), isShow = Object.hasOwn(SHOWS, a), was = { show: S.show, mode: S.mode, sec: S.sec }; let mode = 'aerial', sec = null, seat = null, show = isShow ? a : S.show, note = '';
+  let hash = location.hash.slice(1); try { hash = decodeURIComponent(hash) } catch { } let [a, b, c] = hash.split('/'), isShow = Object.hasOwn(SHOWS, a), typed = hash, was = { show: S.show, mode: S.mode, sec: S.sec }; let mode = 'aerial', sec = null, seat = null, show = isShow ? a : S.show, note = '';
+  film?.close();
   // the gate: whoever has no account, no window or no turn is taken to that step first, whatever address was typed
   let lay = isShow && (b === 'review' ? 'cart' : ['cart', 'checkout'].includes(b) ? b : ''), step_ = lay || (isShow && b === 'line') ? B.step(a) : '', put = h => history.replaceState(null, '', '#' + h); if (step_ === 'line' && !lay) step_ = '';
   if (step_ === 'window') { put(a); B.need(a, lay ? `${a}/${lay}` : a); b = lay = '' } else if (step_ === 'line') { B.want(a, `${a}/${lay}`); put(a + '/line'); b = 'line'; lay = '' } else if (step_ === 'account') { B.want(a, lay ? `${a}/${lay}` : a); put('account'); a = 'account'; b = lay = ''; isShow = false; show = hash.split('/')[0] }
@@ -664,6 +687,7 @@ function route() {
   if (swap && booted) { plan0?.show && plan0.setShow(show); belowShow(); if (W3 && !['aerial', ...BARE].includes(was.mode) && ['section', 'seat'].includes(mode)) gsap.to(veil, { opacity: 1, duration: D(.28), onComplete: async () => { for (let i = 0; W3 && W3.show !== S.show && !lacks.has(S.show) && i < 200; i++) { await stageFor(S.show); if (W3 && W3.show !== S.show) await wait(40) } allStates(); states(S.sec || '203'); gsap.to(veil, { opacity: 0, duration: D(.7), delay: D(.1) }) } }); else if (W3) { stageFor(show); allStates() } }
   if (['section', 'seat', 'aerial'].includes(mode) && (booted || mode !== 'aerial')) mode === 'aerial' ? soon() : intent();
   if (booted || mode !== 'aerial') scenes(!booted, BARE.includes(was.mode) || (swap && mode === 'aerial')); if (note) say(note); if (mode === 'profile') B.profile(S.tab); if (lay) B[lay](show);
+  if (mode === 'aerial' && typed === show && !lay && (!booted || OUTSIDE.includes(was.mode)) && !sent && mayFilm()) playFilm(); sent = false;   // sent: the address of a line that is over led here by itself
   booted = true;
 }
 const allStates = () => { setSuites(); if (W3) for (const id of ORDER) W3.setStates(id, (row, n) => state3(seatOf(id, row, n))) };
@@ -682,7 +706,7 @@ function levels() {
 function buildBelow() {
   $('#below').innerHTML = `<section class="sec" aria-labelledby="h-lv"><h2 id="h-lv">What each level sees.</h2><p class="lede" id="lvd"></p><div class="lv"><div id="lvl"></div><div class="pw"><div class="pics" id="pics"></div><div class="cap" id="cap"></div></div></div></section>
   <section class="sec" aria-labelledby="h-plan"><div class="pt"><div><h2 id="h-plan">Every price on one plan.</h2><p class="lede" id="pld"></p><p id="plb" style="margin-top:26px"></p></div><a id="plt" aria-hidden="true" tabindex="-1"></a></div></section>`;
-  $('#foot').innerHTML = `<div><a class="brand" href="#home">${$('.brand svg').outerHTML}<span>Phoebe’s Arena</span></a><nav aria-label="Footer"><a href="#events">All events</a><a href="#profile/tickets">My tickets</a></nav></div><div><p>This is a demo. Phoebe’s Arena and its events are samples, and so are the prices and the places left.</p><p>Nothing is sold here and no payment is taken. Your account, tickets and receipts stay in this browser and are sent nowhere. Distances are measured in a straight line.</p></div>`;
+  $('#foot').innerHTML = `<div><a class="brand" href="#home">${$('.brand svg').outerHTML}<span>Phoebe’s Arena</span></a><nav aria-label="Footer"><a href="#events">All events</a><a href="#profile/tickets">My tickets</a><button data-act="film">Watch the entrance</button></nav></div><div><p>This is a demo. Phoebe’s Arena and its events are samples, and so are the prices and the places left.</p><p>Nothing is sold here and no payment is taken. Your account, tickets and receipts stay in this browser and are sent nowhere. Distances are measured in a straight line.</p></div>`;
   below = true; belowShow(); viewsP.then(levels);
   if (window.ScrollTrigger && !reduced) { for (const e of $$('.sec h2,.lv,#plt')) gsap.from(e, { y: 46, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: e, start: 'top 92%', once: true } }); gsap.to(scene, { yPercent: 14, ease: 'none', scrollTrigger: { trigger: '#stage', start: 'top top', end: 'bottom top', scrub: true, onLeaveBack: s => gsap.set(scene, { clearProps: 'transform' }) } }) }
 }

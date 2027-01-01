@@ -4,10 +4,12 @@
 //                   pa-known     the same after logging out, so that coming back takes one code
 //                   pa-orders    [{no, id, at, show, owner, holder, method, fees, items: [{id, kind, section, row, n, entry, price, img, note, code, resale}]}]
 //                   pa-settings  {email: {methods, preferred, sound, motion, reminders}}
+//                   pa-entrance  the entrance film was seen or skipped
 //                   pa-scores    best scores of the games      pa-open-...  the one open window of an account (access.js)
 //                   pa-tickets   bookings of earlier versions: read once, turned into orders, then removed
 //   sessionStorage  pa-line      places in line {event: {s, t, in}}      pa-picks, pa-hold  the cart and when it ends
 //                   pa-want      where to go on after the account or the line      pa-link  the link of a place, the same until it changes
+//                   pa-late    the entrance film did not start in time, so it is not tried again in this visit
 //                   pa-turned  how pending seats ended      pa-draft  half an account form
 // A browser that keeps nothing, or is full, still works: the page then holds the true copy until it is closed.
 const mem = {}, own = {}, L = 'localStorage', S = 'sessionStorage';

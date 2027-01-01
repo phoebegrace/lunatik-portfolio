@@ -1,0 +1,10 @@
+/* the entrance film (entrance.js). The host itself is placed by app.js */
+#film{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.e-film{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .3s ease-in-out;pointer-events:none}.e-film.e-on{opacity:1}
+.e-film :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.e-film video{background:none}
+.e-skip{position:absolute;right:max(var(--edge),env(safe-area-inset-right));bottom:max(28px,calc(env(safe-area-inset-bottom) + 16px));height:52px;min-width:104px;padding:0 28px;border-radius:16px;background:rgba(15,17,22,.82);color:var(--ink);font-weight:600;font-size:16px;letter-spacing:-.005em;transition:background-color .25s}
+.e-skip:focus-visible{outline:none}.e-keys .e-skip:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:16px}
+@media (hover:hover){.e-skip:hover{background:rgba(44,48,60,.92)}}
+.e-load{position:absolute;left:50%;bottom:max(28px,calc(env(safe-area-inset-bottom) + 16px));transform:translateX(-50%);height:52px;padding:0 18px;display:flex;align-items:center;gap:14px;font-size:14px;border-radius:16px;background:rgba(15,17,22,.82);white-space:nowrap}
+.e-load i{width:110px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.e-load b{display:block;height:100%;width:100%;background:var(--ac);border-radius:3px;transform-origin:0 0;transform:scaleX(.04);transition:transform .4s}
+@media (max-width:480px){.e-load{left:var(--edge);transform:none}.e-load i{width:72px}}

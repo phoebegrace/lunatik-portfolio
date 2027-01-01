@@ -17,8 +17,8 @@ const mem = {}, full = {};                                                      
 const load = (box, k) => { if (full[k]) return JSON.parse(mem[k]); try { return JSON.parse(window[box].getItem(k)) } catch { return mem[k] ? JSON.parse(mem[k]) : null } };
 const keep = (box, k, v) => { mem[k] = JSON.stringify(v); try { window[box].setItem(k, mem[k]); full[k] = false } catch { full[k] = true } };
 // the places in line live in store.js, so that the page can ask for them without loading the games
-export { setPlace, dropPlace, placeOf, passed, inLine } from './store.js?v=3';
-import { places, setPlace } from './store.js?v=3';
+export { setPlace, dropPlace, placeOf, passed, inLine } from './store.js?v=4';
+import { places, setPlace } from './store.js?v=4';
 
 export const GAMES = ['wave', 'match', 'throw'], CAP = 10;
 export const cleanName = s => [...String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').replace(/\p{M}{3,}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 14).join('').trim();
