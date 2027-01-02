@@ -1,0 +1,3278 @@
+{
+ "version": 1,
+ "about": "units = size in table units (the work table is 750 x 265). Draw a picture with its anchor on the given x,y at units*scale pixels. Shadows are already in the pictures. states = file of each state; all states of one picture have the same size and anchor, so they can be crossfaded. first = needed for day 1.",
+ "pixels_per_unit": 3.6,
+ "bytes_total": 5237770,
+ "bytes_first": 2736174,
+ "table": [
+  750,
+  265
+ ],
+ "scene_note": "draw in this order; x,y = table units of the anchor; w = scale factor against 'units' (1 = as exported). Pan and plate food: add the offset in food_slots to the pan or plate centre.",
+ "scene": [
+  {
+   "p": "bg-kitchen",
+   "x": 375,
+   "y": 132.5
+  },
+  {
+   "p": "tray",
+   "slot": "warmer",
+   "x": 30.5,
+   "y": 32
+  },
+  {
+   "p": "tray",
+   "slot": "raw7",
+   "x": 95.5,
+   "y": 32
+  },
+  {
+   "p": "tray",
+   "slot": "raw5",
+   "x": 30.5,
+   "y": 99
+  },
+  {
+   "p": "tray",
+   "slot": "raw6",
+   "x": 95.5,
+   "y": 99
+  },
+  {
+   "p": "tray",
+   "slot": "raw3",
+   "x": 30.5,
+   "y": 166
+  },
+  {
+   "p": "tray",
+   "slot": "raw4",
+   "x": 95.5,
+   "y": 166
+  },
+  {
+   "p": "tray",
+   "slot": "raw1",
+   "x": 30.5,
+   "y": 233
+  },
+  {
+   "p": "tray",
+   "slot": "raw2",
+   "x": 95.5,
+   "y": 233
+  },
+  {
+   "p": "tub-pipino",
+   "slot": "pipino",
+   "x": 274,
+   "y": 58
+  },
+  {
+   "p": "tub-atchara",
+   "slot": "atchara",
+   "x": 492,
+   "y": 58
+  },
+  {
+   "p": "flame-big",
+   "slot": "kawaliA",
+   "x": 216,
+   "y": 223
+  },
+  {
+   "p": "flame-big",
+   "slot": "kawaliB",
+   "x": 550,
+   "y": 223
+  },
+  {
+   "p": "flame-small",
+   "slot": "egg_pan",
+   "x": 186,
+   "y": 77.5
+  },
+  {
+   "p": "flame-small",
+   "slot": "burner3",
+   "x": 580,
+   "y": 77.5
+  },
+  {
+   "p": "kawali-black",
+   "slot": "kawaliA",
+   "x": 216,
+   "y": 192
+  },
+  {
+   "p": "kawali-alu",
+   "slot": "kawaliB",
+   "x": 550,
+   "y": 192
+  },
+  {
+   "p": "pan-egg",
+   "slot": "egg_pan",
+   "x": 186,
+   "y": 57.5
+  },
+  {
+   "p": "pan-rice",
+   "slot": "burner3",
+   "x": 580,
+   "y": 57.5
+  },
+  {
+   "p": "plate",
+   "slot": "plateA",
+   "x": 385,
+   "y": 66.5
+  },
+  {
+   "p": "plate",
+   "slot": "plateB",
+   "x": 385,
+   "y": 200.5
+  },
+  {
+   "p": "ricepot",
+   "slot": "rice_pot",
+   "x": 695,
+   "y": 212
+  },
+  {
+   "p": "drink",
+   "slot": "drink1",
+   "x": 666.5,
+   "y": 38
+  },
+  {
+   "p": "drink",
+   "slot": "drink2",
+   "x": 723.5,
+   "y": 38
+  },
+  {
+   "p": "drink",
+   "slot": "drink3",
+   "x": 666.5,
+   "y": 118
+  },
+  {
+   "p": "drink",
+   "slot": "drink4",
+   "x": 722.5,
+   "y": 119
+  }
+ ],
+ "food_slots": {
+  "kawaliA": {
+   "centre": [
+    215,
+    201
+   ],
+   "oil_ellipse": [
+    52,
+    43
+   ],
+   "one": [
+    [
+     0,
+     0
+    ]
+   ],
+   "two": [
+    [
+     -20,
+     -10
+    ],
+    [
+     20,
+     11
+    ]
+   ],
+   "two_scale": 0.8
+  },
+  "kawaliB": {
+   "centre": [
+    550,
+    201
+   ],
+   "oil_ellipse": [
+    51,
+    42
+   ],
+   "one": [
+    [
+     0,
+     0
+    ]
+   ],
+   "two": [
+    [
+     -20,
+     -10
+    ],
+    [
+     20,
+     11
+    ]
+   ],
+   "two_scale": 0.8
+  },
+  "egg_pan": {
+   "centre": [
+    187,
+    62
+   ],
+   "oil_ellipse": [
+    42,
+    35
+   ],
+   "one": [
+    [
+     0,
+     0
+    ]
+   ],
+   "two": [
+    [
+     -15,
+     -8
+    ],
+    [
+     15,
+     10
+    ]
+   ],
+   "two_scale": 0.78
+  },
+  "burner3": {
+   "centre": [
+    580,
+    62
+   ],
+   "oil_ellipse": [
+    42,
+    35
+   ],
+   "one": [
+    [
+     0,
+     0
+    ]
+   ],
+   "two": [
+    [
+     -15,
+     -8
+    ],
+    [
+     15,
+     10
+    ]
+   ],
+   "two_scale": 0.78
+  },
+  "plate": {
+   "centreA": [
+    383,
+    65.5
+   ],
+   "centreB": [
+    383,
+    199.5
+   ],
+   "egg": [
+    22,
+    -20
+   ],
+   "egg2": [
+    2,
+    -30
+   ],
+   "rice": [
+    -26,
+    -13
+   ],
+   "rice2": [
+    -44,
+    8
+   ],
+   "main": [
+    18,
+    19
+   ],
+   "garnish-pipino": [
+    -25,
+    27
+   ],
+   "garnish-atchara": [
+    43,
+    14
+   ],
+   "cup-suka": [
+    62,
+    50
+   ]
+  }
+ },
+ "customers_note": "customer pictures stand on the counter edge; their cut necks must always be covered by the tarp: phone tarp height 1.25 x, desktop 3.9 x the layout tarp height; customers 1.06 x (phone) and 0.88 x (desktop) of the customer field height.",
+ "pictures": {
+  "bangus-pan": {
+   "name": "bangus-pan",
+   "kind": "pan-food",
+   "file": "bangus-pan_raw.webp",
+   "states": {
+    "raw": "bangus-pan_raw.webp",
+    "half": "bangus-pan_half.webp",
+    "right": "bangus-pan_right.webp",
+    "burnt": "bangus-pan_burnt.webp"
+   },
+   "size": [
+    411,
+    399
+   ],
+   "units": [
+    82.2,
+    79.8
+   ],
+   "anchor": [
+    0.4818,
+    0.4812
+   ],
+   "credit": [
+    "bangus"
+   ],
+   "first": false,
+   "bytes": 131932,
+   "food": "bangus"
+  },
+  "bangus-plate": {
+   "name": "bangus-plate",
+   "kind": "plate-food",
+   "file": "bangus-plate_half.webp",
+   "states": {
+    "half": "bangus-plate_half.webp",
+    "right": "bangus-plate_right.webp",
+    "burnt": "bangus-plate_burnt.webp"
+   },
+   "size": [
+    383,
+    359
+   ],
+   "units": [
+    76.6,
+    71.8
+   ],
+   "anchor": [
+    0.4804,
+    0.4903
+   ],
+   "credit": [
+    "bangus"
+   ],
+   "first": false,
+   "bytes": 88360,
+   "food": "bangus"
+  },
+  "bg-kitchen": {
+   "name": "bg-kitchen",
+   "kind": "scene",
+   "file": "bg-kitchen.webp",
+   "states": {
+    "base": "bg-kitchen.webp"
+   },
+   "size": [
+    2904,
+    990
+   ],
+   "units": [
+    880,
+    300.0
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 118500
+  },
+  "bottle-cola": {
+   "name": "bottle-cola",
+   "kind": "drink",
+   "file": "bottle-cola_full.webp",
+   "states": {
+    "full": "bottle-cola_full.webp",
+    "open": "bottle-cola_open.webp"
+   },
+   "size": [
+    147,
+    314
+   ],
+   "units": [
+    40.83,
+    87.22
+   ],
+   "anchor": [
+    0.3197,
+    0.5255
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 14474,
+   "food": "cola",
+   "note": "full = with cap, open = cap off and a straw"
+  },
+  "bottle-lemonlime": {
+   "name": "bottle-lemonlime",
+   "kind": "drink",
+   "file": "bottle-lemonlime_full.webp",
+   "states": {
+    "full": "bottle-lemonlime_full.webp",
+    "open": "bottle-lemonlime_open.webp"
+   },
+   "size": [
+    144,
+    314
+   ],
+   "units": [
+    40.0,
+    87.22
+   ],
+   "anchor": [
+    0.3056,
+    0.5255
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 14140,
+   "food": "lemonlime",
+   "note": "full = with cap, open = cap off and a straw"
+  },
+  "bottle-orange": {
+   "name": "bottle-orange",
+   "kind": "drink",
+   "file": "bottle-orange_full.webp",
+   "states": {
+    "full": "bottle-orange_full.webp",
+    "open": "bottle-orange_open.webp"
+   },
+   "size": [
+    144,
+    314
+   ],
+   "units": [
+    40.0,
+    87.22
+   ],
+   "anchor": [
+    0.3056,
+    0.5255
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 15198,
+   "food": "orange",
+   "note": "full = with cap, open = cap off and a straw"
+  },
+  "cornedbeef-pan": {
+   "name": "cornedbeef-pan",
+   "kind": "pan-food",
+   "file": "cornedbeef-pan_raw.webp",
+   "states": {
+    "raw": "cornedbeef-pan_raw.webp",
+    "half": "cornedbeef-pan_half.webp",
+    "right": "cornedbeef-pan_right.webp",
+    "burnt": "cornedbeef-pan_burnt.webp"
+   },
+   "size": [
+    378,
+    305
+   ],
+   "units": [
+    75.6,
+    61.0
+   ],
+   "anchor": [
+    0.4841,
+    0.4918
+   ],
+   "credit": [
+    "cornedbeef"
+   ],
+   "first": false,
+   "bytes": 109978,
+   "food": "cornedbeef"
+  },
+  "cornedbeef-plate": {
+   "name": "cornedbeef-plate",
+   "kind": "plate-food",
+   "file": "cornedbeef-plate_half.webp",
+   "states": {
+    "half": "cornedbeef-plate_half.webp",
+    "right": "cornedbeef-plate_right.webp",
+    "burnt": "cornedbeef-plate_burnt.webp"
+   },
+   "size": [
+    327,
+    267
+   ],
+   "units": [
+    65.4,
+    53.4
+   ],
+   "anchor": [
+    0.4679,
+    0.4494
+   ],
+   "credit": [
+    "cornedbeef"
+   ],
+   "first": false,
+   "bytes": 62802,
+   "food": "cornedbeef"
+  },
+  "cornedbeef2-pan": {
+   "name": "cornedbeef2-pan",
+   "kind": "pan-food",
+   "file": "cornedbeef2-pan_raw.webp",
+   "states": {
+    "raw": "cornedbeef2-pan_raw.webp",
+    "half": "cornedbeef2-pan_half.webp",
+    "right": "cornedbeef2-pan_right.webp",
+    "burnt": "cornedbeef2-pan_burnt.webp"
+   },
+   "size": [
+    378,
+    311
+   ],
+   "units": [
+    75.6,
+    62.2
+   ],
+   "anchor": [
+    0.4815,
+    0.4662
+   ],
+   "credit": [
+    "cornedbeef"
+   ],
+   "first": false,
+   "bytes": 117554,
+   "food": "cornedbeef2"
+  },
+  "counter": {
+   "name": "counter",
+   "kind": "strip",
+   "file": "counter.webp",
+   "states": {
+    "base": "counter.webp"
+   },
+   "size": [
+    2880,
+    150
+   ],
+   "units": [
+    2880,
+    150
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 17956,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "cup-kape": {
+   "name": "cup-kape",
+   "kind": "drink",
+   "file": "cup-kape_full.webp",
+   "states": {
+    "full": "cup-kape_full.webp",
+    "half": "cup-kape_half.webp",
+    "empty": "cup-kape_empty.webp"
+   },
+   "size": [
+    177,
+    195
+   ],
+   "units": [
+    49.17,
+    54.17
+   ],
+   "anchor": [
+    0.4294,
+    0.4718
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 21572,
+   "food": "kape",
+   "note": "the cup served to the customer; pot-barako stands on the table"
+  },
+  "cup-suka": {
+   "name": "cup-suka",
+   "kind": "plate-food",
+   "file": "cup-suka.webp",
+   "states": {
+    "base": "cup-suka.webp"
+   },
+   "size": [
+    176,
+    175
+   ],
+   "units": [
+    35.2,
+    35.0
+   ],
+   "anchor": [
+    0.4602,
+    0.4686
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 7270
+  },
+  "customer-ate-cross": {
+   "name": "customer-ate-cross",
+   "kind": "customer",
+   "file": "customer-ate-cross.webp",
+   "states": {
+    "base": "customer-ate-cross.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 22936,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-ate-drum": {
+   "name": "customer-ate-drum",
+   "kind": "customer",
+   "file": "customer-ate-drum.webp",
+   "states": {
+    "base": "customer-ate-drum.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 31990,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-ate-hip": {
+   "name": "customer-ate-hip",
+   "kind": "customer",
+   "file": "customer-ate-hip.webp",
+   "states": {
+    "base": "customer-ate-hip.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 30194,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-ate-phone": {
+   "name": "customer-ate-phone",
+   "kind": "customer",
+   "file": "customer-ate-phone.webp",
+   "states": {
+    "base": "customer-ate-phone.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 29750,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-ate": {
+   "name": "customer-ate",
+   "kind": "customer",
+   "file": "customer-ate.webp",
+   "states": {
+    "base": "customer-ate.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 33474,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-kuya-cross": {
+   "name": "customer-kuya-cross",
+   "kind": "customer",
+   "file": "customer-kuya-cross.webp",
+   "states": {
+    "base": "customer-kuya-cross.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 25454,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-kuya-drum": {
+   "name": "customer-kuya-drum",
+   "kind": "customer",
+   "file": "customer-kuya-drum.webp",
+   "states": {
+    "base": "customer-kuya-drum.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 35244,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-kuya-hip": {
+   "name": "customer-kuya-hip",
+   "kind": "customer",
+   "file": "customer-kuya-hip.webp",
+   "states": {
+    "base": "customer-kuya-hip.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 33258,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-kuya-phone": {
+   "name": "customer-kuya-phone",
+   "kind": "customer",
+   "file": "customer-kuya-phone.webp",
+   "states": {
+    "base": "customer-kuya-phone.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 30450,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-kuya": {
+   "name": "customer-kuya",
+   "kind": "customer",
+   "file": "customer-kuya.webp",
+   "states": {
+    "base": "customer-kuya.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 36466,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-nanay-cross": {
+   "name": "customer-nanay-cross",
+   "kind": "customer",
+   "file": "customer-nanay-cross.webp",
+   "states": {
+    "base": "customer-nanay-cross.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 28312,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-nanay-drum": {
+   "name": "customer-nanay-drum",
+   "kind": "customer",
+   "file": "customer-nanay-drum.webp",
+   "states": {
+    "base": "customer-nanay-drum.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 35750,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-nanay-hip": {
+   "name": "customer-nanay-hip",
+   "kind": "customer",
+   "file": "customer-nanay-hip.webp",
+   "states": {
+    "base": "customer-nanay-hip.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 36846,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-nanay-phone": {
+   "name": "customer-nanay-phone",
+   "kind": "customer",
+   "file": "customer-nanay-phone.webp",
+   "states": {
+    "base": "customer-nanay-phone.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 31986,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "customer-nanay": {
+   "name": "customer-nanay",
+   "kind": "customer",
+   "file": "customer-nanay.webp",
+   "states": {
+    "base": "customer-nanay.webp"
+   },
+   "size": [
+    859,
+    700
+   ],
+   "units": [
+    859,
+    700
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 38254,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "egg-pan": {
+   "name": "egg-pan",
+   "kind": "pan-food",
+   "file": "egg-pan_raw.webp",
+   "states": {
+    "raw": "egg-pan_raw.webp",
+    "half": "egg-pan_half.webp",
+    "right": "egg-pan_right.webp",
+    "luto": "egg-pan_luto.webp",
+    "burnt": "egg-pan_burnt.webp"
+   },
+   "size": [
+    369,
+    349
+   ],
+   "units": [
+    73.8,
+    69.8
+   ],
+   "anchor": [
+    0.4824,
+    0.4785
+   ],
+   "credit": [
+    "egg"
+   ],
+   "first": true,
+   "bytes": 134182,
+   "food": "egg",
+   "note": "right = malasado (runny yolk), luto = firm yolk"
+  },
+  "egg-plate": {
+   "name": "egg-plate",
+   "kind": "plate-food",
+   "file": "egg-plate_half.webp",
+   "states": {
+    "half": "egg-plate_half.webp",
+    "right": "egg-plate_right.webp",
+    "luto": "egg-plate_luto.webp",
+    "burnt": "egg-plate_burnt.webp"
+   },
+   "size": [
+    351,
+    325
+   ],
+   "units": [
+    70.2,
+    65.0
+   ],
+   "anchor": [
+    0.4701,
+    0.4523
+   ],
+   "credit": [
+    "egg"
+   ],
+   "first": true,
+   "bytes": 80966,
+   "food": "egg",
+   "note": "right = malasado (runny yolk), luto = firm yolk"
+  },
+  "egg2-pan": {
+   "name": "egg2-pan",
+   "kind": "pan-food",
+   "file": "egg2-pan_raw.webp",
+   "states": {
+    "raw": "egg2-pan_raw.webp",
+    "half": "egg2-pan_half.webp",
+    "right": "egg2-pan_right.webp",
+    "luto": "egg2-pan_luto.webp",
+    "burnt": "egg2-pan_burnt.webp"
+   },
+   "size": [
+    407,
+    315
+   ],
+   "units": [
+    81.4,
+    63.0
+   ],
+   "anchor": [
+    0.4889,
+    0.4825
+   ],
+   "credit": [
+    "egg2"
+   ],
+   "first": true,
+   "bytes": 131036,
+   "food": "egg",
+   "note": "right = malasado (runny yolk), luto = firm yolk"
+  },
+  "egg2-plate": {
+   "name": "egg2-plate",
+   "kind": "plate-food",
+   "file": "egg2-plate_half.webp",
+   "states": {
+    "half": "egg2-plate_half.webp",
+    "right": "egg2-plate_right.webp",
+    "luto": "egg2-plate_luto.webp",
+    "burnt": "egg2-plate_burnt.webp"
+   },
+   "size": [
+    373,
+    293
+   ],
+   "units": [
+    74.6,
+    58.6
+   ],
+   "anchor": [
+    0.4638,
+    0.4505
+   ],
+   "credit": [
+    "egg2"
+   ],
+   "first": true,
+   "bytes": 76156,
+   "food": "egg",
+   "note": "right = malasado (runny yolk), luto = firm yolk"
+  },
+  "eggcrack": {
+   "name": "eggcrack",
+   "kind": "fx",
+   "file": "eggcrack_crack.webp",
+   "states": {
+    "crack": "eggcrack_crack.webp",
+    "open": "eggcrack_open.webp",
+    "empty": "eggcrack_empty.webp"
+   },
+   "size": [
+    298,
+    212
+   ],
+   "units": [
+    59.6,
+    42.4
+   ],
+   "anchor": [
+    0.4933,
+    0.4811
+   ],
+   "credit": [
+    "egg"
+   ],
+   "first": true,
+   "bytes": 22242,
+   "note": "held in the air over the pan: cracked, opened with the egg falling, empty shells; no shadow"
+  },
+  "estante": {
+   "name": "estante",
+   "kind": "strip",
+   "file": "estante.webp",
+   "states": {
+    "base": "estante.webp"
+   },
+   "size": [
+    461,
+    520
+   ],
+   "units": [
+    461,
+    520
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 43988,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "flame-big": {
+   "name": "flame-big",
+   "kind": "flame",
+   "file": "flame-big_1.webp",
+   "states": {
+    "1": "flame-big_1.webp",
+    "2": "flame-big_2.webp",
+    "3": "flame-big_3.webp",
+    "4": "flame-big_4.webp"
+   },
+   "size": [
+    376,
+    333
+   ],
+   "units": [
+    163.48,
+    144.78
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "credit": [
+    "flame"
+   ],
+   "first": true,
+   "bytes": 112178,
+   "note": "show frames 1-4 in turn, about 10 per second"
+  },
+  "flame-small": {
+   "name": "flame-small",
+   "kind": "flame",
+   "file": "flame-small_1.webp",
+   "states": {
+    "1": "flame-small_1.webp",
+    "2": "flame-small_2.webp",
+    "3": "flame-small_3.webp",
+    "4": "flame-small_4.webp"
+   },
+   "size": [
+    257,
+    227
+   ],
+   "units": [
+    111.74,
+    98.7
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "credit": [
+    "flame"
+   ],
+   "first": true,
+   "bytes": 68556,
+   "note": "show frames 1-4 in turn, about 10 per second"
+  },
+  "garlic-pan": {
+   "name": "garlic-pan",
+   "kind": "pan-food",
+   "file": "garlic-pan_pale.webp",
+   "states": {
+    "pale": "garlic-pan_pale.webp",
+    "gold": "garlic-pan_gold.webp",
+    "brown": "garlic-pan_brown.webp",
+    "burnt": "garlic-pan_burnt.webp"
+   },
+   "size": [
+    348,
+    264
+   ],
+   "units": [
+    69.6,
+    52.8
+   ],
+   "anchor": [
+    0.5086,
+    0.4886
+   ],
+   "credit": [
+    "garlic"
+   ],
+   "first": true,
+   "bytes": 128180,
+   "food": "garlic"
+  },
+  "garnish-atchara": {
+   "name": "garnish-atchara",
+   "kind": "plate-food",
+   "file": "garnish-atchara.webp",
+   "states": {
+    "base": "garnish-atchara.webp"
+   },
+   "size": [
+    181,
+    153
+   ],
+   "units": [
+    36.2,
+    30.6
+   ],
+   "anchor": [
+    0.442,
+    0.4118
+   ],
+   "credit": [
+    "atchara"
+   ],
+   "first": false,
+   "bytes": 7938
+  },
+  "garnish-calamansi": {
+   "name": "garnish-calamansi",
+   "kind": "plate-food",
+   "file": "garnish-calamansi.webp",
+   "states": {
+    "base": "garnish-calamansi.webp"
+   },
+   "size": [
+    128,
+    120
+   ],
+   "units": [
+    25.6,
+    24.0
+   ],
+   "anchor": [
+    0.4375,
+    0.4
+   ],
+   "credit": [
+    "bangus"
+   ],
+   "first": false,
+   "bytes": 3818
+  },
+  "garnish-pipino": {
+   "name": "garnish-pipino",
+   "kind": "plate-food",
+   "file": "garnish-pipino.webp",
+   "states": {
+    "base": "garnish-pipino.webp"
+   },
+   "size": [
+    272,
+    176
+   ],
+   "units": [
+    54.4,
+    35.2
+   ],
+   "anchor": [
+    0.4559,
+    0.4432
+   ],
+   "credit": [
+    "cucumber",
+    "tomato"
+   ],
+   "first": true,
+   "bytes": 9064
+  },
+  "glass-buko": {
+   "name": "glass-buko",
+   "kind": "drink",
+   "file": "glass-buko_full.webp",
+   "states": {
+    "full": "glass-buko_full.webp",
+    "half": "glass-buko_half.webp",
+    "empty": "glass-buko_empty.webp"
+   },
+   "size": [
+    172,
+    269
+   ],
+   "units": [
+    47.78,
+    74.72
+   ],
+   "anchor": [
+    0.3779,
+    0.4647
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 32406,
+   "food": "buko"
+  },
+  "glass-calamansi": {
+   "name": "glass-calamansi",
+   "kind": "drink",
+   "file": "glass-calamansi_full.webp",
+   "states": {
+    "full": "glass-calamansi_full.webp",
+    "half": "glass-calamansi_half.webp",
+    "empty": "glass-calamansi_empty.webp"
+   },
+   "size": [
+    172,
+    269
+   ],
+   "units": [
+    47.78,
+    74.72
+   ],
+   "anchor": [
+    0.3779,
+    0.4647
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 33402,
+   "food": "calamansi"
+  },
+  "glass-gulaman": {
+   "name": "glass-gulaman",
+   "kind": "drink",
+   "file": "glass-gulaman_full.webp",
+   "states": {
+    "full": "glass-gulaman_full.webp",
+    "half": "glass-gulaman_half.webp",
+    "empty": "glass-gulaman_empty.webp"
+   },
+   "size": [
+    172,
+    269
+   ],
+   "units": [
+    47.78,
+    74.72
+   ],
+   "anchor": [
+    0.3779,
+    0.4647
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 37516,
+   "food": "gulaman"
+  },
+  "glass-icedtea": {
+   "name": "glass-icedtea",
+   "kind": "drink",
+   "file": "glass-icedtea_full.webp",
+   "states": {
+    "full": "glass-icedtea_full.webp",
+    "half": "glass-icedtea_half.webp",
+    "empty": "glass-icedtea_empty.webp"
+   },
+   "size": [
+    172,
+    269
+   ],
+   "units": [
+    47.78,
+    74.72
+   ],
+   "anchor": [
+    0.3779,
+    0.4647
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 34962,
+   "food": "icedtea"
+  },
+  "glass-melon": {
+   "name": "glass-melon",
+   "kind": "drink",
+   "file": "glass-melon_full.webp",
+   "states": {
+    "full": "glass-melon_full.webp",
+    "half": "glass-melon_half.webp",
+    "empty": "glass-melon_empty.webp"
+   },
+   "size": [
+    172,
+    269
+   ],
+   "units": [
+    47.78,
+    74.72
+   ],
+   "anchor": [
+    0.3779,
+    0.4647
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 34882,
+   "food": "melon"
+  },
+  "hotdog-pan": {
+   "name": "hotdog-pan",
+   "kind": "pan-food",
+   "file": "hotdog-pan_raw.webp",
+   "states": {
+    "raw": "hotdog-pan_raw.webp",
+    "half": "hotdog-pan_half.webp",
+    "right": "hotdog-pan_right.webp",
+    "burnt": "hotdog-pan_burnt.webp"
+   },
+   "size": [
+    326,
+    255
+   ],
+   "units": [
+    65.2,
+    51.0
+   ],
+   "anchor": [
+    0.4601,
+    0.4471
+   ],
+   "credit": [
+    "hotdog"
+   ],
+   "first": false,
+   "bytes": 72226,
+   "food": "hotdog"
+  },
+  "hotdog-piece1": {
+   "name": "hotdog-piece1",
+   "kind": "piece",
+   "file": "hotdog-piece1_raw.webp",
+   "states": {
+    "raw": "hotdog-piece1_raw.webp",
+    "half": "hotdog-piece1_half.webp",
+    "right": "hotdog-piece1_right.webp",
+    "burnt": "hotdog-piece1_burnt.webp"
+   },
+   "size": [
+    85,
+    136
+   ],
+   "units": [
+    17.0,
+    27.2
+   ],
+   "anchor": [
+    0.4824,
+    0.5
+   ],
+   "credit": [
+    "hotdog"
+   ],
+   "first": false,
+   "bytes": 10218,
+   "food": "hotdog"
+  },
+  "hotdog-piece2": {
+   "name": "hotdog-piece2",
+   "kind": "piece",
+   "file": "hotdog-piece2_raw.webp",
+   "states": {
+    "raw": "hotdog-piece2_raw.webp",
+    "half": "hotdog-piece2_half.webp",
+    "right": "hotdog-piece2_right.webp",
+    "burnt": "hotdog-piece2_burnt.webp"
+   },
+   "size": [
+    86,
+    136
+   ],
+   "units": [
+    17.2,
+    27.2
+   ],
+   "anchor": [
+    0.4884,
+    0.5
+   ],
+   "credit": [
+    "hotdog"
+   ],
+   "first": false,
+   "bytes": 10774,
+   "food": "hotdog"
+  },
+  "hotdog-plate": {
+   "name": "hotdog-plate",
+   "kind": "plate-food",
+   "file": "hotdog-plate_half.webp",
+   "states": {
+    "half": "hotdog-plate_half.webp",
+    "right": "hotdog-plate_right.webp",
+    "burnt": "hotdog-plate_burnt.webp"
+   },
+   "size": [
+    319,
+    254
+   ],
+   "units": [
+    63.8,
+    50.8
+   ],
+   "anchor": [
+    0.4608,
+    0.4528
+   ],
+   "credit": [
+    "hotdog"
+   ],
+   "first": false,
+   "bytes": 51930,
+   "food": "hotdog"
+  },
+  "kawali-alu": {
+   "name": "kawali-alu",
+   "kind": "pan",
+   "file": "kawali-alu.webp",
+   "states": {
+    "base": "kawali-alu.webp"
+   },
+   "size": [
+    711,
+    603
+   ],
+   "units": [
+    197.5,
+    167.5
+   ],
+   "anchor": [
+    0.4662,
+    0.4303
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 53784
+  },
+  "kawali-black": {
+   "name": "kawali-black",
+   "kind": "pan",
+   "file": "kawali-black.webp",
+   "states": {
+    "base": "kawali-black.webp"
+   },
+   "size": [
+    756,
+    603
+   ],
+   "units": [
+    210.0,
+    167.5
+   ],
+   "anchor": [
+    0.498,
+    0.4303
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 45094
+  },
+  "longganisa-pan": {
+   "name": "longganisa-pan",
+   "kind": "pan-food",
+   "file": "longganisa-pan_raw.webp",
+   "states": {
+    "raw": "longganisa-pan_raw.webp",
+    "half": "longganisa-pan_half.webp",
+    "right": "longganisa-pan_right.webp",
+    "burnt": "longganisa-pan_burnt.webp"
+   },
+   "size": [
+    278,
+    330
+   ],
+   "units": [
+    55.6,
+    66.0
+   ],
+   "anchor": [
+    0.4712,
+    0.4545
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": false,
+   "bytes": 76832,
+   "food": "longganisa"
+  },
+  "longganisa-piece1": {
+   "name": "longganisa-piece1",
+   "kind": "piece",
+   "file": "longganisa-piece1_raw.webp",
+   "states": {
+    "raw": "longganisa-piece1_raw.webp",
+    "half": "longganisa-piece1_half.webp",
+    "right": "longganisa-piece1_right.webp",
+    "burnt": "longganisa-piece1_burnt.webp"
+   },
+   "size": [
+    232,
+    119
+   ],
+   "units": [
+    46.4,
+    23.8
+   ],
+   "anchor": [
+    0.4957,
+    0.5042
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": false,
+   "bytes": 17828,
+   "food": "longganisa"
+  },
+  "longganisa-piece2": {
+   "name": "longganisa-piece2",
+   "kind": "piece",
+   "file": "longganisa-piece2_raw.webp",
+   "states": {
+    "raw": "longganisa-piece2_raw.webp",
+    "half": "longganisa-piece2_half.webp",
+    "right": "longganisa-piece2_right.webp",
+    "burnt": "longganisa-piece2_burnt.webp"
+   },
+   "size": [
+    232,
+    78
+   ],
+   "units": [
+    46.4,
+    15.6
+   ],
+   "anchor": [
+    0.4957,
+    0.5
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": false,
+   "bytes": 13526,
+   "food": "longganisa"
+  },
+  "longganisa-plate": {
+   "name": "longganisa-plate",
+   "kind": "plate-food",
+   "file": "longganisa-plate_half.webp",
+   "states": {
+    "half": "longganisa-plate_half.webp",
+    "right": "longganisa-plate_right.webp",
+    "burnt": "longganisa-plate_burnt.webp"
+   },
+   "size": [
+    388,
+    208
+   ],
+   "units": [
+    77.6,
+    41.6
+   ],
+   "anchor": [
+    0.4794,
+    0.4663
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": false,
+   "bytes": 57154,
+   "food": "longganisa"
+  },
+  "luncheon-pan": {
+   "name": "luncheon-pan",
+   "kind": "pan-food",
+   "file": "luncheon-pan_raw.webp",
+   "states": {
+    "raw": "luncheon-pan_raw.webp",
+    "half": "luncheon-pan_half.webp",
+    "right": "luncheon-pan_right.webp",
+    "burnt": "luncheon-pan_burnt.webp"
+   },
+   "size": [
+    314,
+    299
+   ],
+   "units": [
+    62.8,
+    59.8
+   ],
+   "anchor": [
+    0.4841,
+    0.4749
+   ],
+   "credit": [
+    "luncheon"
+   ],
+   "first": false,
+   "bytes": 83970,
+   "food": "luncheon"
+  },
+  "luncheon-piece1": {
+   "name": "luncheon-piece1",
+   "kind": "piece",
+   "file": "luncheon-piece1_raw.webp",
+   "states": {
+    "raw": "luncheon-piece1_raw.webp",
+    "half": "luncheon-piece1_half.webp",
+    "right": "luncheon-piece1_right.webp",
+    "burnt": "luncheon-piece1_burnt.webp"
+   },
+   "size": [
+    127,
+    200
+   ],
+   "units": [
+    25.4,
+    40.0
+   ],
+   "anchor": [
+    0.4961,
+    0.5
+   ],
+   "credit": [
+    "luncheon"
+   ],
+   "first": false,
+   "bytes": 30750,
+   "food": "luncheon"
+  },
+  "luncheon-piece2": {
+   "name": "luncheon-piece2",
+   "kind": "piece",
+   "file": "luncheon-piece2_raw.webp",
+   "states": {
+    "raw": "luncheon-piece2_raw.webp",
+    "half": "luncheon-piece2_half.webp",
+    "right": "luncheon-piece2_right.webp",
+    "burnt": "luncheon-piece2_burnt.webp"
+   },
+   "size": [
+    127,
+    200
+   ],
+   "units": [
+    25.4,
+    40.0
+   ],
+   "anchor": [
+    0.4961,
+    0.5
+   ],
+   "credit": [
+    "luncheon"
+   ],
+   "first": false,
+   "bytes": 22590,
+   "food": "luncheon"
+  },
+  "luncheon-plate": {
+   "name": "luncheon-plate",
+   "kind": "plate-food",
+   "file": "luncheon-plate_half.webp",
+   "states": {
+    "half": "luncheon-plate_half.webp",
+    "right": "luncheon-plate_right.webp",
+    "burnt": "luncheon-plate_burnt.webp"
+   },
+   "size": [
+    335,
+    317
+   ],
+   "units": [
+    67.0,
+    63.4
+   ],
+   "anchor": [
+    0.4716,
+    0.4574
+   ],
+   "credit": [
+    "luncheon"
+   ],
+   "first": false,
+   "bytes": 61562,
+   "food": "luncheon"
+  },
+  "manok-pan": {
+   "name": "manok-pan",
+   "kind": "pan-food",
+   "file": "manok-pan_raw.webp",
+   "states": {
+    "raw": "manok-pan_raw.webp",
+    "half": "manok-pan_half.webp",
+    "right": "manok-pan_right.webp",
+    "burnt": "manok-pan_burnt.webp"
+   },
+   "size": [
+    410,
+    339
+   ],
+   "units": [
+    82.0,
+    67.8
+   ],
+   "anchor": [
+    0.4951,
+    0.4307
+   ],
+   "credit": [
+    "manok"
+   ],
+   "first": false,
+   "bytes": 96098,
+   "food": "manok"
+  },
+  "manok-piece1": {
+   "name": "manok-piece1",
+   "kind": "piece",
+   "file": "manok-piece1_raw.webp",
+   "states": {
+    "raw": "manok-piece1_raw.webp",
+    "half": "manok-piece1_half.webp",
+    "right": "manok-piece1_right.webp",
+    "burnt": "manok-piece1_burnt.webp"
+   },
+   "size": [
+    152,
+    141
+   ],
+   "units": [
+    30.4,
+    28.2
+   ],
+   "anchor": [
+    0.4934,
+    0.4965
+   ],
+   "credit": [
+    "manok"
+   ],
+   "first": false,
+   "bytes": 15484,
+   "food": "manok"
+  },
+  "manok-piece2": {
+   "name": "manok-piece2",
+   "kind": "piece",
+   "file": "manok-piece2_raw.webp",
+   "states": {
+    "raw": "manok-piece2_raw.webp",
+    "half": "manok-piece2_half.webp",
+    "right": "manok-piece2_right.webp",
+    "burnt": "manok-piece2_burnt.webp"
+   },
+   "size": [
+    152,
+    205
+   ],
+   "units": [
+    30.4,
+    41.0
+   ],
+   "anchor": [
+    0.4934,
+    0.4976
+   ],
+   "credit": [
+    "manok"
+   ],
+   "first": false,
+   "bytes": 22576,
+   "food": "manok"
+  },
+  "manok-piece3": {
+   "name": "manok-piece3",
+   "kind": "piece",
+   "file": "manok-piece3_raw.webp",
+   "states": {
+    "raw": "manok-piece3_raw.webp",
+    "half": "manok-piece3_half.webp",
+    "right": "manok-piece3_right.webp",
+    "burnt": "manok-piece3_burnt.webp"
+   },
+   "size": [
+    152,
+    240
+   ],
+   "units": [
+    30.4,
+    48.0
+   ],
+   "anchor": [
+    0.4934,
+    0.5
+   ],
+   "credit": [
+    "manok"
+   ],
+   "first": false,
+   "bytes": 24892,
+   "food": "manok"
+  },
+  "manok-plate": {
+   "name": "manok-plate",
+   "kind": "plate-food",
+   "file": "manok-plate_half.webp",
+   "states": {
+    "half": "manok-plate_half.webp",
+    "right": "manok-plate_right.webp",
+    "burnt": "manok-plate_burnt.webp"
+   },
+   "size": [
+    367,
+    306
+   ],
+   "units": [
+    73.4,
+    61.2
+   ],
+   "anchor": [
+    0.4823,
+    0.4314
+   ],
+   "credit": [
+    "manok"
+   ],
+   "first": false,
+   "bytes": 63634,
+   "food": "manok"
+  },
+  "pan-egg": {
+   "name": "pan-egg",
+   "kind": "pan",
+   "file": "pan-egg.webp",
+   "states": {
+    "base": "pan-egg.webp"
+   },
+   "size": [
+    542,
+    431
+   ],
+   "units": [
+    150.56,
+    119.72
+   ],
+   "anchor": [
+    0.4991,
+    0.4571
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 27302
+  },
+  "pan-rice": {
+   "name": "pan-rice",
+   "kind": "pan",
+   "file": "pan-rice.webp",
+   "states": {
+    "base": "pan-rice.webp"
+   },
+   "size": [
+    502,
+    412
+   ],
+   "units": [
+    139.44,
+    114.44
+   ],
+   "anchor": [
+    0.4592,
+    0.4296
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 32658
+  },
+  "peg": {
+   "name": "peg",
+   "kind": "strip",
+   "file": "peg.webp",
+   "states": {
+    "base": "peg.webp"
+   },
+   "size": [
+    44,
+    200
+   ],
+   "units": [
+    44,
+    200
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 1114,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "plate": {
+   "name": "plate",
+   "kind": "plate",
+   "file": "plate.webp",
+   "states": {
+    "base": "plate.webp"
+   },
+   "size": [
+    619,
+    547
+   ],
+   "units": [
+    171.94,
+    151.94
+   ],
+   "anchor": [
+    0.4564,
+    0.458
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 34846
+  },
+  "porkchop-pan": {
+   "name": "porkchop-pan",
+   "kind": "pan-food",
+   "file": "porkchop-pan_raw.webp",
+   "states": {
+    "raw": "porkchop-pan_raw.webp",
+    "half": "porkchop-pan_half.webp",
+    "right": "porkchop-pan_right.webp",
+    "burnt": "porkchop-pan_burnt.webp"
+   },
+   "size": [
+    419,
+    348
+   ],
+   "units": [
+    83.8,
+    69.6
+   ],
+   "anchor": [
+    0.4773,
+    0.4943
+   ],
+   "credit": [
+    "porkchop"
+   ],
+   "first": false,
+   "bytes": 118120,
+   "food": "porkchop"
+  },
+  "porkchop-plate": {
+   "name": "porkchop-plate",
+   "kind": "plate-food",
+   "file": "porkchop-plate_half.webp",
+   "states": {
+    "half": "porkchop-plate_half.webp",
+    "right": "porkchop-plate_right.webp",
+    "burnt": "porkchop-plate_burnt.webp"
+   },
+   "size": [
+    375,
+    307
+   ],
+   "units": [
+    75.0,
+    61.4
+   ],
+   "anchor": [
+    0.4667,
+    0.4723
+   ],
+   "credit": [
+    "porkchop"
+   ],
+   "first": false,
+   "bytes": 74784,
+   "food": "porkchop"
+  },
+  "pot-barako": {
+   "name": "pot-barako",
+   "kind": "drink",
+   "file": "pot-barako_full.webp",
+   "states": {
+    "full": "pot-barako_full.webp"
+   },
+   "size": [
+    228,
+    227
+   ],
+   "units": [
+    63.33,
+    63.06
+   ],
+   "anchor": [
+    0.4496,
+    0.3833
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 9450
+  },
+  "rice-cup1": {
+   "name": "rice-cup1",
+   "kind": "plate-food",
+   "file": "rice-cup1_done.webp",
+   "states": {
+    "done": "rice-cup1_done.webp"
+   },
+   "size": [
+    365,
+    365
+   ],
+   "units": [
+    73.0,
+    73.0
+   ],
+   "anchor": [
+    0.4301,
+    0.4301
+   ],
+   "credit": [
+    "sinangag"
+   ],
+   "first": true,
+   "bytes": 22420,
+   "food": "sinangag"
+  },
+  "rice-cup2": {
+   "name": "rice-cup2",
+   "kind": "plate-food",
+   "file": "rice-cup2_done.webp",
+   "states": {
+    "done": "rice-cup2_done.webp"
+   },
+   "size": [
+    370,
+    368
+   ],
+   "units": [
+    74.0,
+    73.6
+   ],
+   "anchor": [
+    0.4378,
+    0.4293
+   ],
+   "credit": [
+    "sinangag"
+   ],
+   "first": true,
+   "bytes": 22770,
+   "food": "sinangag"
+  },
+  "rice-cup3": {
+   "name": "rice-cup3",
+   "kind": "plate-food",
+   "file": "rice-cup3_done.webp",
+   "states": {
+    "done": "rice-cup3_done.webp"
+   },
+   "size": [
+    367,
+    363
+   ],
+   "units": [
+    73.4,
+    72.6
+   ],
+   "anchor": [
+    0.4332,
+    0.4298
+   ],
+   "credit": [
+    "sinangag"
+   ],
+   "first": true,
+   "bytes": 22170,
+   "food": "sinangag"
+  },
+  "ricepot-empty": {
+   "name": "ricepot-empty",
+   "kind": "rice",
+   "file": "ricepot-empty.webp",
+   "states": {
+    "base": "ricepot-empty.webp"
+   },
+   "size": [
+    431,
+    463
+   ],
+   "units": [
+    119.72,
+    128.61
+   ],
+   "anchor": [
+    0.4629,
+    0.5011
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 26730
+  },
+  "ricepot": {
+   "name": "ricepot",
+   "kind": "rice",
+   "file": "ricepot_0.webp",
+   "states": {
+    "0": "ricepot_0.webp",
+    "1": "ricepot_1.webp",
+    "2": "ricepot_2.webp",
+    "3": "ricepot_3.webp",
+    "4": "ricepot_4.webp"
+   },
+   "size": [
+    431,
+    463
+   ],
+   "units": [
+    119.72,
+    128.61
+   ],
+   "anchor": [
+    0.464,
+    0.5011
+   ],
+   "credit": [
+    "sinangag"
+   ],
+   "first": true,
+   "bytes": 163470,
+   "note": "state = how full: 0 empty, 4 full"
+  },
+  "sinangag-pan": {
+   "name": "sinangag-pan",
+   "kind": "pan-food",
+   "file": "sinangag-pan_done.webp",
+   "states": {
+    "white": "sinangag-pan_white.webp",
+    "half": "sinangag-pan_half.webp",
+    "done": "sinangag-pan_done.webp",
+    "dark": "sinangag-pan_dark.webp",
+    "burnt": "sinangag-pan_burnt.webp"
+   },
+   "size": [
+    374,
+    324
+   ],
+   "units": [
+    89.05,
+    77.14
+   ],
+   "anchor": [
+    0.4786,
+    0.4784
+   ],
+   "credit": [
+    "sinangag",
+    "whiterice"
+   ],
+   "first": true,
+   "bytes": 133918,
+   "food": "sinangag",
+   "note": "white rice just put in, half fried, done, dark, burnt; picture 2 is the same rice after a toss"
+  },
+  "sinangag2-pan": {
+   "name": "sinangag2-pan",
+   "kind": "pan-food",
+   "file": "sinangag2-pan_done.webp",
+   "states": {
+    "white": "sinangag2-pan_white.webp",
+    "half": "sinangag2-pan_half.webp",
+    "done": "sinangag2-pan_done.webp",
+    "dark": "sinangag2-pan_dark.webp",
+    "burnt": "sinangag2-pan_burnt.webp"
+   },
+   "size": [
+    343,
+    329
+   ],
+   "units": [
+    81.67,
+    78.33
+   ],
+   "anchor": [
+    0.4577,
+    0.459
+   ],
+   "credit": [
+    "sinangag",
+    "whiterice"
+   ],
+   "first": true,
+   "bytes": 133110,
+   "food": "sinangag",
+   "note": "white rice just put in, half fried, done, dark, burnt; picture 2 is the same rice after a toss"
+  },
+  "smoke-pan": {
+   "name": "smoke-pan",
+   "kind": "anim",
+   "first": true,
+   "credit": [],
+   "frames": 16,
+   "fps": 9,
+   "size": [
+    176,
+    234
+   ],
+   "units": [
+    120,
+    160
+   ],
+   "anchor": [
+    0.5,
+    0.94
+   ],
+   "ppu": 1.467,
+   "file": "smoke-pan.webp",
+   "states": {
+    "base": "smoke-pan.webp"
+   },
+   "bytes": 162290,
+   "note": "strip of 16 frames side by side, loops; draw frame i from x=i*size[0]; cross-fade neighbours for a slower flow; anchor is the middle of the food"
+  },
+  "steam-cup": {
+   "name": "steam-cup",
+   "kind": "anim",
+   "first": true,
+   "credit": [],
+   "frames": 16,
+   "fps": 9,
+   "size": [
+    110,
+    146
+   ],
+   "units": [
+    42,
+    56
+   ],
+   "anchor": [
+    0.5,
+    0.94
+   ],
+   "ppu": 2.619,
+   "file": "steam-cup.webp",
+   "states": {
+    "base": "steam-cup.webp"
+   },
+   "bytes": 34172,
+   "note": "strip of 16 frames side by side, loops; draw frame i from x=i*size[0]; cross-fade neighbours for a slower flow; anchor is the middle of the food"
+  },
+  "steam-pan": {
+   "name": "steam-pan",
+   "kind": "anim",
+   "first": true,
+   "credit": [],
+   "frames": 16,
+   "fps": 9,
+   "size": [
+    176,
+    234
+   ],
+   "units": [
+    110,
+    147
+   ],
+   "anchor": [
+    0.5,
+    0.94
+   ],
+   "ppu": 1.6,
+   "file": "steam-pan.webp",
+   "states": {
+    "base": "steam-pan.webp"
+   },
+   "bytes": 128558,
+   "note": "strip of 16 frames side by side, loops; draw frame i from x=i*size[0]; cross-fade neighbours for a slower flow; anchor is the middle of the food"
+  },
+  "steam-pot": {
+   "name": "steam-pot",
+   "kind": "anim",
+   "first": true,
+   "credit": [],
+   "frames": 16,
+   "fps": 9,
+   "size": [
+    176,
+    234
+   ],
+   "units": [
+    120,
+    160
+   ],
+   "anchor": [
+    0.5,
+    0.94
+   ],
+   "ppu": 1.467,
+   "file": "steam-pot.webp",
+   "states": {
+    "base": "steam-pot.webp"
+   },
+   "bytes": 119350,
+   "note": "strip of 16 frames side by side, loops; draw frame i from x=i*size[0]; cross-fade neighbours for a slower flow; anchor is the middle of the food"
+  },
+  "street-phone": {
+   "name": "street-phone",
+   "kind": "strip",
+   "file": "street-phone.webp",
+   "states": {
+    "base": "street-phone.webp"
+   },
+   "size": [
+    2400,
+    268
+   ],
+   "units": [
+    2400,
+    268
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [
+    "street"
+   ],
+   "first": true,
+   "bytes": 23646
+  },
+  "street-wide": {
+   "name": "street-wide",
+   "kind": "strip",
+   "file": "street-wide.webp",
+   "states": {
+    "base": "street-wide.webp"
+   },
+   "size": [
+    2400,
+    640
+   ],
+   "units": [
+    2400,
+    640
+   ],
+   "anchor": [
+    0.5,
+    1
+   ],
+   "credit": [
+    "street"
+   ],
+   "first": true,
+   "bytes": 55180
+  },
+  "tapa-pan": {
+   "name": "tapa-pan",
+   "kind": "pan-food",
+   "file": "tapa-pan_raw.webp",
+   "states": {
+    "raw": "tapa-pan_raw.webp",
+    "half": "tapa-pan_half.webp",
+    "right": "tapa-pan_right.webp",
+    "burnt": "tapa-pan_burnt.webp"
+   },
+   "size": [
+    391,
+    330
+   ],
+   "units": [
+    78.2,
+    66.0
+   ],
+   "anchor": [
+    0.4987,
+    0.4727
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": true,
+   "bytes": 134452,
+   "food": "tapa"
+  },
+  "tapa-piece1": {
+   "name": "tapa-piece1",
+   "kind": "piece",
+   "file": "tapa-piece1_raw.webp",
+   "states": {
+    "raw": "tapa-piece1_raw.webp",
+    "half": "tapa-piece1_half.webp",
+    "right": "tapa-piece1_right.webp",
+    "burnt": "tapa-piece1_burnt.webp"
+   },
+   "size": [
+    182,
+    155
+   ],
+   "units": [
+    36.4,
+    31.0
+   ],
+   "anchor": [
+    0.4973,
+    0.4968
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": false,
+   "bytes": 25808,
+   "food": "tapa"
+  },
+  "tapa-piece2": {
+   "name": "tapa-piece2",
+   "kind": "piece",
+   "file": "tapa-piece2_raw.webp",
+   "states": {
+    "raw": "tapa-piece2_raw.webp",
+    "half": "tapa-piece2_half.webp",
+    "right": "tapa-piece2_right.webp",
+    "burnt": "tapa-piece2_burnt.webp"
+   },
+   "size": [
+    182,
+    161
+   ],
+   "units": [
+    36.4,
+    32.2
+   ],
+   "anchor": [
+    0.4973,
+    0.4969
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": false,
+   "bytes": 26552,
+   "food": "tapa"
+  },
+  "tapa-piece3": {
+   "name": "tapa-piece3",
+   "kind": "piece",
+   "file": "tapa-piece3_raw.webp",
+   "states": {
+    "raw": "tapa-piece3_raw.webp",
+    "half": "tapa-piece3_half.webp",
+    "right": "tapa-piece3_right.webp",
+    "burnt": "tapa-piece3_burnt.webp"
+   },
+   "size": [
+    182,
+    159
+   ],
+   "units": [
+    36.4,
+    31.8
+   ],
+   "anchor": [
+    0.4973,
+    0.4969
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": false,
+   "bytes": 24798,
+   "food": "tapa"
+  },
+  "tapa-piece4": {
+   "name": "tapa-piece4",
+   "kind": "piece",
+   "file": "tapa-piece4_raw.webp",
+   "states": {
+    "raw": "tapa-piece4_raw.webp",
+    "half": "tapa-piece4_half.webp",
+    "right": "tapa-piece4_right.webp",
+    "burnt": "tapa-piece4_burnt.webp"
+   },
+   "size": [
+    182,
+    208
+   ],
+   "units": [
+    36.4,
+    41.6
+   ],
+   "anchor": [
+    0.4973,
+    0.4952
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": false,
+   "bytes": 35662,
+   "food": "tapa"
+  },
+  "tapa-piece5": {
+   "name": "tapa-piece5",
+   "kind": "piece",
+   "file": "tapa-piece5_raw.webp",
+   "states": {
+    "raw": "tapa-piece5_raw.webp",
+    "half": "tapa-piece5_half.webp",
+    "right": "tapa-piece5_right.webp",
+    "burnt": "tapa-piece5_burnt.webp"
+   },
+   "size": [
+    182,
+    131
+   ],
+   "units": [
+    36.4,
+    26.2
+   ],
+   "anchor": [
+    0.4973,
+    0.5038
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": false,
+   "bytes": 22622,
+   "food": "tapa"
+  },
+  "tapa-plate": {
+   "name": "tapa-plate",
+   "kind": "plate-food",
+   "file": "tapa-plate_half.webp",
+   "states": {
+    "half": "tapa-plate_half.webp",
+    "right": "tapa-plate_right.webp",
+    "burnt": "tapa-plate_burnt.webp"
+   },
+   "size": [
+    344,
+    287
+   ],
+   "units": [
+    68.8,
+    57.4
+   ],
+   "anchor": [
+    0.4884,
+    0.4948
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": true,
+   "bytes": 71838,
+   "food": "tapa"
+  },
+  "tarp": {
+   "name": "tarp",
+   "kind": "strip",
+   "file": "tarp.webp",
+   "states": {
+    "base": "tarp.webp"
+   },
+   "size": [
+    2880,
+    220
+   ],
+   "units": [
+    2880,
+    220
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 22524,
+   "note": "sized by the screen strip, units are picture pixels"
+  },
+  "tocino-pan": {
+   "name": "tocino-pan",
+   "kind": "pan-food",
+   "file": "tocino-pan_raw.webp",
+   "states": {
+    "raw": "tocino-pan_raw.webp",
+    "half": "tocino-pan_half.webp",
+    "right": "tocino-pan_right.webp",
+    "burnt": "tocino-pan_burnt.webp"
+   },
+   "size": [
+    370,
+    298
+   ],
+   "units": [
+    74.0,
+    59.6
+   ],
+   "anchor": [
+    0.4757,
+    0.5067
+   ],
+   "credit": [
+    "tocino"
+   ],
+   "first": false,
+   "bytes": 105380,
+   "food": "tocino"
+  },
+  "tocino-piece1": {
+   "name": "tocino-piece1",
+   "kind": "piece",
+   "file": "tocino-piece1_raw.webp",
+   "states": {
+    "raw": "tocino-piece1_raw.webp",
+    "half": "tocino-piece1_half.webp",
+    "right": "tocino-piece1_right.webp",
+    "burnt": "tocino-piece1_burnt.webp"
+   },
+   "size": [
+    182,
+    166
+   ],
+   "units": [
+    36.4,
+    33.2
+   ],
+   "anchor": [
+    0.4973,
+    0.5
+   ],
+   "credit": [
+    "tocino"
+   ],
+   "first": false,
+   "bytes": 24390,
+   "food": "tocino"
+  },
+  "tocino-piece2": {
+   "name": "tocino-piece2",
+   "kind": "piece",
+   "file": "tocino-piece2_raw.webp",
+   "states": {
+    "raw": "tocino-piece2_raw.webp",
+    "half": "tocino-piece2_half.webp",
+    "right": "tocino-piece2_right.webp",
+    "burnt": "tocino-piece2_burnt.webp"
+   },
+   "size": [
+    182,
+    158
+   ],
+   "units": [
+    36.4,
+    31.6
+   ],
+   "anchor": [
+    0.4973,
+    0.5
+   ],
+   "credit": [
+    "tocino"
+   ],
+   "first": false,
+   "bytes": 25288,
+   "food": "tocino"
+  },
+  "tocino-piece3": {
+   "name": "tocino-piece3",
+   "kind": "piece",
+   "file": "tocino-piece3_raw.webp",
+   "states": {
+    "raw": "tocino-piece3_raw.webp",
+    "half": "tocino-piece3_half.webp",
+    "right": "tocino-piece3_right.webp",
+    "burnt": "tocino-piece3_burnt.webp"
+   },
+   "size": [
+    182,
+    108
+   ],
+   "units": [
+    36.4,
+    21.6
+   ],
+   "anchor": [
+    0.4973,
+    0.4907
+   ],
+   "credit": [
+    "tocino"
+   ],
+   "first": false,
+   "bytes": 21448,
+   "food": "tocino"
+  },
+  "tocino-piece4": {
+   "name": "tocino-piece4",
+   "kind": "piece",
+   "file": "tocino-piece4_raw.webp",
+   "states": {
+    "raw": "tocino-piece4_raw.webp",
+    "half": "tocino-piece4_half.webp",
+    "right": "tocino-piece4_right.webp",
+    "burnt": "tocino-piece4_burnt.webp"
+   },
+   "size": [
+    182,
+    92
+   ],
+   "units": [
+    36.4,
+    18.4
+   ],
+   "anchor": [
+    0.4973,
+    0.5
+   ],
+   "credit": [
+    "tocino"
+   ],
+   "first": false,
+   "bytes": 19128,
+   "food": "tocino"
+  },
+  "tocino-plate": {
+   "name": "tocino-plate",
+   "kind": "plate-food",
+   "file": "tocino-plate_half.webp",
+   "states": {
+    "half": "tocino-plate_half.webp",
+    "right": "tocino-plate_right.webp",
+    "burnt": "tocino-plate_burnt.webp"
+   },
+   "size": [
+    347,
+    270
+   ],
+   "units": [
+    69.4,
+    54.0
+   ],
+   "anchor": [
+    0.4899,
+    0.4593
+   ],
+   "credit": [
+    "tocino"
+   ],
+   "first": false,
+   "bytes": 62118,
+   "food": "tocino"
+  },
+  "tray-bangus": {
+   "name": "tray-bangus",
+   "kind": "tray",
+   "file": "tray-bangus.webp",
+   "states": {
+    "base": "tray-bangus.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "bangus"
+   ],
+   "first": false,
+   "bytes": 19240
+  },
+  "tray-cornedbeef": {
+   "name": "tray-cornedbeef",
+   "kind": "tray",
+   "file": "tray-cornedbeef.webp",
+   "states": {
+    "base": "tray-cornedbeef.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "cornedbeef"
+   ],
+   "first": false,
+   "bytes": 21162
+  },
+  "tray-egg": {
+   "name": "tray-egg",
+   "kind": "tray",
+   "file": "tray-egg.webp",
+   "states": {
+    "base": "tray-egg.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": true,
+   "bytes": 14042
+  },
+  "tray-empty": {
+   "name": "tray-empty",
+   "kind": "tray",
+   "file": "tray-empty.webp",
+   "states": {
+    "base": "tray-empty.webp"
+   },
+   "size": [
+    263,
+    288
+   ],
+   "units": [
+    73.06,
+    80.0
+   ],
+   "anchor": [
+    0.481,
+    0.5035
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 10346
+  },
+  "tray-hotdog": {
+   "name": "tray-hotdog",
+   "kind": "tray",
+   "file": "tray-hotdog.webp",
+   "states": {
+    "base": "tray-hotdog.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "hotdog"
+   ],
+   "first": false,
+   "bytes": 17392
+  },
+  "tray-longganisa": {
+   "name": "tray-longganisa",
+   "kind": "tray",
+   "file": "tray-longganisa.webp",
+   "states": {
+    "base": "tray-longganisa.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": false,
+   "bytes": 16298
+  },
+  "tray-luncheon": {
+   "name": "tray-luncheon",
+   "kind": "tray",
+   "file": "tray-luncheon.webp",
+   "states": {
+    "base": "tray-luncheon.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "luncheon"
+   ],
+   "first": false,
+   "bytes": 16650
+  },
+  "tray-manok": {
+   "name": "tray-manok",
+   "kind": "tray",
+   "file": "tray-manok.webp",
+   "states": {
+    "base": "tray-manok.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "manok"
+   ],
+   "first": false,
+   "bytes": 17420
+  },
+  "tray-porkchop": {
+   "name": "tray-porkchop",
+   "kind": "tray",
+   "file": "tray-porkchop.webp",
+   "states": {
+    "base": "tray-porkchop.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "porkchop"
+   ],
+   "first": false,
+   "bytes": 19760
+  },
+  "tray-rice": {
+   "name": "tray-rice",
+   "kind": "tray",
+   "file": "tray-rice.webp",
+   "states": {
+    "base": "tray-rice.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "whiterice"
+   ],
+   "first": true,
+   "bytes": 16400
+  },
+  "tray-tapa": {
+   "name": "tray-tapa",
+   "kind": "tray",
+   "file": "tray-tapa.webp",
+   "states": {
+    "base": "tray-tapa.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": true,
+   "bytes": 20726
+  },
+  "tray-tocino": {
+   "name": "tray-tocino",
+   "kind": "tray",
+   "file": "tray-tocino.webp",
+   "states": {
+    "base": "tray-tocino.webp"
+   },
+   "size": [
+    308,
+    337
+   ],
+   "units": [
+    73.33,
+    80.24
+   ],
+   "anchor": [
+    0.4838,
+    0.4955
+   ],
+   "credit": [
+    "tocino"
+   ],
+   "first": false,
+   "bytes": 23344
+  },
+  "tub-atchara": {
+   "name": "tub-atchara",
+   "kind": "tub",
+   "file": "tub-atchara.webp",
+   "states": {
+    "base": "tub-atchara.webp"
+   },
+   "size": [
+    239,
+    448
+   ],
+   "units": [
+    66.39,
+    124.44
+   ],
+   "anchor": [
+    0.4603,
+    0.5
+   ],
+   "credit": [
+    "atchara"
+   ],
+   "first": false,
+   "bytes": 18326
+  },
+  "tub-pipino": {
+   "name": "tub-pipino",
+   "kind": "tub",
+   "file": "tub-pipino.webp",
+   "states": {
+    "base": "tub-pipino.webp"
+   },
+   "size": [
+    239,
+    448
+   ],
+   "units": [
+    66.39,
+    124.44
+   ],
+   "anchor": [
+    0.4603,
+    0.5
+   ],
+   "credit": [
+    "cucumber",
+    "tomato"
+   ],
+   "first": true,
+   "bytes": 16104
+  }
+ }
+}

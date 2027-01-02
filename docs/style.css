@@ -109,6 +109,7 @@ h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:-.02em;heigh
 .chrome span{margin-left:.6rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chrome .seg{margin-left:auto}
 .seg{display:flex;background:#ffffff1f;border-radius:99px;padding:3px}
+.seg[hidden]{display:none}
 .seg button{min-height:34px;padding:0 .9rem;border:0;border-radius:99px;background:none;color:inherit;font:500 .8rem "DM Sans",sans-serif;cursor:pointer}
 .seg [aria-pressed=true]{background:#fff;color:#111}
 .screen{position:relative;aspect-ratio:16/10;background:#000;display:grid;place-items:center;overflow:hidden}

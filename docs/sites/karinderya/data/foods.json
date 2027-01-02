@@ -1,0 +1,238 @@
+{
+ "note": "Words and small facts of every dish and drink. Pictures come from img/index.json: a main <id> is offered only if tray-<id>, <id>-pan and <id>-plate exist there; a drink only if one of its pictures exists. cup = served with a little vinegar cup.",
+ "mains": {
+  "tapa": {
+   "say": "tapsilog",
+   "label": "Tapa",
+   "cup": true
+  },
+  "hotdog": {
+   "say": "hotsilog",
+   "label": "Hotdog"
+  },
+  "longganisa": {
+   "say": "longsilog",
+   "label": "Longganisa"
+  },
+  "tocino": {
+   "say": "tocilog",
+   "label": "Tocino"
+  },
+  "bangus": {
+   "say": "bangsilog",
+   "label": "Bangus",
+   "cup": true
+  },
+  "manok": {
+   "say": "chicksilog",
+   "label": "Manok"
+  },
+  "porkchop": {
+   "say": "porksilog",
+   "label": "Pork chop",
+   "cup": true
+  },
+  "luncheon": {
+   "say": "luncheon meat silog",
+   "label": "Luncheon meat"
+  },
+  "cornedbeef": {
+   "say": "cornsilog",
+   "label": "Corned beef"
+  },
+  "danggit": {
+   "say": "dangsilog",
+   "label": "Danggit",
+   "cup": true
+  },
+  "sisig": {
+   "say": "sisilog",
+   "label": "Sisig"
+  },
+  "adobo": {
+   "say": "adosilog",
+   "label": "Adobo"
+  },
+  "bistek": {
+   "say": "bisteksilog",
+   "label": "Bistek"
+  },
+  "lechon": {
+   "say": "lechsilog",
+   "label": "Lechon",
+   "cup": true
+  },
+  "ham": {
+   "say": "hamsilog",
+   "label": "Ham"
+  },
+  "daing": {
+   "say": "daingsilog",
+   "label": "Daing",
+   "cup": true
+  },
+  "embutido": {
+   "say": "embusilog",
+   "label": "Embutido"
+  },
+  "bacon": {
+   "say": "baconsilog",
+   "label": "Bacon"
+  },
+  "chorizo": {
+   "say": "chosilog",
+   "label": "Chorizo"
+  }
+ },
+ "drinks": {
+  "cola": {
+   "pics": [
+    "bottle-cola"
+   ],
+   "say": "isang cola"
+  },
+  "orange": {
+   "pics": [
+    "bottle-orange"
+   ],
+   "say": "isang orange"
+  },
+  "lemonlime": {
+   "pics": [
+    "bottle-lemonlime",
+    "bottle-lime"
+   ],
+   "say": "isang lemon-lime"
+  },
+  "gulaman": {
+   "pics": [
+    "glass-gulaman",
+    "jar-gulaman",
+    "pitcher-gulaman",
+    "cup-gulaman"
+   ],
+   "say": "sago't gulaman",
+   "short": "Gulaman"
+  },
+  "kape": {
+   "pics": [
+    "pot-barako",
+    "cup-barako",
+    "pot-kape",
+    "cup-kape"
+   ],
+   "glass": [
+    "cup-kape",
+    "cup-barako",
+    "mug-kape",
+    "glass-kape"
+   ],
+   "say": "kape",
+   "short": "Barako"
+  },
+  "calamansi": {
+   "pics": [
+    "glass-calamansi",
+    "jar-calamansi",
+    "pitcher-calamansi",
+    "cup-calamansi"
+   ],
+   "say": "calamansi juice",
+   "short": "Calamansi"
+  },
+  "icedtea": {
+   "pics": [
+    "glass-icedtea",
+    "jar-icedtea",
+    "pitcher-icedtea",
+    "cup-icedtea"
+   ],
+   "say": "iced tea"
+  },
+  "buko": {
+   "pics": [
+    "glass-buko",
+    "jar-buko",
+    "pitcher-buko",
+    "cup-buko"
+   ],
+   "say": "buko juice",
+   "short": "Buko"
+  },
+  "melon": {
+   "pics": [
+    "glass-melon",
+    "jar-melon",
+    "pitcher-melon",
+    "cup-melon"
+   ],
+   "say": "melon juice",
+   "short": "Melon"
+  }
+ },
+ "regulars": [
+  {
+   "id": "ruben",
+   "name": "Mang Ruben",
+   "look": "kuya",
+   "main": "tapa",
+   "egg": "malasado",
+   "drink": "kape",
+   "exact": true,
+   "patience": 1,
+   "from": 2
+  },
+  {
+   "id": "nena",
+   "name": "Aling Nena",
+   "look": "nanay",
+   "main": "bangus",
+   "egg": "luto",
+   "patience": 1.4,
+   "from": 3
+  },
+  {
+   "id": "jayvee",
+   "name": "Jayvee",
+   "look": "kuya",
+   "main": "hotdog",
+   "egg": "malasado",
+   "rice": 2,
+   "drink": "orange",
+   "patience": 0.9,
+   "from": 3
+  },
+  {
+   "id": "liza",
+   "name": "Ma'am Liza",
+   "look": "nanay",
+   "main": "longganisa",
+   "egg": "luto",
+   "garnish": "atchara",
+   "drink": "calamansi",
+   "patience": 1,
+   "from": 4
+  },
+  {
+   "id": "dodong",
+   "name": "Dodong",
+   "look": "kuya",
+   "main": "adobo",
+   "egg": "malasado",
+   "rice": 2,
+   "drink": "cola",
+   "patience": 1,
+   "from": 5
+  },
+  {
+   "id": "trisha",
+   "name": "Trisha",
+   "look": "ate",
+   "main": "longganisa",
+   "egg": "malasado",
+   "drink": "gulaman",
+   "patience": 1,
+   "from": 3
+  }
+ ]
+}

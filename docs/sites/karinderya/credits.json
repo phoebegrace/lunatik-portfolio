@@ -1,0 +1,298 @@
+{
+ "note": "Keys match \"credit\" in img/index.json. required = the licence asks for this credit; the others are named out of thanks.",
+ "photos": {
+  "tapa": [
+   {
+    "use": "Tapa",
+    "title": "2931Photos taken during the 2020 coronavirus pandemic in Baliuag 31",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:2931Photos_taken_during_the_2020_coronavirus_pandemic_in_Baliuag_31.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "tocino": [
+   {
+    "use": "Tocino",
+    "title": "8626Photos taken 2020 coronavirus pandemic Baliuag, Bulacan 11",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:8626Photos_taken_2020_coronavirus_pandemic_Baliuag%2C_Bulacan_11.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   },
+   {
+    "use": "Tocino",
+    "title": "Philippine tocino being fried",
+    "author": "Obsidian Soul",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Philippine_tocino_being_fried.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "longganisa": [
+   {
+    "use": "Longganisa, whole eggs",
+    "title": "09171jfMuseo Quinguia Santiago Apostol Church Plaridel Bulacanfvf 18",
+    "author": "Judgefloro",
+    "licence": "Public domain",
+    "licence_url": "",
+    "source": "https://commons.wikimedia.org/wiki/File:09171jfMuseo_Quinguia_Santiago_Apostol_Church_Plaridel_Bulacanfvf_18.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "egg": [
+   {
+    "use": "Fried egg",
+    "title": "Fried egg sunny side up 4",
+    "author": "Kurt Kaiser",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Fried_egg_sunny_side_up_4.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "sinangag": [
+   {
+    "use": "Garlic rice",
+    "title": "07284jfFilipino cuisine foods desserts breads Landmarks Bulacanfvf 05",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:07284jfFilipino_cuisine_foods_desserts_breads_Landmarks_Bulacanfvf_05.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   },
+   {
+    "use": "Garlic rice",
+    "title": "05743jfCuisine Foods of the Philippinesfvf 03",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:05743jfCuisine_Foods_of_the_Philippinesfvf_03.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "whiterice": [
+   {
+    "use": "White rice",
+    "title": "09481jfCuisine Foods Fruits Philippines Baliuag Bulacanfvf 12",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:09481jfCuisine_Foods_Fruits_Philippines_Baliuag_Bulacanfvf_12.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "atchara": [
+   {
+    "use": "Atchara",
+    "title": "Atchara - pickled papaya (Philippines) 02",
+    "author": "Obsidian Soul",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Atchara_-_pickled_papaya_%28Philippines%29_02.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "cucumber": [
+   {
+    "use": "Cucumber",
+    "title": "Cucumber Slices (Alabama Extension)",
+    "author": "Alabama Extension",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Cucumber_Slices_%28Alabama_Extension%29.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "tomato": [
+   {
+    "use": "Tomato",
+    "title": "Tapsilog in saudi arabia",
+    "author": "Halil S. Mucaram",
+    "licence": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Tapsilog_in_saudi_arabia.jpg",
+    "changes": "cropped, recoloured",
+    "required": true
+   }
+  ],
+  "bangus": [
+   {
+    "use": "Bangus, calamansi",
+    "title": "9296Baliuag and Pulilan Bulacan Effects of Typhoon Vamco 39",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:9296Baliuag_and_Pulilan_Bulacan_Effects_of_Typhoon_Vamco_39.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "street": [
+   {
+    "use": "Street",
+    "title": "9868Santa Maria, Pangasinan 01",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:9868Santa_Maria%2C_Pangasinan_01.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "flame": [
+   {
+    "use": "Gas flame",
+    "title": "Gas flame",
+    "author": "George Shuklin",
+    "licence": "Public domain",
+    "licence_url": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Gas_flame.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "luncheon": [
+   {
+    "use": "Luncheon meat",
+    "title": "Spam Clones ML Luncheon meat and Chung Jung One Luncheon Meat sliced",
+    "author": "Ll1324",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Spam_Clones_ML_Luncheon_meat_and_Chung_Jung_One_Luncheon_Meat_sliced.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   },
+   {
+    "use": "Luncheon meat",
+    "title": "SPAM and Eggs",
+    "author": "Arnold Gatilao",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:SPAM_and_Eggs.jpg",
+    "changes": "cropped, recoloured",
+    "required": true
+   }
+  ],
+  "cornedbeef": [
+   {
+    "use": "Corned beef",
+    "title": "9055Foods of Bulacan 04",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:9055Foods_of_Bulacan_04.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "hotdog": [
+   {
+    "use": "Hotdog",
+    "title": "2203Foods Fruits Vegetables Cuisine Bulacan 29",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:2203Foods_Fruits_Vegetables_Cuisine_Bulacan_29.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "porkchop": [
+   {
+    "use": "Pork chop",
+    "title": "Fried pork chop by misocrazy at Din Tai Fung, Arcadia",
+    "author": "misocrazy",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Fried_pork_chop_by_misocrazy_at_Din_Tai_Fung%2C_Arcadia.jpg",
+    "changes": "cropped, recoloured",
+    "required": true
+   }
+  ],
+  "manok": [
+   {
+    "use": "Fried chicken",
+    "title": "5586Quail eggs in the Philippines peeling Fried chicken 11",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:5586Quail_eggs_in_the_Philippines_peeling_Fried_chicken_11.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ],
+  "egg2": [
+   {
+    "use": "Second fried egg",
+    "title": "Pan-fried egg",
+    "author": "Horacio Cambeiro",
+    "licence": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Pan-fried_egg.jpg",
+    "changes": "cropped, recoloured",
+    "required": true
+   }
+  ],
+  "garlic": [
+   {
+    "use": "Garlic",
+    "title": "09659jfCuisine garlic Bulacan fruitsfvf",
+    "author": "Judgefloro",
+    "licence": "Public domain",
+    "licence_url": "",
+    "source": "https://commons.wikimedia.org/wiki/File:09659jfCuisine_garlic_Bulacan_fruitsfvf.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
+  ]
+ },
+ "models": [
+  {
+   "use": "Cloth, metal, wood and light in the kitchen pictures",
+   "author": "Poly Haven",
+   "licence": "CC0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://polyhaven.com/"
+  },
+  {
+   "use": "Metal surfaces",
+   "author": "ambientCG",
+   "licence": "CC0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://ambientcg.com/"
+  },
+  {
+   "use": "Body shapes of the customers",
+   "author": "MakeHuman",
+   "licence": "CC0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://www.makehumancommunity.org/"
+  }
+ ],
+ "fonts": [
+  {
+   "use": "Letters",
+   "title": "Inter",
+   "author": "The Inter Project Authors",
+   "licence": "SIL Open Font License 1.1",
+   "licence_url": "https://openfontlicense.org/",
+   "source": "https://github.com/rsms/inter",
+   "changes": "",
+   "required": true
+  }
+ ]
+}

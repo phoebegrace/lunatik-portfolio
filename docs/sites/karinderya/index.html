@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Phoebe's Karinderya</title>
+<meta name="description" content="Fry the tapa, the sinangag and the itlog, plate it and serve it. A silog cooking game that also works offline.">
+<meta name="theme-color" content="#16130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Karinderya">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/inter-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<main id="stage" aria-label="Karinderya" hidden>
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div id="people" aria-hidden="true"></div>
+  <canvas id="tarp" aria-hidden="true"></canvas>
+  <div id="table" aria-hidden="true"></div>
+  <div id="steams" aria-hidden="true"></div>
+  <div id="slips"></div>
+  <div id="says" aria-hidden="true"></div>
+  <div id="buttons"></div>
+  <div id="asks"></div>
+  <div id="drawer" hidden></div>
+  <div id="hud"><output id="money"></output><output id="clock"></output><output id="lista" hidden></output>
+    <button id="sound" type="button"></button><button id="pause" type="button" aria-label="Pause"></button></div>
+  <div id="fx" aria-hidden="true"></div>
+  <div id="ring" aria-hidden="true" hidden><b></b></div>
+</main>
+<section id="title" class="screen"><div class="pic"><canvas></canvas></div>
+  <div class="side"><h1>Phoebe's Karinderya</h1><p id="t-line"></p>
+    <button id="play" class="big" type="button" disabled>Loading</button>
+    <div class="row"><button id="t-full" type="button" hidden>Full screen</button><button id="t-set" type="button">Settings</button><button id="t-cred" type="button">Credits</button></div>
+    <p id="t-off" class="quiet" role="status"></p></div></section>
+<section id="menu" class="screen" hidden role="dialog" aria-modal="true"><div class="side wide"><h2 id="m-head">Paused</h2>
+    <div id="m-set" class="sets"></div>
+    <div class="row"><button id="m-go" class="big" type="button">Continue</button><button id="m-full" type="button" hidden>Full screen</button><button id="m-teach" type="button">Show me how again</button><button id="m-home" type="button">Start screen</button></div>
+    <p class="quiet" id="m-off"></p></div></section>
+<section id="cred" class="screen" hidden role="dialog" aria-modal="true"><div class="side wide"><h2>Credits</h2>
+    <div id="c-list" tabindex="0"></div><div class="row"><button id="c-back" class="big" type="button">Back</button></div></div></section>
+<section id="sum" class="screen" hidden role="dialog" aria-modal="true"><div class="pic"><canvas></canvas><p id="s-best"></p><p id="s-say"></p></div>
+  <div class="side"><h2 id="s-head"></h2><dl id="s-list"></dl><p id="s-note"></p><div id="s-shop"></div><button id="s-next" class="big" type="button">Bukas ulit</button></div></section>
+<section id="count" hidden aria-hidden="true"><b></b></section>
+<section id="turn" hidden><div class="pic"><canvas></canvas></div><div class="phone" aria-hidden="true"></div><p>Turn your phone sideways</p></section>
+<div id="live" role="status" aria-live="polite"></div>
+<noscript><p style="padding:40px;color:#fff">The game needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

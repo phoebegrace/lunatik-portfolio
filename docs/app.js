@@ -12,7 +12,7 @@ $('#projects').innerHTML = SITES.map((s, i) => `<span class="anchor" id="p-${s.i
       <ul class="feats">${s.feats.map(f => `<li>${f}</li>`).join('')}</ul>
       <div class="row"><button class="btn" data-open="${i}">Open full screen</button><a class="btn line" href="${siteUrl(s)}" target="_blank" rel="noopener">Open on its own</a>${s.film ? `<button class="btn line watch" data-film="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch the video</button>` : ''}</div></div>
     <div class="frame-wrap"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>${s.url ? "Live website" : s.real ? "Real business" : "Concept site"} · ${s.name}</span>
-        <div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div></div>
+        ${s.land ? '' : `<div class="seg" role="group" aria-label="Screen size for ${s.name}"><button data-size="desk" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Phone</button></div>`}</div>
       <div class="screen" data-i="${i}"><img src="shots/${s.id}.jpg?v=10" alt="${s.name} website" loading="lazy"><iframe title="${s.name}, live" loading="lazy"></iframe><button class="play" data-play="${i}">Play it live</button></div></div></div>
   </div></article>`).join('');
 
@@ -81,7 +81,7 @@ $('#projects').addEventListener('click', e => {
 const viewer = $('#viewer'); let back = null, vt;
 const behind = on => ['#top', '#home', 'main', 'footer'].forEach(s => $(s).inert = on);   // nothing behind the viewer can take focus
 const loaded = yes => { clearTimeout(vt); viewer.classList.toggle('loading', !yes); if (!yes) vt = setTimeout(loaded, 8000, true); };   // the viewer says Loading until its site has arrived, eight seconds at most
-function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; loaded(false); $('#vFrame').onload = () => { tame($('#vFrame')); loaded(true); }; $('#vFrame').src = siteUrl(SITES[i]); viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
+function openViewer(i) { stop(); back = document.activeElement; $('#vName').textContent = SITES[i].name; { const sg = viewer.querySelector('.seg'); sg.hidden = !!SITES[i].land; if (SITES[i].land) sg.firstElementChild.click(); } loaded(false); $('#vFrame').onload = () => { tame($('#vFrame')); loaded(true); }; $('#vFrame').src = siteUrl(SITES[i]); viewer.hidden = false; document.body.style.overflow = 'hidden'; behind(true); $('#vClose').focus(); }
 function closeViewer() { viewer.hidden = true; loaded(true); fresh($('#vFrame')); document.body.style.overflow = ''; behind(false); back?.focus(); }
 $('#vClose').onclick = closeViewer; addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
 viewer.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; [...b.parentElement.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('.vstage').classList.toggle('phone', b.dataset.size === 'phone'); };
@@ -107,7 +107,7 @@ const chips = (id, list, multi) => { const box = $(id); box.innerHTML = list.map
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (multi) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); else [...box.children].forEach(x => x.setAttribute('aria-pressed', x === b)); letter(); }; };
 chips('#kinds', ['Hotel or resort', 'Restaurant or café', 'Clinic', 'Shop or brand', 'Tourism or events', 'Something else']);
 chips('#goals', ['Take bookings', 'Take orders', 'Show prices clearly', 'Tell our story', 'Collect inquiries', 'Work well on phones'], true);
-chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line', plumbing: 'The problem finder', serpentarium: 'The snake that follows the mouse', ging: 'The puffy word you can press', gehjemon: 'The fan community', hallyuscope: 'The concert tracker', arena: 'The fly-to-your-seat view' }[s.id])), true);
+chips('#likes', SITES.map(s => ({ hotel: 'The floor picker', antique: 'The interactive map', burgers: 'The burger builder', dental: 'The smile studio', atelier: 'The clothes line', plumbing: 'The problem finder', serpentarium: 'The snake that follows the mouse', ging: 'The puffy word you can press', gehjemon: 'The fan community', hallyuscope: 'The concert tracker', arena: 'The fly-to-your-seat view', karinderya: 'The cooking game' }[s.id])), true);
 const picked = id => [...$(id).querySelectorAll('[aria-pressed=true]')].map(b => b.textContent);
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '';
 function letter() {

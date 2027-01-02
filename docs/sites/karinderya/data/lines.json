@@ -1,0 +1,284 @@
+{
+ "order": {
+  "malasado": [
+   "Isang {m} po, malasado yung itlog.",
+   "{M} po. Malasado lang yung itlog.",
+   "{M} po sa akin. Dito ko na kakainin."
+  ],
+  "luto": [
+   "Isang {m} nga po. Luto yung itlog ha.",
+   "Pabili po ng {m}. Luto po yung itlog."
+  ],
+  "drink": [
+   "{M} po, saka {d}.",
+   "Isang {m}, tapos {d}."
+  ],
+  "rice": [
+   "Isang {m}, tapos extra rice.",
+   "{M} po. Dalawang kanin na."
+  ],
+  "eggs": [
+   "{M} po. Pa-extra egg na rin."
+  ],
+  "atchara": [
+   "{M} po. Atchara na lang, 'wag na pipino."
+  ],
+  "usual": [
+   "Yung dati po."
+  ]
+ },
+ "wait": [
+  "Matagal pa po ba?",
+  "Malapit na po ba yung akin?",
+  "Pa-follow up po nung {m} ko.",
+  "Ang bango. Lalo akong nagutom.",
+  "Sige po, hintayin ko na lang."
+ ],
+ "hurry": [
+  "May pasok pa po kasi ako.",
+  "Five minutes na lang po ako, ha.",
+  "Nauna po yata ako sa kanya.",
+  "Kumakalam na po yung sikmura ko."
+ ],
+ "leave": [
+  "Next time na lang po, male-late na ako.",
+  "Cancel ko na lang po. Pasensya na.",
+  "Babalik na lang po ako mamaya.",
+  "Hindi na po, sa iba na lang."
+ ],
+ "good": [
+  "Ayos, salamat po!",
+  "Ang init pa ng kanin. Salamat po.",
+  "Ganito yung gusto kong luto ng itlog.",
+  "Ang bilis naman. Salamat!",
+  "Busog na naman ako nito.",
+  "Dito na lang ako lagi mag-aalmusal."
+ ],
+ "fine": [
+  "Okay na po 'to, salamat.",
+  "Salamat po."
+ ],
+ "wrong": {
+  "main": "{M} po yung order ko.",
+  "burnt": "Medyo sunog po yata 'to.",
+  "raw": "Parang hilaw pa po yung gitna.",
+  "egg_malasado": "Malasado po sana yung itlog.",
+  "egg_luto": "Luto po sana yung itlog.",
+  "rice": "Kulang po ng kanin.",
+  "eggs": "Kulang po ng itlog.",
+  "drink": "May inumin pa po ako.",
+  "garnish": "Wala pa po yung {g}."
+ },
+ "pay": [
+  "Bayad po.",
+  "Ito po yung bayad ko."
+ ],
+ "no_drink": ["'Wag na po yung inumin. Ito po yung bayad."],
+ "exact": [
+  "Sakto na po 'yan."
+ ],
+ "short": [
+  "Kulang po yata yung sukli ko."
+ ],
+ "over": [
+  "Sobra po yung sukli, ito po oh."
+ ],
+ "att": {
+  "impatient": [
+   "Ate, kanina pa ako dito ha.",
+   "Ano na? Gutom na gutom na ako.",
+   "Niluluto pa ba, o hinuhuli pa lang?",
+   "Baka naman po tanghalian na 'yan.",
+   "Pakibilisan naman, may naghihintay sa akin."
+  ],
+  "changer": {
+   "egg": [
+    "Ay, luto na lang pala yung itlog.",
+    "Teka, luto na lang pala yung itlog ko."
+   ],
+   "atchara": [
+    "Ay, atchara na lang pala.",
+    "Teka, atchara na lang, 'wag na pipino."
+   ],
+   "pipino": [
+    "Ay, pipino na lang pala.",
+    "Teka, pipino na lang, 'wag na atchara."
+   ],
+   "drink": [
+    "Ay, {d} na lang pala.",
+    "Teka, nagbago isip ko. {D} na lang."
+   ],
+   "rice": [
+    "Ay, dagdagan mo na ng isang kanin.",
+    "Teka, gawin mo nang dalawa yung kanin."
+   ]
+  },
+  "picky": [
+   "Maselan ako sa itlog, sinasabi ko na.",
+   "Ayoko ng sunog ha, kahit gilid lang.",
+   "Titingnan ko muna bago ko kainin.",
+   "'Pag mali yung luto, ibabalik ko 'yan.",
+   "Alam ko kung tama yung luto, ha."
+  ],
+  "picky_back": {
+   "malasado": "Malasado sabi ko, hindi luto.",
+   "luto": "Luto sabi ko, malasado pa 'to.",
+   "main": "Ay, mali yung luto. Pakipalitan po."
+  },
+  "picky_good": [
+   "Ayan, perfect! Ganyan dapat.",
+   "Uy, tama lahat. Ang galing mo."
+  ],
+  "haggler": {
+   "rice": [
+    "Baka naman may libreng sabaw diyan.",
+    "Pa-extra rice naman, libre na.",
+    "Suki na ako dito. Libre kanin naman."
+   ],
+   "off": [
+    "Wala bang tawad diyan?",
+    "Bawas naman ng sampu, suki naman ako.",
+    "Sampung piso lang, tawad na 'yan."
+   ]
+  },
+  "deal": {
+   "rice": "Sige, libreng kanin",
+   "off": "Sige, bawas ₱10",
+   "no": "Pasensya na po"
+  },
+  "deal_yes": [
+   "Uy, salamat! Ang bait mo.",
+   "Ayan, kaya ako bumabalik dito."
+  ],
+  "deal_no": [
+   "Sige na nga, sinubukan ko lang.",
+   "Okay lang, nagbaka-sakali lang."
+  ],
+  "phone": [
+   "Wait lang... {m} po.",
+   "Hello? Teka. {M} po. Hello?",
+   "Sandali, may kausap ako. {M} po.",
+   "Oo, nasa karinderya ako. {M} po.",
+   "Ha? Hindi, ikaw kasi. {M} po."
+  ],
+  "phone2": [
+   "Ay, saka {d}.",
+   "Saka {d} pala. Hello?"
+  ],
+  "phone_rice": [
+   "Ay, saka extra rice.",
+   "Dalawang kanin pala. Hello?"
+  ],
+  "critic": [
+   "Mahina yata yung apoy mo.",
+   "Kung ako 'yan, binaligtad ko na.",
+   "Sa amin, mas maraming bawang.",
+   "Ganyan ba talaga hawak mo sa siyanse?",
+   "May kulang. Hindi ko lang masabi kung ano."
+  ],
+  "verdict": {
+   "good": [
+    "Aaminin ko, masarap.",
+    "Sige, pasado. Babalik ako."
+   ],
+   "ok": [
+    "Puwede na. May masasabi pa rin ako.",
+    "Okay naman. Konting bawang pa."
+   ],
+   "bad": [
+    "Sabi ko na nga ba.",
+    "Mas magaling pa rin yung sa amin."
+   ],
+   "lost": [
+    "Hindi ko na natikman. Ang tagal."
+   ]
+  },
+  "bill": [
+   "Nagmamadali ako. Buo pa yung pera ko.",
+   "Wala akong barya, at late na ako.",
+   "Malaki yung pera ko, may panukli ka ba?",
+   "Pakihanda na yung sukli, aalis na yung jeep.",
+   "Buo 'tong pera ko, pasensya na. Late na ako."
+  ],
+  "bill_late": [
+   "Ang tagal ng sukli. Late na talaga ako.",
+   "Yung sukli ko po, paalis na yung jeep."
+  ],
+  "bill_exact": [
+   "Sakto! Salamat, hahabol pa ako ng jeep.",
+   "Ang bilis ng sukli. Salamat!"
+  ],
+  "lista": [
+   "Lista mo muna, bukas ko babayaran.",
+   "Ang sarap talaga dito. Lista muna, ha?",
+   "Naiwan ko yung wallet ko. Lista muna.",
+   "Sweldo ko na bukas. Lista muna, ha?",
+   "Ilista mo na lang, babalik naman ako."
+  ],
+  "lista_ask": {
+   "yes": "Sige, ilista ko",
+   "no": "Bayad po muna"
+  },
+  "lista_yes": [
+   "Ang bait mo talaga! Bukas, promise.",
+   "Salamat! Bukas ko babayaran."
+  ],
+  "lista_no": [
+   "Sige na nga, eto na.",
+   "O, eto na yung bayad. Biro lang 'yon."
+  ],
+  "jumper": [
+   "Ate, mauna na ako, saglit lang 'to.",
+   "Isa lang naman order ko, pasingit ako.",
+   "Padaan, ako muna. Nagmamadali ako.",
+   "Ako muna, kanina pa 'ko sa labas.",
+   "Hindi naman siguro sila nagmamadali."
+  ],
+  "jump": {
+   "back": "Pila po muna",
+   "stay": "Sige, mauna ka"
+  },
+  "jump_back": [
+   "Ay, may pila pala. Sorry na.",
+   "Sige na nga, pipila na."
+  ],
+  "jump_thanks": [
+   "Ayan, salamat! May pila kasi.",
+   "Buti naman. Salamat, Ate."
+  ],
+  "jumped": [
+   "Ay, sumingit. Nauna po ako.",
+   "May pila po kaya."
+  ],
+  "patient": [
+   "Sandali na lang po",
+   "Opo, malapit na po"
+  ],
+  "witty": {
+   "impatient": "Hindi po 'to magic",
+   "changer": "Final answer na po?",
+   "picky": "Opo, Chef!",
+   "phone": "Regards po sa kausap",
+   "critic": "Kayo na po magluto",
+   "bill": "Bangko po ba 'to?"
+  },
+  "calm": [
+   "Sige po, salamat.",
+   "O sige, hintayin ko."
+  ],
+  "up": [
+   "Haha! Ikaw talaga.",
+   "Natawa naman ako doon. Sige."
+  ],
+  "down": [
+   "Hindi ako nagbibiro, ha.",
+   "Ay, sumasagot pa."
+  ],
+  "soft": [
+   "Uy, sarap. Babalik ako.",
+   "O sige, hindi na ako magrereklamo.",
+   "Ay, sorry na. Ang sarap eh.",
+   "Sulit yung hintay. Salamat!"
+  ]
+ }
+}

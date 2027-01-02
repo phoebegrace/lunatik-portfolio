@@ -33,6 +33,9 @@ const SITES = [
   { id: 'arena', name: 'Phoebe’s Arena', kind: 'Concert seat booking', repo: 'phoebe-arena', tint: '#0a0c12', on: '#f3f5f8', dot: '#8ccbff',
     line: 'Pick a seat from above, then fly down and see the stage from it.',
     feats: ['A whole arena in live 3D, with 11,544 seats and two shows', 'Tap any seat to fly into it and look around before you choose', 'Compare seats, find the best ones, then keep a ticket with your own view on it'] },
+  { id: 'karinderya', land: true, name: 'Phoebe’s Karinderya', kind: 'Cooking game', repo: 'phoebes-karinderya', tint: '#1f4f4c', on: '#f5f1e6', dot: '#e0a03a',
+    line: 'Fry the tapa, flip the egg, serve the silog before they lose patience.',
+    feats: ['Nine silogs cooked from real food photographs, with softdrinks, sago’t gulaman and kapeng barako', 'Customers with attitude: the haggler, the line jumper, the one who pays with a big bill', 'Play it on your phone held sideways, even without internet'] },
 ];
 // where a site opens from: its own domain, or the copy kept here
 const siteUrl = s => s.url || `sites/${s.id}/index.html`;
