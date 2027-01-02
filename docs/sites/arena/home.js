@@ -61,6 +61,7 @@ ${views.length ? `<section class="h-sec h-view" aria-labelledby="h-see"><h2 id="
   }
   function turnTo(i) {
     slide = i; $$('.h-slide').forEach((x, k) => { x.hidden = k !== i; if (k === i && !reduced) x.animate([{ opacity: .25 }, { opacity: 1 }], 260) }); $$('[data-slide]').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    const b = $$('[data-slide]')[i], row = b?.parentElement; if (row && row.scrollWidth > row.clientWidth) { const r = row.getBoundingClientRect(), q = b.getBoundingClientRect(); row.scrollBy({ left: q.left < r.left + 40 ? q.left - r.left - 60 : q.right > r.right - 40 ? q.right - r.right + 60 : 0 }) }      // the chosen one is never half outside
   }
   // the search: every word must be in the name, the kind or the date
   function find(q) {

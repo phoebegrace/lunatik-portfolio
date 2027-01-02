@@ -40,33 +40,53 @@ vec3 ringsAt(vec3 P, vec3 R, float lod){ // the glowing rings, the round wall in
     if (i == 3) c += textureLod(uWall,vec2(.5,.4),5.).rgb*uWallE*smoothstep(uRing[i].z-.1+s,uRing[i].z-.1-s,r)*step(1.5,h.z);
     if (i == 0) { vec2 q = vec2((abs(h.x)-13.2)/5.43+.5, (h.z-6.2)/8.96), e = smoothstep(vec2(-.03),vec2(.03),q)*smoothstep(vec2(1.03),vec2(.97),q); if (h.x < 0.) q.x = 1.-q.x; c += textureLod(uWall,vec2(q.x*.25+(h.x > 0. ? .75 : 0.),q.y),lod).rgb*uWallE*e.x*e.y; } }
   return c; }
+float band(float x, float a, float b, float s){ return smoothstep(-s,s,x-a)-smoothstep(-s,s,x-b); }
+vec3 slabsAt(vec3 P, vec3 R, float lod, float rough, float gap){ // Sablemere: four slabs of different height and the lit gap between them, softer the further the mirrored ray has to go
+  if (R.y < .02) return vec3(0.); float t = (uWallBox.w-P.y)/R.y; if (t < 0.) return vec3(0.); vec3 h = P+R*t; float s = .04+rough*t, v = s*(1.+1.2*(1.-R.y)), top = uWallBox.y+(h.x < -8.3 ? 8.2 : h.x < 0. ? 13.2 : h.x < 7. ? 10.2 : 6.6);
+  return textureLod(uWall, vec2(h.x/uWallBox.x*.5+.5, (h.z-uWallBox.y)/uWallBox.z), lod).rgb*uWallE*band(h.x,-14.7,14.7,s)*band(h.z,uWallBox.y,top,v) + gap*uHaloC*band(h.x,-.62,.62,s)*band(h.z,uWallBox.y,18.2,v); }
 vec3 screenAt(vec3 P, vec3 R, float lod){ // the lit screen as seen in a glossy surface
-  if (abs(uShowKind-3.) < .5) return ringsAt(P,R,lod);
+  if (abs(uShowKind-3.) < .5) return ringsAt(P,R,lod); if (uShowKind > 4.5) return slabsAt(P,R,lod,.05,0.);
   if (R.y < .02) return vec3(0.); float t = (uWallBox.w-P.y)/R.y; if (t < 0.) return vec3(0.); vec3 h = P+R*t; vec2 uv = vec2(h.x/uWallBox.x*.5+.5, (h.z-uWallBox.y)/uWallBox.z);
   vec2 e = smoothstep(vec2(-.02),vec2(.02),uv)*smoothstep(vec2(1.02),vec2(.98),uv); return textureLod(uWall, uv, lod).rgb*e.x*e.y*uWallE; }
 `;
 const nearCut = `if (uNear > 0.) { float dn = distance(vP,uCam); if (dn < uNear && hash(floor(gl_FragCoord.xy)+.5) > smoothstep(uNear*.93,uNear,dn)) discard; }`;
 
+const slabCut = nearCut.replaceAll('uNear', '(uNear*(vM == 43 ? 1. : 1.35))');
+
 // the back of the one suite whose lounge is drawn. uCutA: middle of its glass, direction to the floor; uCutB: half width, on or off
 const suiteCut = `if (uCutB.y > .5) { vec2 cd = vP.xy-uCutA.xy; float cy = dot(cd,uCutA.zw), cx = abs(dot(cd,vec2(uCutA.w,-uCutA.z))); if (cy > -4.7 && vP.z > 11.37 && ((cy < .10 && vP.z < 14.7 && cx < uCutB.x-(cy > -.4 && vP.z < 12.89 ? .20 : -.02)) || (uCutB.z > .5 && cy < 1.74 && vP.z > 12.85 && vP.z < 13.79 && cx < uCutB.x-.02))) discard; }`;
 
+// light per corner. Sablemere's steps are narrower than a pixel from afar, so it is read inside the face (centroid), or they break into black and white dots
+const side = q => `#ifdef WET\ncentroid ${q} vec3 vL;\n#else\n${q} vec3 vL;\n#endif\n`;
 export const staticVS = head + common + `
-in vec3 position; in vec3 normal; in vec4 aA; in vec4 aB; uniform vec2 uLS; uniform float uRise, uFade; uniform int uPart;
-out vec3 vP, vN, vL; flat out int vM;
+in vec3 position; in vec3 normal; in vec4 aA; in vec4 aB; uniform vec2 uLS; uniform float uRise, uFade, uFocal; uniform int uPart;
+${side('out')}out vec3 vP, vN; flat out int vM; flat out float vThin;
 void main(){ vec3 p = position*60.; vN = normal; vM = int(aA.a*255.+.5);
   if (uPart == 0 || uPart == 1) p.z = min(p.z, mix(vM == 9 ? 26.02 : 25.99, 60., uRise)); if (uPart == 4 && p.z > 25.5) p.z -= 1.15*(1.-uRise);
-  vP = p; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; vec3 q = uCam-p; if (vM == 10 || vM == 11 || vM == 30 || vM == 36 || vM == 37 || vM == 45 || vM == 46 || vM == 65) p += q*(vM < 40 ? .0014 : .0004);     // thin things on a step or a floor: a hair closer to the eye, or they flicker from afar
+  vP = p; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; vec3 q = uCam-p; vThin = 1.;
+  if (uShowKind > 4.5 && uPart == 5 && (vM == 65 || vM == 30)) { float w = vM == 30 ? .034 : abs(normal.z) < .4 ? .007 : .018, a = max(w,.8*length(q)/uFocal), l = length(normal.xy); vec2 d = normal.xy/l; bool seen = dot(q.xy,d)+max(0.,q.z)*(vM == 30 ? 1.35 : .58) > 0.; if (seen) p += vec3(d*sign(l-.6),sign(normal.z))*(a-w)*.5+normalize(q)*(a-w)*2.5; vThin = seen ? pow(w/a,.8)*(w < .01 ? .6 : 1.) : 0.; }      // Sablemere's thin lines: never thinner than a pixel, then paler instead and drawn in front of the step they belong to, or they break into dashes; from behind and low, the edge of the stone hides them. What the corners carry: thinlines() in build/export_geo.py
+  if (vM == 10 || vM == 11 || vM == 30 || vM == 36 || vM == 37 || vM == 45 || vM == 46 || vM == 65) p += q*(vM < 40 ? .0014 : .0004);     // thin things on a step or a floor: a hair closer to the eye, or they flicker from afar
   gl_Position = uVP*vec4(p,1.); }`;
 
 export const staticFS = head + lit + `
-in vec3 vP, vN, vL; flat in int vM; uniform vec4 uCutA, uCutB; uniform vec4 uAlb[68]; uniform vec4 uEmi[68]; uniform float uPool; uniform vec4 uRib; uniform float uFade, uAmp; uniform int uPart; uniform sampler2D uFloor; uniform float uFloorE; out vec4 o;
+${side('in')}in vec3 vP, vN; flat in int vM; flat in float vThin; uniform vec4 uCutA, uCutB; uniform vec4 uAlb[68]; uniform vec4 uEmi[68]; uniform float uPool; uniform vec4 uRib; uniform float uFade, uAmp; uniform int uPart; uniform sampler2D uFloor; uniform float uFloorE; out vec4 o;
 // Parallane: twelve hard-edged pools of light on each long arm of the walkway, from lamps straight above (places and power as in build/stage.py)
 float pools(vec3 P, vec3 N){ if (P.z > 3. || N.z < .1) return 0.; float y = P.y+7.6, i = clamp(floor(y/2.3636+.5),0.,11.), h = 20.55-P.z, r = length(vec2(abs(P.x)-7.3, y-i*2.3636)), R = h*.059; return smoothstep(R,R-max(.13*R,fwidth(r)),r)*N.z*374.4/(h*h)*uPool*pulse(i*2.3636-7.6); }
+#ifdef WET
+uniform vec4 uSpotP[16], uSpotD[16]; uniform float uSpotE;
+// Sablemere: shine of the hard lamps (place and strength; direction, 1 = emerald) on honed black stone, roughness .38
+vec3 shine(vec3 P, vec3 N, vec3 V){ vec3 c = vec3(0.); float nv = max(.02,dot(N,V)), a2 = .0209; for (int i=0;i<16;i++){ vec3 L = uSpotP[i].xyz-P; float d2 = dot(L,L); L /= sqrt(d2); float k = smoothstep(.99255,.99365,-dot(L,uSpotD[i].xyz)), nl = dot(N,L); if (k <= 0. || nl <= 0.) continue;
+  vec3 H = normalize(L+V); float h = dot(N,H), q = h*h*(a2-1.)+1.; k *= uSpotP[i].w*nl*a2/(PI*q*q)*(.04+.96*pow(1.-max(0.,dot(V,H)),5.))*.5/(nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2))/d2; c += k*mix(uColK,uColB,uSpotD[i].w); } return c*uSpotE; }
+#endif
 void main(){
   if (uPart != 5) { ${suiteCut} }
   vec4 m = uAlb[vM], e = uEmi[vM]; vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(vN); if (dot(N,V) < 0. && uPart != 0) N = -N;
   if (uFade < 1. && hash(floor(gl_FragCoord.xy)+.5) > uFade) discard;
+#ifdef WET
+  if (vP.z > 5.4) { ${slabCut} }      // the steps lie low and hide no seat; slabs and their steel step aside as a whole
+#else
   if (uPart == 5) { ${nearCut} }
+#endif
   if (uW.x > .5 && uPart == 0 && vM != 9 && vM != 36 && vM != 37 && dot(vN,V) < 0.) discard;       // from above nobody sees the outside of the building
   vec3 a = abs(N); vec2 uv = a.z > .6 ? vP.xy : (a.x > a.y ? vP.yz : vP.xz); vec4 d1 = texture(uDetail, uv*.42), d2 = texture(uDetail, uv.yx*.057+.31);
   vec3 alb = m.rgb; float gl = m.a; vec3 em = vec3(0.); if (uPart == 0 && (vM == 9)) alb *= 1.-.72*uW.x;   // the outside of the building gets no light from the hall
@@ -81,6 +101,9 @@ void main(){
   else if (vM == 63) alb = texture(uFloor, vec2((vP.x+15.)/30., (vP.y+12.)/42.)).rgb*(1.+grit*.025);      // pale boards with a fine ruler and one orange line
   else if (vM == 43) alb *= 1.+blot*.5+grit*.25;
   else if (vM == 39 || vM == 35 || vM == 38) alb *= 1.+blot*.10+grit*.10;
+#ifdef WET
+  if (vM == 65 || vM == 30) { o = vec4(e.rgb*vThin,1.); return; }
+#endif
   int k = int(e.a+.5);
   if (k == 1) em = e.rgb;
   else if (k == 2) { // ribbon content, always moving, never text
@@ -95,7 +118,10 @@ void main(){
   if (uShowKind > 3.5 && uPart == 5 && (vM == 32 || vM == 23 || vM == 34)) c *= 1.-.6*uW.x; if (uAisle > 0.) L += uAisle*vec3(1.,.93,.86)*(.25+.75*max(0.,N.z))/(1.+D*D*.06)*step(D,14.), c = alb*L + hi*(vM==8?.5:.35);
   c += vL*fr*(1.-gl)*.35;                                          // grazing sheen of sealed surfaces
   if (vM == 8 || vM == 25 || vM == 34 || vM == 32 || vM == 60 || vM == 61 || vM == 66) { vec3 R = reflect(-V,N); c += alb*vL*(.35+1.5*smoothstep(-.1,.9,R.z)); }
-  if (N.z > .5 && (vM == 29 || vM == 33 || vM == 21 || vM == 63)) { vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.02; float F = (.04+.96*fr)*(vM == 33 ? 1. : vM == 29 ? .8 : vM == 63 ? .45 : .25); c += screenAt(vP,normalize(R),vM == 21 ? 6. : vM == 63 ? 5. : 3.5)*F; }
+  if (N.z > .5 && (vM == 29 || vM == 33 || vM == 21 || vM == 63 && uShowKind < 4.5)) { vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.02; float F = (.04+.96*fr)*(vM == 33 ? 1. : vM == 29 ? .8 : vM == 63 ? .45 : .25); c += screenAt(vP,normalize(R),vM == 21 ? 6. : vM == 63 ? 5. : 3.5)*F; }
+#ifdef WET
+  if (vM == 63 && N.z > .5) { vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.03; c += slabsAt(vP,normalize(R),4.5,.085,1.)*(.03+.9*fr)*(1.+blot*.35); c += shine(vP,N,V); }      // honed black stone under the gap
+#endif
   if (vM == 59 && N.z > .5) { vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.012; c += ringsAt(vP,normalize(R),1.5)*(.045+.9*fr); }
   else if (vM == 60) c = c*.24 + alb*ringsAt(vP,reflect(-V,N),5.)*.35;            // metal shows its surroundings, hardly the light that falls on it
   else if (vM == 61) c *= .34;
@@ -104,7 +130,7 @@ void main(){
     vec3 R = reflect(-V,N); R.xy += (d1.ba-.5)*.012; R = normalize(R); if (R.z > .05) { vec2 h = abs(vP.xy + R.xy*(23.4-vP.z)/R.z); vec2 g = vec2((h.x-19.2)/1.5, (h.y-23.)/1.5);
     float s = exp(-g.x*g.x)*smoothstep(20.,17.,h.y)*(.55+.45*cos(h.y*1.142+3.14159*.0)) + exp(-g.y*g.y)*smoothstep(14.,11.,h.x); c += vec3(1.,.985,.96)*s*(.04+.96*fr)*(vM == 45 ? 3.2 : 1.1)*uW.y; } }
   if (vM == 2 && abs(vP.y) > 50.5 && vP.z > 19.5) c *= mix(1., N.z > .5 ? .2 : .16+.84*smoothstep(-.1,.5,dot(N.xy,normalize(-vP.xy))), uW.x);
-  if (vM == 0) c *= 1.-.22*uW.x; if (vM == 21 && abs(uShowKind-2.) > .5) c *= 1.-.3*uW.x; if (uPart == 0) c *= 1.-.62*smoothstep(.4,1.,uW.x)*max(max(smoothstep(46.5,48.,abs(vP.x)),smoothstep(54.2,55.5,abs(vP.y))),smoothstep(82.5,85.,abs(vP.x)+abs(vP.y))); if (vM == 11) em *= 1.-.7*uW.x; if (vM == 14 || vM == 15) em *= 1.-uW.x;
+  if (vM == 0) c *= 1.-.22*uW.x; if (vM == 21 && abs(uShowKind-2.) > .5) c *= 1.-(uShowKind > 4.5 ? .54 : .3)*uW.x; if (vM == 21 && uShowKind > 4.5 && uCam.z < 3.) c *= .55; if (uPart == 0) c *= 1.-.62*smoothstep(.4,1.,uW.x)*max(max(smoothstep(46.5,48.,abs(vP.x)),smoothstep(54.2,55.5,abs(vP.y))),smoothstep(82.5,85.,abs(vP.x)+abs(vP.y))); if (vM == 11) em *= 1.-.7*uW.x; if (vM == 14 || vM == 15) em *= 1.-uW.x;
   o = vec4(c+em, 1.); }`;
 
 export const glassFS = head + lit + `
@@ -113,8 +139,11 @@ void main(){ ${suiteCut} vec3 V = uCam-vP; float D = length(V); V /= D; float f 
 
 export const wallVS = head + common + `in vec3 position; in vec2 uv; out vec2 vU; out vec3 vP; void main(){ vU = uv; vP = position*60.; gl_Position = uVP*vec4(vP,1.); }`;
 export const wallFS = head + lit + `in vec2 vU; in vec3 vP; uniform vec2 uCab; out vec4 o;
-void main(){ ${nearCut}
+void main(){ ${nearCut.replaceAll('uNear', '(uNear*(uShowKind > 4.5 ? 1.35 : 1.))')}
   vec3 dx = dFdx(vP), dy = dFdy(vP); vec3 N = normalize(cross(dx,dy)); vec2 q = vU; float t = uTime;
+  if (uShowKind > 4.5) { // wet rock on four slabs: a still picture over which the light glides very slowly; its foot stands in dark water that hardly moves
+    float on = smoothstep(0.,6.,t), w = smoothstep(.17,.03,vU.y)*on; q += w*vec2(.0030*sin(vU.y*64.+t*.5)+.0016*sin(vU.y*151.-t*.33), .0035*sin(vU.x*41.-t*.37+vU.y*17.)); vec3 c = textureGrad(uWall, q, dFdx(vU), dFdy(vU)).rgb*(1.+on*(.16*sin(t*.13+vU.x*7.-vU.y*3.)+.05*sin(t*.31-vU.x*17.)));
+    vec2 g = vU*uCab, f = fwidth(g), e = abs(fract(g)-.5); float vis = clamp(.35-max(f.x,f.y)*3.,0.,1.); c *= .985+.015*(hash(floor(g))*2.-1.); c *= 1.-.2*vis*step(.485,max(e.x,e.y)); o = vec4(c*uWallE, 1.); return; }
   if (uShowKind > 3.5) { // one picture on 17 blades: its slats turn a little and come back, very slowly; the line of numbers stands still. A faint wave of light goes from blade to blade
     q.x += .035*sin(t*.11)*step(.062,vU.y); vec3 c = textureGrad(uWall, q, dFdx(vU), dFdy(vU)).rgb*(1.+.07*sin(t*.45-floor(vU.x*17.)*.5)*smoothstep(0.,4.,t));
     vec2 g = vU*uCab, f = fwidth(g), e = abs(fract(g)-.5); float vis = clamp(.35-max(f.x,f.y)*3.,0.,1.); c *= .985+.015*(hash(floor(g))*2.-1.); c *= 1.-.2*vis*step(.485,max(e.x,e.y)); o = vec4(c*uWallE, 1.); return; }
@@ -167,7 +196,7 @@ void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(v
   float dk = vS.g; alb = mix(alb, vM==0||vM==1 ? vec3(.022,.021,.025)*mix(1.,.3,uFree) : alb*mix(.8,.3,uFree), dk*.97);
   alb = mix(alb, uMine, vS.b*.92*(vM==0||vM==1?1.:.25));
   float ao = vO.x*1.35; ao = ao/(1.+max(0.,ao-.7)*.55);
-  vec3 L = (lobe(n,vF,vU,vR)+vec3(.016,.018,.024)*uW.y)*ao; vec3 hi, kl = keyLight(vP,N,V,gloss,spec,hi);
+  vec3 L = (lobe(n,vF,vU,vR)+vec3(.016,.018,.024)*uW.y*(uShowKind > 4.5 ? .35 : 1.))*ao; vec3 hi, kl = keyLight(vP,N,V,gloss,spec,hi);
   L += dots(vP,N,uW.y*(1.-uKeyOn)*min(1.,ao)) + uAisle*vec3(1.,.93,.86)*(.25+.75*max(0.,N.z))*min(1.,ao)/(1.+D*D*.06)*step(D,14.); float fr = pow(1.-max(0.,dot(N,V)),4.); L += kl*.318*mix(.55,1.,min(1.,ao));
   vec3 c = alb*L + hi + (vF+vU)*.5*ao*fr*(vM==0?.05:vM==2?.13:.10) + (vM==0 ? alb*L*fr*.8 : vec3(0.));
   vec3 up = reflect(-V,N); c += vU*spec*.9*ao*pow(max(0.,up.z),3.);
@@ -184,7 +213,7 @@ vec3 sway(vec3 p, float ph, vec3 at){ float s = sin(uTime*2.05+ph*1.4+at.x*.16+a
 export const bodyVS = head + common + inst + crowd + `
 in vec3 position; in vec3 normal; in vec3 aC; in float sid; out vec3 vP, vN, vn, vF, vU, vR, vC; out float vz;
 void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a,b), s = abs(b.x); vec3 p = sway(position*2.184467, b.w*6.283, a.xyz)*vec3(s,s,b.y); vz = p.z; p *= mix(.0,1.,step(.01,k))*mix(.9,1.,k);
-  float cy = cos(a.w), sy = sin(a.w); mat3 R = mat3(cy,sy,0.,-sy,cy,0.,0.,0.,1.); vP = a.xyz+R*p; vn = normal; vN = R*normal; vC = aC*aC; if (uShowKind > 3.5) vC.b = min(vC.b, max(vC.r,vC.g)*1.03); vC *= (b.x<0.?mix(1.,.55,uW.x*step(3.5,uShowKind)):uAud)*mix(1.,.16+.84*smoothstep(3.,11.,distance(a.xy,uCam.xy)),uShade); lobes(int(b.z+.5),vR,vU,vF); vF = max(vF, (vU+vR)*.5*uSit);   // backs seen against the bright court keep a little light
+  float cy = cos(a.w), sy = sin(a.w); mat3 R = mat3(cy,sy,0.,-sy,cy,0.,0.,0.,1.); vP = a.xyz+R*p; vn = normal; vN = R*normal; vC = aC*aC; if (uShowKind > 3.5) vC.b = min(vC.b, max(vC.r,vC.g)*1.03); vC *= (b.x<0.?mix(1.,uShowKind > 4.5 ? 1.15 : .55,uW.x*step(3.5,uShowKind)):uAud)*mix(1.,.16+.84*smoothstep(3.,11.,distance(a.xy,uCam.xy)),uShade); lobes(int(b.z+.5),vR,vU,vF); vF = max(vF, (vU+vR)*.5*uSit);   // backs seen against the bright court keep a little light
   vF *= k; vU *= k; vR *= k; gl_Position = uVP*vec4(vP,1.); }`;
 export const bodyFS = head + lit + inst + `in vec3 vP, vN, vn, vF, vU, vR, vC; in float vz; uniform float uSit; out vec4 o;
 void main(){ vec3 V = normalize(uCam-vP), n = normalize(vn), N = normalize(vN); float ao = mix(.06+.6*smoothstep(.3,1.8,vz), .22+.62*smoothstep(.25,1.05,vz), uSit); vec3 L = lobe(vec3(n.x,n.y,n.z),vF,vU,vR)*ao+dots(vP,N,uW.y); float fr = pow(1.-max(0.,dot(N,V)),3.);
@@ -197,7 +226,7 @@ void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a
   float ss = sin(uTime*2.05+b.w*8.796+a.x*.16+a.y*.11)*uSway; vec2 cp = position.xy; vec3 p = a.xyz + vec3(0.,0.,1.*b.y) + (rt*(cp.x*.62*s + ss*.05*max(0.,cp.y)*(cos(az+1.57))) + up*cp.y*1.12*b.y)*q; vP = p; vz = 1.+cp.y;
   vT = (vec2(aV, c+8.*e) + vec2(cp.x*.5+.5, cp.y*.5+.5))/vec2(uNV,16.); lobes(int(b.z+.5),vR,vU,vF); vF *= k; vU *= k; vR *= k; vK = b.x < 0. ? 1. : uAud; vCS = vec2(cy,sy); gl_Position = uVP*vec4(p,1.); }`;
 export const cardFS = head + lit + inst + `in vec2 vT; in vec3 vF, vU, vR, vP; flat in vec2 vCS; flat in float vK; in float vz; uniform sampler2D uCardC, uCardN; uniform float uSit; out vec4 o;
-void main(){ vec4 t = texture(uCardC,vT); if (t.a < .42) discard; vec3 c = t.rgb/max(t.a,.01); c = c*c*vK; if (uShowKind > 3.5) c = vec3(c.rg,min(c.b,max(c.r,c.g)*1.03))*(1.-.45*uW.x); vec3 n = normalize(texture(uCardN,vT).xyz/max(t.a,.01)*2.-1.); vec3 N = vec3(n.x*vCS.x-n.y*vCS.y, n.x*vCS.y+n.y*vCS.x, n.z), V = normalize(uCam-vP);
+void main(){ vec4 t = texture(uCardC,vT); if (t.a < .42) discard; vec3 c = t.rgb/max(t.a,.01); c = c*c*vK; if (uShowKind > 3.5) c = vec3(c.rg,min(c.b,max(c.r,c.g)*1.03))*(1.+(uShowKind > 4.5 ? .15 : -.45)*uW.x); vec3 n = normalize(texture(uCardN,vT).xyz/max(t.a,.01)*2.-1.); vec3 N = vec3(n.x*vCS.x-n.y*vCS.y, n.x*vCS.y+n.y*vCS.x, n.z), V = normalize(uCam-vP);
   float ao = mix(.06+.6*smoothstep(.3,1.8,vz), .22+.62*smoothstep(.25,1.05,vz), uSit); vec3 L = lobe(n,vF,vU,vR)*ao+dots(vP,N,uW.y); float fr = pow(1.-max(0.,dot(N,V)),3.); vec3 S = screenAt(vP,normalize(vec3(-vP.x*.03,1.,.12)),7.); L += S*.10*max(0.,N.y)*uW.y; o = vec4(c*L+(vU*.5+vR*.5+S*.05)*fr*.045*ao, 1.); }`;
 // one figure into the card sheet
 export const sheetVS = head + `in vec3 position; in vec3 normal; in vec3 aC; uniform float uAz, uEl; uniform vec4 uCell; out vec3 vn, vC; out float vd;
@@ -213,7 +242,7 @@ void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a
 export const stickFS = head + `in vec3 vC; in float vR; flat in float vL; out vec4 o; void main(){ vec2 q = (gl_PointCoord-.5)*(2.*max(vR,vL)+1.5); float r = length(q), a = clamp(vR+.5-r,0.,1.); if (vL > 0. && q.y > 0. && q.y < vL) a = max(a, clamp(vR*.16+.5-abs(q.x),0.,1.)*min(.9,vR*.22+.22)); a *= min(1., 20.*max(vC.r,max(vC.g,vC.b))); if (a <= .001) discard; float c = 1.-.35*min(1.,(r/vR)*(r/vR)); o = vec4(vC*c*a, a); }`;
 export const lampVS = head + common + `
 in vec4 aP; in vec4 aD; uniform float uFocal, uMaxPt, uLampE, uLampR; out vec3 vC; out float vR; flat out float vL;
-void main(){ vL = 0.; vec3 to = uCam-aP.xyz; float d = length(to), f = abs(dot(to/d, aD.xyz)); int k = int(aD.w+.5); vec3 c = k==0?uColA:k==1?uColB:uColK; gl_Position = uVP*vec4(aP.xyz+to/d*.12,1.); float r = uLampR*sqrt(max(.12,f))*uFocal/d, m = 1.; if (r < .85) { m = r*r/(.85*.85); r = .85; } vR = r; vC = c*uLampE*m; gl_PointSize = min(uMaxPt, 2.*r+1.5); vC *= smoothstep(uNear*.95,uNear*1.05+.01,d); if (uLampR > .2) vC *= smoothstep(.0,.25,-dot(to/d, -aD.xyz)); }`;
+void main(){ vL = 0.; vec3 to = uCam-aP.xyz; float d = length(to), f = abs(dot(to/d, aD.xyz)); int k = int(aD.w+.5); vec3 c = k==0?uColA:k==1?uColB:uColK; gl_Position = uVP*vec4(aP.xyz+to/d*.12,1.); float r = uLampR*sqrt(max(.12,f))*uFocal/d, m = 1.; if (r < .85) { m = r*r/(.85*.85); r = .85; } vR = r; vC = c*uLampE*m; gl_PointSize = min(uMaxPt, 2.*r+1.5); vC *= smoothstep(uNear*.95,uNear*1.05+.01,d); if (uLampR > .2) vC *= smoothstep(.0,.25,-dot(to/d, -aD.xyz)); if (uShowKind > 4.5) vC *= smoothstep(-.05,.15,dot(to/d, aD.xyz))*step(uNear*1.35,d); }`;
 export const beamVS = head + common + `
 in vec3 position; in vec4 aP; in vec4 aD; uniform float uBeam; out vec3 vN, vP, vC; out float vV;
 void main(){ float v = position.z, k4 = step(3.5,uShowKind), r = mix(.10,.68,v)*(1.-.38*k4), ph = aP.x*1.7+aP.y*.9; vec3 d = aD.xyz, u = normalize(cross(d,vec3(.13,.31,1.))), w = cross(d,u); if (k4 < .5) d = normalize(d+u*.085*sin(uTime*.42+ph)+w*.06*sin(uTime*.31+ph*1.7)); u = normalize(cross(d,vec3(.13,.31,1.))); w = cross(d,u);
@@ -245,6 +274,15 @@ void main(){ vec4 m = textureLod(uT,v,0.); float a = textureLod(uT,v+vec2(-.5,-.
 export const perfVS = head + common + `in vec3 position; in vec3 normal; in vec3 aC; in vec4 aA; in vec4 aB; uniform vec2 uLS; uniform float uSway; out vec3 vP, vN, vL, vC;
 void main(){ vec3 p = position*60.; float i = aA.a*255., h = max(0.,p.z-2.1); p.x += uSway*.05*h*sin(uTime*1.6+i*1.9); p.y += uSway*.03*h*sin(uTime*1.1+i*2.7); vP = p; vN = normal; vC = aC*aC; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; gl_Position = uVP*vec4(p,1.); }`;
 export const perfFS = head + lit + `in vec3 vP, vN, vL, vC; out vec4 o; void main(){ vec3 V = normalize(uCam-vP), N = normalize(vN); float fr = pow(1.-max(0.,dot(N,V)),3.); o = vec4(vC*vL + vL*fr*.06, 1.); }`;
+
+// ---- Sablemere: low fog. One sheet with baked light, drawn at three heights; the page moves only the pattern
+export const fogVS = head + common + `
+in vec3 position; in float aF; in vec4 aA; in vec4 aB; uniform vec2 uLS; out vec3 vP, vL; out float vF; flat out float vK;
+void main(){ int k = gl_InstanceID; vK = float(k); vec3 p = position*60.; p.z += k == 0 ? -.095 : k == 1 ? 0. : .125; vP = p; vF = aF; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; gl_Position = uVP*vec4(p,1.); }`;
+export const fogFS = head + common + `
+in vec3 vP, vL; in float vF; flat in float vK; uniform float uFog; out vec4 o;
+void main(){ vec3 q = vec3(vP.x*.42+vK*7.3, vP.y*.76+vK*3.1, vK*1.7+vP.z*.5)*1.25+uTime*vec3(.018,-.030,.022); float n = vnoise(q)*.58+vnoise(q*2.1+5.)*.28+vnoise(q*4.4+9.)*.14, a = smoothstep(.37,.74,n)*vF*uFog*smoothstep(.4,2.5,distance(vP,uCam));
+  if (a < .003) discard; o = vec4(vL*vec3(.80,.84,.83)*.62*a, a); }`;
 
 // ---- NUIT: round lamps as points (centre, radius); mirror balls made of single flat glasses that turn and show what stands around them
 export const bulbVS = head + common + `

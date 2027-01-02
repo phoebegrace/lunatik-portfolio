@@ -1,7 +1,7 @@
 // From the account to the ticket: who may choose, the cart and its ten minutes, the one open window, the link to another device,
 // checkout, ticket machine, profile, sharing and resale. app.js draws the arena and asks here; each screen is a module of its own
 // and is loaded the first time it is needed.
-import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, standOf, isV, isS, isOpen, placeName, info, isResale, canBuy, booked, stood, standLeft, turned, price, suiteAt, suiteOf, PREMIER } from './model.js?v=8';
+import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, standOf, isV, isS, isOpen, placeName, info, isResale, canBuy, booked, stood, standLeft, turned, price, suiteAt, suiteOf, PREMIER } from './model.js?v=9';
 import * as K from './store.js?v=4';
 
 export const HOLD = 10 * 60e3;
@@ -9,7 +9,7 @@ const sheet = (href, k = 0) => document.querySelector(`link[data-of="${href}"],l
 // a browser may remember that a file did not come and never ask for that address again until the page is reloaded: each new try has an address of its own
 const tries = {}, js = (n, u) => Promise.race([import(tries[n] ? `${u}&again=${tries[n]}` : u), new Promise((_, no) => setTimeout(() => no(Error('slow')), 15000))]);
 const PARTS = {
-  home: () => [js('home', './home.js?v=9'), sheet('home.css?v=7')], artist: () => [js('artist', './artist.js?v=5')],
+  home: () => [js('home', './home.js?v=10'), sheet('home.css?v=8')], artist: () => [js('artist', './artist.js?v=5')],
   access: () => [js('access', './access.js?v=3'), sheet('access.css?v=2')], queue: () => [js('queue', './queue.js?v=4'), sheet('queue.css?v=2')], checkout: () => [js('checkout', './checkout.js?v=4'), sheet('checkout.css?v=2')],
   profile: () => [js('profile', './profile.js?v=7'), sheet('profile.css?v=3')], resale: () => [js('resale', './resale.js?v=4'), sheet('resale.css?v=2')], share: () => [js('share', './share.js?v=4'), sheet('share.css?v=2')],
   entrance: () => [js('entrance', './entrance.js?v=1'), sheet('entrance.css?v=1')],

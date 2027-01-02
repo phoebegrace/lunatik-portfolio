@@ -1,10 +1,10 @@
 // Events, seats, standing places, sample prices and sample availability. A seat is free, taken, pending, on resale or the visitor's own. The same numbers as build/avail.py, seat for seat.
-import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS, SUITES, SUITE_SHOWS } from './data.js?v=5';
+import { RAW, STAGE, EYE, DIRS, CLOSED, STANDS, SUITES, SUITE_SHOWS } from './data.js?v=6';
 export { STAGE, EYE, STANDS, SUITES, SUITE_SHOWS };
-export { CAMERAS } from './data.js?v=5';
+export { CAMERAS } from './data.js?v=6';
 
 // an event is on the page only when its arena is ready
-export const READY = { nuit: true, afterlight: true, rosewire: true, parallane: true, court: true };
+export const READY = { nuit: true, afterlight: true, rosewire: true, parallane: true, sablemere: true, court: true };
 // `sale: false`: announced, with its own page and pictures, but no seats, plan or line. Its arena is ready: taking `sale: false` away puts it on sale,
 // and that is the only change needed. `art`, `logo` and `home` are its own pictures, `ticket` the picture on its tickets, `artist` its page in artist.js
 export const EVENTS = {
@@ -14,6 +14,7 @@ export const EVENTS = {
   afterlight: { name: 'Afterlight', kind: 'Concert', date: 'Saturday 13 March 2027, 8:00 pm', short: 'Sat 13 March 2027, 8 pm', img: 'img/home-afterlight.webp', ics: '20270313T200000', end: '20270313T230000' },
   rosewire: { name: 'Rosewire', kind: 'Concert', date: 'Saturday 24 April 2027, 8:00 pm', short: 'Sat 24 April 2027, 8 pm', light: [255, 77, 151], img: 'img/home-rosewire.webp', ics: '20270424T200000', end: '20270424T230000' },
   parallane: { name: 'Parallane', title: 'Zero Drift', kind: 'Concert', date: 'Saturday 9 October 2027, 8:00 pm', short: 'Sat 9 Oct 2027, 8 pm', light: [226, 232, 240], img: 'img/home-parallane.webp', home: { img: 'home/parallane-wide.webp', small: 'home/parallane-small.webp' }, ics: '20271009T200000', end: '20271009T230000' },
+  sablemere: { name: 'Sablemere', title: 'Deep Still', kind: 'Concert', date: 'Saturday 6 November 2027, 8:00 pm', short: 'Sat 6 Nov 2027, 8 pm', light: [214, 247, 235], img: 'img/home-sablemere.webp', home: { img: 'home/sablemere-wide.webp', small: 'home/sablemere-small.webp' }, ics: '20271106T200000', end: '20271106T230000' },
   court: { name: 'North vs South', img: 'home/court-small.webp', kind: 'Basketball', note: 'Exhibition game', date: 'Saturday 15 May 2027, 7:00 pm', short: 'Sat 15 May 2027, 7 pm', ics: '20270515T190000', end: '20270515T213000' },
 };
 // for tests: ?nuit=1 (or ?court=1) before the # puts that event on sale in this window only

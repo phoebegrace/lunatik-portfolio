@@ -1,5 +1,5 @@
 // Cameras and flight paths. Plain numbers only, so the same code is checked outside the browser.
-import { busy, solid } from './clear.js?v=4';
+import { busy, solid } from './clear.js?v=5';
 // camera = {p:[x,y,z], yaw (right of +Y), pitch, f (1/tan of half the vertical angle), sx, sy (picture shift, -1..1)}
 export const EYE = 1.18, PHONE = 0.8, R = Math.PI / 180;
 const A0 = { p: [-33.4334259, -89.8575821, 118.4517288], yaw: 20 * R, pitch: -49 * R, fx: 2 * 28 / 36, sx: .164, sy: .008 * 16 / 9, ap: 16 / 9 };
@@ -33,9 +33,13 @@ export function frameBox(fr, W, H) {                               // free area 
   const l = fr.left / W * 2 - 1, r = 1 - fr.right / W * 2, b = fr.bottom / H * 2 - 1, t = 1 - fr.top / H * 2;
   return { x: (l + r) / 2, y: (b + t) / 2, w: Math.max(.2, (r - l) / 2), h: Math.max(.2, (t - b) / 2) };
 }
-const FOCUS = { nuit: [0, -4, 3.2], afterlight: [0, -4, 3.3], rosewire: [0, 9.2, 3.3], parallane: [0, -7, 2.8], court: [0, 0, 0] };
+const FOCUS = { nuit: [0, -4, 3.2], afterlight: [0, -4, 3.3], rosewire: [0, 9.2, 3.3], parallane: [0, -7, 2.8], sablemere: [0, 15.9, 3.6], court: [0, 0, 0] };
+const GROUP = { sablemere: [[-3.9, 18.5, 3.1], [3.9, 18.5, 3.1]] };   // the two ends of a group of performers that stands wide apart
 const LOOP = { parallane: [6.2, -5.4, 20.6] };   // floor inside a walkway (half width, from y, to y): whoever stands there has the performers' other stage behind, and keeps to the main stage
 // seat = {x,y,z,yaw,ring,k(row index)}; same line of sight as the path-traced views
+const turnTo = (e, F, yaw) => { const t = Math.atan2(F[0] - e[0], F[1] - e[1]) - yaw; return Math.atan2(Math.sin(t), Math.cos(t)); };
+// a standing visitor looks between the main stage and the performers' other stage. Where that one lies so far round that no window holds both, the main stage stays in the picture
+const aside = (q, F) => turnTo([q.x, q.y], F, q.yaw);
 export function seatCam(s, show, a, box, id) {
   const fx = -Math.sin(s.yaw), fy = Math.cos(s.yaw), e = [s.x + fx * .02, s.y + fy * .02, s.z + EYE], L = LOOP[show], ring = L && Math.abs(e[0]) < L[0] && e[1] > L[1] && e[1] < L[2] && e[2] < 4; let yaw, pitch;
   if (id === '203J10' && show !== 'court') { const d = [-e[0], 8 - e[1], 1 - e[2]]; yaw = Math.atan2(d[0], d[1]); pitch = Math.atan2(d[2], Math.hypot(d[0], d[1])); }
@@ -45,16 +49,18 @@ export function seatCam(s, show, a, box, id) {
     if (game) pitch = Math.min(Math.max(pitch, Math.atan2(16.95 - e[2], Math.max(1, Math.hypot(e[0], e[1]) - 5.05)) - 25.7 * R), pitch + 6 * R);   // close seats look up a little, so that the scoreboard fits
   }
   if (s.ring === 'S') { const x = Math.cos(pitch), z = Math.sin(pitch) - 1.4 / 30; pitch = Math.atan2(z, x); }   // from a suite a touch lower, over its own rail
-  const c = cover({ fx: 2 * 20.5 / 36, sx: 0, sy: 0, ap: 16 / 9 }, a); c.turn = 0;
+  const c = cover({ fx: 2 * 20.5 / 36, sx: 0, sy: 0, ap: 16 / 9 }, a); c.turn = 0; c.main = !!s.spot && Math.abs(aside(s.spot, FOCUS[show] || FOCUS.afterlight)) > 40 * R;
   if (a < 1.2) { const k = Math.min(1, (1.2 - a) / .5);
     // a narrow window cannot hold both the performers and the screen from the side, so it keeps the performers in and leans to the screen
-    const F = FOCUS[show] || FOCUS.afterlight; let t = Math.atan2(F[0] - e[0], F[1] - e[1]) - yaw; t = Math.atan2(Math.sin(t), Math.cos(t)); c.turn = ring ? 0 : Math.sign(t) * Math.min(26 * R, Math.max(0, Math.abs(t) - 9 * R)) * k; yaw += c.turn; c.f += (1.42 - c.f) * k; c.sy = box ? box.y * .85 * k : 0; }
+    const F = FOCUS[show] || FOCUS.afterlight, t = s.spot ? aside(s.spot, c.main ? [0, 27.7] : F) : turnTo(e, F, yaw); c.turn = ring ? 0 : Math.sign(t) * Math.min(26 * R, Math.max(0, Math.abs(t) - (c.main ? 0 : 9) * R)) * k; yaw += c.turn; c.f += (1.42 - c.f) * k; c.sy = box ? box.y * .85 * k : 0; }
   return { p: e, yaw, pitch, ...c };
 }
 // the performers stay where the page does not cover them: [from, to] in clip units is free. The picture is shifted, not turned, so that a finished picture and the live view stay one
 export function hold(c, show, free) {
-  const F = FOCUS[show], L = LOOP[show], e = c.p; if (!free || !F || show === 'court' || L && Math.abs(e[0]) < L[0] && e[1] > L[1] && e[1] < L[2] && e[2] < 4) return c;
-  const v = F.map((q, i) => q - e[i]), b = basis(c), d = v[0] * b.f[0] + v[1] * b.f[1] + v[2] * b.f[2]; if (d < 1) return c; const x = free[2] * (v[0] * b.r[0] + v[1] * b.r[1]) / d;
+  const F = FOCUS[show], L = LOOP[show], e = c.p; if (!free || !F || c.main || show === 'court' || L && Math.abs(e[0]) < L[0] && e[1] > L[1] && e[1] < L[2] && e[2] < 4) return c;
+  const b = basis(c), at = P => { const v = P.map((q, i) => q - e[i]), d = v[0] * b.f[0] + v[1] * b.f[1] + v[2] * b.f[2]; return d < 1 ? null : free[2] * (v[0] * b.r[0] + v[1] * b.r[1]) / d; }, x = at(F); if (x === null) return c;
+  // a group that stands wide apart: from close by both ends count; where they do not fit, the middle of the free part is shared out evenly
+  const g = (GROUP[show] || []).map(at); if (g.length && !g.includes(null)) { const l = Math.min(...g), r = Math.max(...g), A = free[0] - .08, B = free[1] + .08; c.sx += r - l > B - A ? Math.min(.7, Math.max(-.7, (A + B - l - r) / 2)) : l < A ? Math.min(.7, A - l) : r > B ? Math.max(-.7, B - r) : 0; return c; }
   c.sx += x < free[0] ? Math.min(.7, free[0] - x) : x > free[1] ? Math.max(-.7, free[1] - x) : 0; return c;
 }
 // fits points into the free area for one direction; the camera backs off until they all fit
@@ -117,13 +123,14 @@ export function makePath(from, to, ka, kb, sa, sb, show) {
   const out = (P, s, k, h) => add(P, [-Math.sin(s.yaw) * k, Math.cos(s.yaw) * k, h]), S0 = sS && out(P0, sa, 3.6, .1), S3 = eS && out(P3, sb, 3.6, .1), T0 = sS && out(P0, sa, 6.2, .2), T3 = eS && out(P3, sb, 6.2, .2), LEG = .12;
   const B = t => { if (suite_) { if (sS && t < LEG) return mix(P0, S0, t / LEG); if (eS && t > 1 - LEG) return mix(P3, S3, (1 - t) / LEG); t = (t - (sS ? LEG : 0)) / (1 - (sS ? LEG : 0) - (eS ? LEG : 0)); let L = [S0 || P0, ...(sS ? [T0] : []), P1, P2, ...(eS ? [T3] : []), S3 || P3]; while (L.length > 1) L = L.slice(1).map((p, i) => mix(L[i], p, t)); return L[0]; } const q = 1 - t; return [0, 1, 2].map(i => q * q * q * P0[i] + 3 * q * q * t * P1[i] + 3 * q * t * t * P2[i] + t * t * t * P3[i]); };
   // go round whatever hangs over the stage: keep the plain curve if it is clear, else the smallest detour that is
-  { const C1 = P1, C2 = P2, dx = P3[0] - P0[0], dy = P3[1] - P0[1], l = Math.hypot(dx, dy) || 1, sx = -dy / l, sy = dx / l; let best = 1e9, b1 = P1, b2 = P2;
+  { const C1 = P1, C2 = P2, dx = P3[0] - P0[0], dy = P3[1] - P0[1], l = Math.hypot(dx, dy) || 1, sx = -dy / l, sy = dx / l; let best = 1e9, b1 = P1, b2 = P2, round_ = false;
     const top = kb === 'seat' && ka === 'seat' ? 27.4 : 1e3;
     const seat_ = kb === 'seat' ? sb : sa, under = ka === 'seat' || kb === 'seat', lx = under ? Math.sin(seat_.yaw) : 0, ly = under ? -Math.cos(seat_.yaw) : 0, both = ka === 'seat' && kb === 'seat';
-    const cost = () => { let n = 0, was = null; const K = both ? 180 : 90; for (let i = 1; i < K; i++) { const u = i / K, p = B(u); if (both && D > 9 && ((dst(p, P0) < 3 && p[2] < P0[2] - .06) || (dst(p, P3) < 3 && p[2] < P3[2] - .06))) n += .2; if (p[2] > top) n++; if ((both && D > 9 || suite_) && (sS ? u > LEG : dst(p, P0) > 1.3) && (eS ? u < 1 - LEG : dst(p, P3) > 1.3) && solid(p) && !(kb === 'aerial' && p[2] > 20 || ka === 'aerial' && p[2] > 20)) n++; if (busy(p, show) && !(ka === 'section' && u < .02) && !(kb === 'section' && u > .98)) n++;
+    const cost = () => { let n = 0, was = null; const K = both ? 180 : 90; for (let i = 1; i < K; i++) { const u = i / K, p = B(u); if (both && D > 9 && ((dst(p, P0) < 3 && p[2] < P0[2] - .06) || (dst(p, P3) < 3 && p[2] < P3[2] - .06))) n += .2; if (p[2] > top) n++; if ((both && D > 9 || suite_) && (sS ? u > LEG : dst(p, P0) > 1.3) && (eS ? u < 1 - LEG : dst(p, P3) > 1.3) && solid(p) && !(kb === 'aerial' && p[2] > 20 || ka === 'aerial' && p[2] > 20)) n++; if (busy(p, show) && !(ka === 'section' && u < .02) && !(kb === 'section' && u > .98)) n++; if (round_ && solid(p)) n++;
       if (under && p[2] > 25.9 && p[2] < 28.8) { const d = bandAt(p); if (Math.abs(d) < .8 || (was !== null && was * d < 0)) n++; was = d; } else was = null; } return n; };
     out: for (const q of both ? [1, .6, .25, 1.4] : [1]) for (const k of both ? [0, -2, -4, -7] : under ? LEAN : [0]) for (const [s, h, e] of k ? DETOUR.slice(0, 40) : DETOUR) { if (both && h < 0 && k) continue; const A1 = mix(P0, C1, q), A2 = mix(P3, C2, q); const o1 = ka === 'seat' ? k : 0, o2 = kb === 'seat' ? k : 0; P1 = add(A1, [sx * s + lx * o1, sy * s + ly * o1, h]); P2 = add(A2, [sx * (s + e) + (both ? Math.sin(sb.yaw) : lx) * o2, sy * (s + e) - (both ? Math.cos(sb.yaw) : -ly) * o2, h]);
-      if (both) P1 = add(A1, [sx * s + Math.sin(sa.yaw) * k, sy * s - Math.cos(sa.yaw) * k, h]); const n = cost(); if (n < best) { best = n; b1 = P1; b2 = P2; } if (!n) break out; }
+      if (both) P1 = add(A1, [sx * s + Math.sin(sa.yaw) * k, sy * s - Math.cos(sa.yaw) * k, h]); round_ = kb === 'seat' && sb.ring === 'V' && ka === 'section' && (s || h || e);   // a detour to a standing place stays out of the stands
+      const n = cost(); if (n < best) { best = n; b1 = P1; b2 = P2; } if (!n) break out; }
     P1 = b1; P2 = b2; }
   // even pace in proportion to the distance still to go, so 100 m and the last metre both read
   const N = 80, pts = [P0], w = [0]; let tot = 0; for (let i = 1; i <= N; i++) { const p = B(i / N); tot += dst(p, pts[i - 1]); pts.push(p); }

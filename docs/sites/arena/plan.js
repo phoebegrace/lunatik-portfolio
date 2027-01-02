@@ -1,5 +1,5 @@
 // The seat plan with prices, the numbered plan that stands in for the 3D, the small map, and the drawn view used when 3D is not available.
-import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER, SUITES, isS, suiteOf, suitesOf, suiteState } from './model.js?v=8';
+import { SECTIONS, ORDER, STAGE, EYE, EVENTS, LEVELS, isFree, isPending, isResale, isOpen, isGame, isV, standsOf, standOf, taken, same, price, php, tierOf, TIER, SUITES, isS, suiteOf, suitesOf, suiteState } from './model.js?v=9';
 const NS = 'http://www.w3.org/2000/svg';
 export const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p?.append(e); return e };
 const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2);
@@ -177,9 +177,12 @@ export function drawView(cv, q, show, yaw = 0) {
     const face = ({ center: [x, yy, z], width, height, yaw = 0, round }, fill) => { const a = yaw * Math.PI / 180, n = round ? 48 : 4; poly(Array.from({ length: n }, (_, i) => { const t = (round ? i : i + .5) / n * 2 * Math.PI, k = round ? .5 : Math.SQRT1_2, u = Math.cos(t) * width * k; return [x + u * Math.cos(a), yy + u * Math.sin(a), z + Math.sin(t) * height * k] }), fill) };
     // a hall of rings: the outer ones as bands, the last one as the round screen, and a screen on each side
     if (sc.round) { face(sc, rgb(.7)); for (const r of [...st.rings].reverse()) { const o = r.radius, B = 48, at = (i, R) => { const t = i / B * 2 * Math.PI, z = r.z + Math.sin(t) * R; return [Math.cos(t) * R, r.y, Math.max(st.deck_h, z)] }; for (let i = 0; i < B; i++) poly([at(i, o), at(i + 1, o), at(i + 1, o - .5), at(i, o - .5)], rgb(.9)) } for (const s of st.sides) face(s, rgb(.4)) }
+    // tall dark slabs with a lit gap between the two in the middle, over a flight of steps with light on their edges
+    else if (st.slabs) { const L = st.slabs, [l, r] = L.slice(L.length / 2 - 1), top = Math.min(l.z[1], r.z[1]); poly([[l.x[1], l.y, l.z[0]], [r.x[0], r.y, r.z[0]], [r.x[0], r.y, top], [l.x[1], l.y, top]], rgb(1)); for (const s of L) poly([[s.x[0], s.y, s.z[0]], [s.x[1], s.y, s.z[0]], [s.x[1], s.y, s.z[1]], [s.x[0], s.y, s.z[1]]], s === l || s === r ? '#39423f' : '#1f2b27') }
     else for (let i = 0; i < N; i++) { const u = i / N * 2 - 1, v = Math.min(1, (i + 1.3) / N * 2 - 1), l = .35 + .6 * (1 - Math.abs(u + 1 / N)); poly([[u * w, y, b], [v * w, y, b], [v * w, y, b + h], [u * w, y, b + h]], rgb(l)) }
-    const D = st.deck; D.forEach((a, i) => { const e = D[(i + 1) % D.length]; poly([[...a, 0], [...e, 0], [...e, st.deck_h], [...a, st.deck_h]], '#1a1b22') }); poly(D.map(a => [...a, st.deck_h]), rgb(q.stand ? .4 : .62));
-    if (q.stand) { D.forEach((a, i) => { const e = D[(i + 1) % D.length]; poly([[...a, st.deck_h - .06], [...e, st.deck_h - .06], [...e, st.deck_h], [...a, st.deck_h]], '#eef5ff') }); }
+    const D = st.deck; D.forEach((a, i) => { const e = D[(i + 1) % D.length]; poly([[...a, 0], [...e, 0], [...e, st.deck_h], [...a, st.deck_h]], '#1a1b22') }); poly(D.map(a => [...a, st.deck_h]), st.steps ? '#1d2322' : rgb(q.stand ? .4 : .62));
+    if (st.steps) { const { x, y, z, n, rise, tread } = st.steps; for (let i = n; i--;) { const Y = y + i * tread, t = z + (i + 1) * rise; poly([[-x, Y, z + i * rise], [x, Y, z + i * rise], [x, Y, t], [-x, Y, t]], '#141817'); poly([[-x, Y, t - .07], [x, Y, t - .07], [x, Y, t], [-x, Y, t]], rgb(.8)) } }
+    if (q.stand || st.steps) { D.forEach((a, i) => { const e = D[(i + 1) % D.length]; poly([[...a, st.deck_h - .06], [...e, st.deck_h - .06], [...e, st.deck_h], [...a, st.deck_h]], '#eef5ff') }); }
   };
   // among the crowd: heads and shoulders against the light, every third one with a light stick up
   const folk = id => { for (const [x, y, t] of people(id, show).slice().sort((a, b) => Math.hypot(b[0] - E[0], b[1] - E[1]) - Math.hypot(a[0] - E[0], a[1] - E[1]))) {

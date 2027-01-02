@@ -65,6 +65,8 @@ body[data-mode=section]:not(.portrait) .shade{background:linear-gradient(rgba(0,
 /* the homepage and a group's page are pages of their own; the arena waits behind them, unseen */
 body:is([data-mode=home],[data-mode=about]) :is(#below,#foot){display:none}body:is([data-mode=home],[data-mode=about]) #stage{position:fixed;inset:0;height:auto;min-height:0;visibility:hidden}#page{position:relative}body:not([data-mode=home],[data-mode=about]) #page{display:none}
 body[data-mode=account] #scene,body[data-mode=events] #scene,body[data-mode=plan] #scene,body:is([data-mode=line],[data-mode=link],[data-mode=profile]) #scene,body:is([data-mode=line],[data-mode=profile]) .top{visibility:hidden}
+/* a finished seat picture sets its own visibility */
+body:is([data-mode=account],[data-mode=events],[data-mode=plan],[data-mode=line],[data-mode=link],[data-mode=profile]) #photo{visibility:hidden!important}
 /* the waiting room scrolls inside the stage */
 .qh{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;background:#000}body:is([data-mode=home],[data-mode=about],[data-mode=account]) .skip,body[data-mode=events] .skip,body:is([data-mode=line],[data-mode=link],[data-mode=profile]) .skip{display:none}
 /* the account form, a link from another device and the profile draw themselves; a code asked for in the profile lies over it */
@@ -217,6 +219,7 @@ select{appearance:none;-webkit-appearance:none;background:rgba(30,33,42,.92) url
 @media (min-width:1700px){body{font-size:16px}.panel{width:372px}.seatp{width:430px}.card{width:340px}.finder{width:430px}h2{font-size:33px}.lg{gap:9px}}
 @media (max-width:1180px){.intro .go .btn{padding:0 20px}.card{width:290px;top:auto;bottom:66px}.finder{width:340px}.panel{width:308px;padding:20px}.seatp{width:360px}.mid-c{padding-top:96px}}
 /* low windows: laptops with toolbars, embeds, phones on their side */
+@media (min-width:760px) and (max-width:1010px) and (min-height:481px){.intro{width:292px}.intro .ev{font-size:15px}.intro .go .btn{padding:0 15px}}
 @media (min-width:760px) and (max-height:700px){.intro{top:17%}.intro .ev{margin-top:12px}.intro .go{margin-top:14px}h1{font-size:clamp(34px,4vw,60px)}.card{top:auto;bottom:66px}.pp{inset:80px 16px 16px;gap:14px}.panel,.finder{top:84px;bottom:16px}.panel{padding:18px 20px}.more{bottom:8px}.seatp,.here{bottom:16px}.pin{bottom:16px}}
 @media (min-width:760px) and (max-height:600px){.panel .lg{display:none}.intro .ev{display:none}}
 @media (min-width:760px) and (max-height:480px){.intro h1{max-width:7.5em}#stage{min-height:360px}.card,.mapbox,.here{display:none}.intro{top:27%}.panel{width:300px}.seatp{padding:14px 18px 16px;width:340px}.facts{margin-top:8px}.nb,.xt{margin-top:8px}.seatp .btn{height:44px;margin-top:0!important}.rvw{max-height:none}.panel .picks,.panel .btn.q.w{display:none}.pill{left:auto;right:24px;top:auto;bottom:16px;transform:none}.seatp h2{font-size:23px;white-space:nowrap}.seatp .facts,.pdn{display:none}.seatp>.btn{margin-top:12px!important}body:not([data-mode=aerial]) .brand span{display:none}}
@@ -265,7 +268,7 @@ select{appearance:none;-webkit-appearance:none;background:rgba(30,33,42,.92) url
 /* cart in the top line; motion switched off in the profile */
 #cart:empty{display:none}#cartb{gap:7px;font-variant-numeric:tabular-nums}#cartb span{color:var(--dim)}#cartb svg{flex:none}
 .calm *,.calm *::before,.calm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-.key{position:absolute;right:var(--edge);bottom:16px;min-height:44px;display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink)}.key i{width:14px;height:14px;border-radius:4px;background:#b8283c}.key .t{background:#2a2d36;margin-left:12px}.key .link{margin-right:12px}@media (max-width:1180px) and (min-height:481px){.intro [data-k=suites]{display:none}}@media (max-height:480px){.key .link{display:none}}
+.key{position:absolute;right:var(--edge);bottom:16px;min-height:44px;display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink)}.key i{width:14px;height:14px;border-radius:4px;background:#b8283c}.key .t{background:#2a2d36;margin-left:12px}.key .link{margin-right:12px}@media (max-width:1180px) and (min-height:481px) and (max-height:759px){.intro [data-k=suites]{display:none}}@media (max-height:480px){.key .link{display:none}}
 .portrait .key{display:none}
 .pg .sn{display:none}.portrait .ppt .sh{display:none}.portrait .pg .sn{display:inline}.portrait .pg.one b{font-size:15.5px}.portrait .ppt{margin-top:9px}.portrait .ppt h2{margin:6px 0 4px}
 @media (min-height:561px){.xt{flex-wrap:wrap}}

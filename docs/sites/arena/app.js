@@ -1,7 +1,7 @@
-import * as M from './model.js?v=8';
-import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER, SUITES, SUITE_SHOWS, PREMIER, isS, suiteOf, suitesOf, suiteAt, suiteState, suiteSpot, suiteSide, suitePic, suiteSum, bestSuites, fieldAt, labelOf, inLoop, focusOf } from './model.js?v=8';
-import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=10';
-import { booking, load, unkey } from './book.js?v=12';
+import * as M from './model.js?v=9';
+import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER, SUITES, SUITE_SHOWS, PREMIER, isS, suiteOf, suitesOf, suiteAt, suiteState, suiteSpot, suiteSide, suitePic, suiteSum, bestSuites, fieldAt, labelOf, inLoop, focusOf } from './model.js?v=9';
+import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=11';
+import { booking, load, unkey } from './book.js?v=13';
 import * as K from './store.js?v=4';
 import { openMenu } from './menu.js?v=6';
 
@@ -30,7 +30,7 @@ const things_ = P => plural(P.length, P.every(q => q.stand) ? 'place' : P.some(q
 const LV = () => [...(standsOf(S.show).length ? [['V', 'VIP Standing']] : []), ['2', LEVELS[2]], ['S', PREMIER], ['4', LEVELS[4]], ['5', LEVELS[5]]];
 const span = () => { const s = sum(S.show); return [Math.floor(s.lo / 500) * 500, Math.ceil(s.hi / 500) * 500] };
 const viewed = new Set(), shots = new Map();
-let views = {}; const viewsP = fetch('views/index.json?v=8').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
+let views = {}; const viewsP = fetch('views/index.json?v=9').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(v => views = v || {});
 function photoOf(sec, show = S.show, q) {
   if (isS(sec)) { const p = suitePic(sec, show, q?.view), v = p && views[show]?.[p.key]; return v?.file ? { sec, from: p.id, own: p.own, by: p.by, view: v.view, yaw: v.yaw, pitch: v.pitch, src: 'views/' + v.file } : null }
   let v = views[show]?.[sec]; if (!v) return null; const L = Array.isArray(v) ? v : [v]; v = (q && L.find(a => a.row === q.row && +a.n === +q.n)) || L[0]; if (!v?.file) return null;
@@ -179,7 +179,7 @@ async function world() {
   wState = 'loading'; const made = reduced;
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw 0;
-    const m = await import('./world.js?v=10');
+    const m = await import('./world.js?v=11');
     const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, suites: SUITES, onSuiteTap: id => { if (S.mode === 'section' && id !== S.sec && P2[id]) go(`${S.show}/${id}`) }, onSuiteHover: id => S.mode === 'section' && suiteTip(id !== S.sec ? id : null), free: clearOf, onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
     for (const id of ORDER) w.setStates(id, (row, n) => state3(seatOf(id, row, n))); await w.setShow(S.show); W3 = w; setSuites(); if (w.show !== S.show) lacks.add(S.show); wState = 'ready'; W3.resize();
     if (S.mode === 'aerial') { await W3.toAerial({ instant: true }); if (S.mode === 'aerial') W3?.pause(); else scenes(true) } else scenes(true);
@@ -295,7 +295,7 @@ function drawSpots() {
   Q.forEach(([x, y], i) => { const on = i === 3; if (i < 3 && i === me.i) return; c.beginPath(); c.arc(x, y, on ? 10 : 7, 0, 7); c.fillStyle = on ? ACCENT : '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = on ? '#fff' : 'rgba(8,8,10,.7)'; c.stroke(); const N = SPOTS(S.sec), w = i < 3 ? N[i] : me.i >= 0 ? N[me.i] : 'You'; c.lineWidth = 4; c.strokeStyle = 'rgba(8,8,10,.8)'; c.strokeText(w, x, y - 23); c.fillStyle = '#fff'; c.fillText(w, x, y - 23) });
 }
 // the third spot of an area that runs along the walkway is beside the main stage, not at the back
-const SPOTS = id => { const d = i => view(spotAt(id, S.show, i), S.show)[inLoop(id, S.show) ? 'screen' : 'stage']; return ['Front', 'Middle', d(2) < d(1) ? 'Side' : 'Back'] };
+const SPOTS = id => { const d = i => view(spotAt(id, S.show, i), S.show)[STAGE[S.show].arms || inLoop(id, S.show) ? 'screen' : 'stage']; return ['Front', 'Middle', d(2) < d(1) ? 'Side' : 'Back'] };
 // where a tap on the live picture lands on the floor of the area, from four points whose place in the picture is known
 function floorAt(px, py) {
   const Z = 1.6, st = standOf(S.sec, S.show), X = st.poly.map(p => p[0]), Y = st.poly.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), W = [[a, c], [b, c], [b, d], [a, d]], Q = W3.points(W.map(p => [...p, Z])); if (Q.some(p => p.depth < 1)) return null;
@@ -521,7 +521,7 @@ const sw = id => `<i class="sw" style="background:${TIER[id]}"></i>`;
 function planPage() {
   const s = SHOWS[S.show];
   return `<div class="pp"><div class="ppm"></div><div class="ppz glass"><button class="ic" data-act="zin" aria-label="Closer">${I.plus}</button><button class="ic" data-act="zout" aria-label="Further away">${I.minus}</button></div>
-    <div class="ppl glass"><div class="pphd"><h1 tabindex="-1">Seat plan and prices</h1><p class="m">${portrait() ? s.name : fullName(s)}, ${portrait() ? s.short.replace(/, [^,]*$/, '') : s.short}</p></div>${S.psec ? planSec(S.psec) : planList()}</div></div>`;
+    <div class="ppl glass"><div class="pphd"><h1 tabindex="-1">Seat plan and prices</h1><p class="m">${portrait() ? s.name : fullName(s)}, ${portrait() ? s.short.replace(/, [^,]*$/, '') : s.short.replaceAll(' ', '\u00a0')}</p></div>${S.psec ? planSec(S.psec) : planList()}</div></div>`;
 }
 function planList() {
   const G = {}; for (const t of tiers(S.show)) (G[t.name] ??= []).push(t);
