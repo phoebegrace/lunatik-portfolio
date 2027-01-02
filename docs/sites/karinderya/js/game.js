@@ -143,15 +143,19 @@ export class Game {
     for (const c of this.waiting()) {
       if (c.got.plate || this.plateOf(c)) continue;
       const fr = D.plates.filter(p => !p.cust && !p.busy); if (!fr.length) return;
-      const fit = p => (p.main ? (p.main.id === c.o.main ? 3 : -5) : 0) - (p.eggs.length || p.rice ? 0 : .5) - (p.id === 'plateB' ? .1 : 0);
+      const egg = e => this.eggQ(e.s, c.o.egg) === 1, fit = p => (p.main ? (p.main.id === c.o.main ? 3 : -5) : 0) + (p.eggs.length ? (p.eggs.every(egg) ? 1.5 : -2) : 0) - (p.eggs.length || p.rice ? 0 : .5) - (p.id === 'plateB' ? .1 : 0);
       fr.sort((a, b) => fit(b) - fit(a)); const p = fr[0];
-      if (p.main && p.main.id !== c.o.main) { if (this.warmRoom()) D.warm.push({ id: p.main.id, q: p.main.q, v: p.main.v }); p.main = null; }
-      if (p.eggs.length > c.o.eggs) p.eggs.length = c.o.eggs;
+      p.cust = c.id; // what was put here early and this order does not want moves to a plate that can use it
+      if (p.main && p.main.id !== c.o.main) { const m = p.main, to = this.homeFor('main', m.id); p.main = null; if (to) { to.main = { ...m, t: D.t + .3 }; this.emit('fly', { kind: 'main', id: m.id, v: m.v, from: p.id, to: to.id }); } else if (this.warmRoom()) D.warm.push({ id: m.id, q: m.q, v: m.v }); else this.emit('aside', { p }); }
+      for (const e of p.eggs.filter((e, i) => !egg(e) || i >= c.o.eggs)) { const to = this.homeFor('egg', e.s); p.eggs.splice(p.eggs.indexOf(e), 1); if (to) { to.eggs.push({ ...e, t: D.t + .3 }); this.emit('fly', { kind: 'egg', s: e.s, n: e.n, from: p.id, to: to.id }); } else this.emit('aside', { p, want: egg(e) ? '' : c.o.egg }); }
       if (p.rice > c.o.rice) p.rice = c.o.rice;
       p.garnish = p.garnish.filter(g => g === c.o.garnish);
-      p.cust = c.id; this.emit('assign', { p, c }); this.fromWarm(p, c);
+      this.emit('assign', { p, c }); this.fromWarm(p, c);
     }
   }
+  // cooked before anybody asked: it waits on a plate without an order
+  idle(ok) { return this.D.plates.find(p => !p.cust && !p.busy && ok(p) && (p.main || p.eggs.length || p.rice || p.garnish.length)) || this.D.plates.find(p => !p.cust && !p.busy && ok(p)); }
+  homeFor(kind, x) { return kind === 'main' ? this.byOrder().find(p => this.needs(p).main && this.plan(p).main === x) || this.idle(p => !p.main) : this.byOrder().find(p => this.needs(p).eggs && this.eggQ(x, this.plan(p).egg) === 1) || this.idle(p => !p.eggs.length); }
   warmRoom() { return has(this.S, 'bandeha') && this.D.warm.length < 2; }
   fromWarm(p, c) { const D = this.D, i = D.warm.findIndex(w => w.id === c.o.main); if (!p.main && i >= 0) { const w = D.warm.splice(i, 1)[0]; p.main = { ...w, t: D.t + .3 }; this.emit('fly', { kind: 'main', id: w.id, v: w.v, from: 'warmer', to: p.id }); } }
   plan(p) { const c = p.cust && this.cust(p.cust); return c && c.state === 'wait' ? c.o : null; }
@@ -213,6 +217,7 @@ export class Game {
       const home = lift && (this.byOrder().find(pl => this.needs(pl).main && this.plan(pl).main === f.id) || (this.warmRoom() ? 'warmer' : null));
       if (lift && home) return { do: 'lift', part: lift, home };
       if (turn.length) return { do: 'turn', parts: turn, good: turn.some(q => q.sides[q.down] >= m.just) };
+      const early = lift && this.idle(pl => !pl.main); if (early) return { do: 'lift', part: lift, home: early, early: true };
       if (lift) return { do: 'hold' };
       return { do: 'wait' };
     }
@@ -220,7 +225,7 @@ export class Game {
       const e = T.egg, q = [...f.parts].sort((a, b) => b.s - a.s).find(q => q.s < e.burnt); if (!q || q.s < e.set) return { do: 'wait' };
       const pl = this.byOrder().filter(pl => this.needs(pl).eggs);
       for (const r of [...f.parts].sort((a, b) => b.s - a.s)) { const fit = pl.find(x => this.eggQ(r.s, this.plan(x).egg) === 1); if (fit) return { do: 'lift', part: r, home: fit, good: true }; }
-      if (!pl.length) return { do: 'hold' };
+      if (!pl.length) { if (q.s < e.malasado - .6) return { do: 'wait' }; const early = this.idle(x => !x.eggs.length); return early ? { do: 'lift', part: q, home: early, early: true } : { do: 'hold' }; }
       if (q.s < e.luto) return pl.some(x => this.plan(x).egg === 'malasado') && q.s < e.malasado - .6 ? { do: 'wait' } : pl.some(x => this.plan(x).egg === 'luto') ? { do: 'wait' } : { do: 'lift', part: q, home: pl[0] };
       return { do: 'lift', part: q, home: pl.find(x => this.plan(x).egg === 'luto') || pl[0] };
     }
@@ -238,7 +243,7 @@ export class Game {
     if (n.do === 'rice') { if (f.s > r.garlic_dark) f.q -= .2; f.stage = 'toss'; f.s = 0; f.at = D.t + .2; this.emit('put', { p, kind: 'rice' }); return true; }
     if (n.do === 'toss') { if (f.s > r.toss_dark) f.q -= .2; f.s = 0; f.k++; f.turn = D.t; this.emit('toss', { p }); return true; }
     if (n.do === 'pot') { if (D.cups >= this.cupMax()) return this.no(id, 'The rice pot is full'); if (f.s > r.toss_dark) f.q -= .2; D.riceQ = (D.riceQ * D.cups + f.q * r.cups) / (D.cups + r.cups); D.cups = Math.min(this.cupMax(), D.cups + r.cups); p.food = null; this.emit('fly', { kind: 'rice', from: id, to: 'rice_pot' }); this.emit('pot', { p }); return true; }
-    this.emit('nudge', { p, text: n.do === 'hold' ? (f.type === 'egg' ? 'No plate needs an egg' : 'No plate needs this yet') : '' }); return false;
+    this.emit('nudge', { p, text: n.do === 'hold' ? (f.type === 'egg' ? 'Both plates have an egg' : 'Both plates have a dish') : '' }); return false;
   }
   take(p, part) { p.food.parts.splice(p.food.parts.indexOf(part), 1); if (!p.food.parts.length) p.food = null; }
   lift(p, part, home) {
@@ -265,11 +270,11 @@ export class Game {
   }
   addRice(plateId) {
     const D = this.D; if (D.cups < 1) return this.no('rice_pot', 'No more rice. Fry a new batch');
-    const p = plateId ? D.plates.find(p => p.id === plateId) : this.byOrder().find(p => this.needs(p).rice); if (!p) return this.no('rice_pot');
+    const p = plateId ? D.plates.find(p => p.id === plateId) : this.byOrder().find(p => this.needs(p).rice) || this.idle(p => !p.rice); if (!p) return this.no('rice_pot');
     if (p.rice >= 2) return this.no(p.id); p.rice++; p.riceT = D.t + .3; p.riceQ = D.riceQ; D.cups--; this.emit('fly', { kind: 'cup', from: 'rice_pot', to: p.id }); this.emit('cup', { p }); return true;
   }
   addGarnish(g, plateId, quiet) {
-    const D = this.D, p = plateId ? D.plates.find(p => p.id === plateId) : this.byOrder().find(p => this.needs(p).garnish && this.plan(p).garnish === g);
+    const D = this.D, p = plateId ? D.plates.find(p => p.id === plateId) : this.byOrder().find(p => this.needs(p).garnish && this.plan(p).garnish === g) || (quiet ? null : this.idle(p => !p.garnish.length));
     if (!p || p.garnish.includes(g)) return quiet ? false : this.no(g); p.garnish.push(g); p.garnishT = D.t + .25; this.emit('fly', { kind: 'garnish', id: g, from: g, to: p.id }); this.emit('garnish', { p }); return true;
   }
   clearPlate(id) { const p = this.D.plates.find(p => p.id === id); if (!p || !(p.main || p.eggs.length || p.rice || p.garnish.length)) return; Object.assign(p, { main: null, eggs: [], rice: 0, garnish: [] }); this.emit('scrape', { p }); }
