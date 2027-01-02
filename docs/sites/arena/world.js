@@ -1,7 +1,7 @@
 // Phoebe's Arena in real time. See createWorld at the end; the page talks to nothing else.
 import * as THREE from './vendor/three.module.min.js';
 import { loadPack } from './world/load.js?v=2';
-import * as G from './world/glsl.js?v=7';
+import * as G from './world/glsl.js?v=8';
 import { aerialCam, seatCam, hold, sectionCam, standCam, suiteCam, loungeCam, suiteSeat, suiteAt, roomAt, makePath, viewProj, basis, frameBox, roofed, EYE } from './world/flight.js?v=7';
 
 const NSEAT = 11544, V = '?v=3', clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -311,7 +311,8 @@ export async function createWorld({ canvas, base = '', show = 'afterlight', redu
   let counts = null;
   // seats turn towards their new state: folding, dimming, lighting up
   let settling = true, hovered = null;
-  function aimStates() { const tinted = mode === 'moving' ? at.kind === 'section' : mode === 'section'; for (let i = 0; i < NSEAT; i++) { const on = active && i >= active.start && i < active.start + active.count, k = kindOf[i], o = i * 4, s = at.kind === 'section'; stT[o] = at.kind === 'aerial' ? 0 : s && on ? (k === 1 ? 1 : 0) : at.kind === 'seat' && sat[i] && Math.hypot(place[i * 4] - at.seat.x, place[i * 4 + 1] - at.seat.y, place[i * 4 + 2] - at.seat.z) > (at.suite ? 4.6 : 9.6) ? 0 : 1; stT[o + 1] = s && on && k === 1 ? 1 : 0; stT[o + 2] = on && k === 2 && at.kind !== 'aerial' ? 1 : 0; stT[o + 3] = hovered && hovered.i === i ? 1 : 0; }
+  // from above and over a section every seat that is gone is dark, in every section, so that the picture with its dark rows and the moving hall are the same
+  function aimStates() { const all = at.kind === 'aerial' || at.kind === 'section', tinted = mode === 'moving' ? at.kind === 'section' : mode === 'section'; for (let i = 0; i < NSEAT; i++) { const on = active && i >= active.start && i < active.start + active.count, k = kindOf[i], o = i * 4, s = at.kind === 'section'; stT[o] = at.kind === 'aerial' ? 0 : s && on ? (k === 1 ? 1 : 0) : at.kind === 'seat' && sat[i] && Math.hypot(place[i * 4] - at.seat.x, place[i * 4 + 1] - at.seat.y, place[i * 4 + 2] - at.seat.z) > (at.suite ? 4.6 : 9.6) ? 0 : 1; stT[o + 1] = all && k === 1 ? 1 : 0; stT[o + 2] = k === 2 && (on || all) ? 1 : 0; stT[o + 3] = hovered && hovered.i === i ? 1 : 0; }
     const seen_ = suitesOn && (at.kind === 'aerial' || at.kind === 'section' && !!at.suite); for (const s of SL) for (let j = 0; j < s.seats; j++) { const o = (s.first + j) * 4, off = seen_ && (s.k === 1 || s.k === 3 || s.k === 5); stT[o] = seen_ && !off ? 0 : 1; stT[o + 1] = off ? 1 : 0; stT[o + 2] = seen_ && s.k === 2 ? 1 : 0; stT[o + 3] = seen_ && hotS === s ? .6 : 0; } settling = true; dirty = true; }
   function settle(dt, snap) { if (!settling) return false; let left = false; const k = snap ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < NN * 4; i++) { const d = stT[i] - stF[i]; if (d === 0) continue; if (Math.abs(d) < .004) stF[i] = stT[i]; else { stF[i] += d * k; left = left || k < 1; } }
     for (let i = 0; i < NN; i++) { const o = i * 4; st[o] = stF[o] * 255; st[o + 1] = stF[o + 1] * 255; st[o + 2] = stF[o + 2] * 255; st[o + 3] = Math.round(stF[o + 3] * 127) * 2 + firstSeat[i]; } U.uState.value.needsUpdate = true; settling = left; if ((active || at.suite) && at.kind === 'section') shadowDirty = true; return true; }

@@ -1,16 +1,16 @@
 import * as M from './model.js?v=8';
 import { SHOWS, LISTED, fullName, SECTIONS, ORDER, LEVELS, CAMERAS, STAGE, STANDS, MAX, ACCENT, php, seatOf, key, same, isFree, isPending, isResale, canBuy, turned, price, info, view, best, sum, isOpen, openOf, isGame, isV, standOf, standsOf, spotAt, spotNear, placeName, tiers, tierOf, TIER, SUITES, SUITE_SHOWS, PREMIER, isS, suiteOf, suitesOf, suiteAt, suiteState, suiteSpot, suiteSide, suitePic, suiteSum, bestSuites, fieldAt, labelOf, inLoop, focusOf } from './model.js?v=8';
-import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=8';
-import { booking, load, unkey } from './book.js?v=10';
+import { Plan, PricePlan, priceArt, mini, drawView, swap, el } from './plan.js?v=10';
+import { booking, load, unkey } from './book.js?v=12';
 import * as K from './store.js?v=4';
-import { openMenu } from './menu.js?v=5';
+import { openMenu } from './menu.js?v=6';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement, body = document.body;
 const gsap = window.gsap, device = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(hover:none)').matches, D = d => reduced ? 0 : d; let reduced = device;   // the device decides until the profile says otherwise
 window.ScrollTrigger && gsap.registerPlugin(window.ScrollTrigger);
 const plural = (n, w = 'seat') => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`, esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) };
 
-const S = { from: null, wide: false, show: 'afterlight', mode: 'aerial', sec: null, seat: null, lit: '203', finder: null, levels: { V: 1, 2: 1, S: 1, 4: 1, 5: 1 }, max: null, best: { n: 2, max: null, by: 'close', stand: false, suite: false, guests: 8 }, guests: {}, tap: 'see', row: {}, spot: {}, last: null, pin: null, cmp: false, near: false, yaw: 0, tier: null, psec: null, page: '', at: '', tab: 'tickets' };
+const S = { from: null, wide: false, show: 'afterlight', mode: 'aerial', sec: null, seat: null, lit: '203', finder: null, levels: { V: 1, 2: 1, S: 1, 4: 1, 5: 1 }, max: null, best: { n: 2, max: null, by: 'close', stand: false, suite: false, guests: 8 }, guests: {}, tap: 'see', row: {}, spot: {}, last: null, pin: null, cmp: false, chg: false, near: false, yaw: 0, tier: null, psec: null, page: '', at: '', tab: 'tickets' };
 // who is signed in, the cart, checkout and tickets live in book.js; it reaches the arena through these
 const B = booking(S, { say: m => say(m), go: (h, x) => go(h, x), route: () => route(), paint: a => paint(a), shotFor: q => shot(q), have: q => shots.get(S.show + key(q)), plain: (q, h) => stand(q, h), calm: () => reduced, device, home: () => S.at, up: () => booted,
   motion() { const was = reduced; setCalm(); if (was !== reduced) renew() }, stopLine() { queue?.destroy(); queue = null },
@@ -155,7 +155,8 @@ function place() {
   const g = gLit.lastElementChild; if (g && S.lit && P2[S.lit]) { let P = null; if (!three) P = P2[S.lit].o.map(toPx); else if (seen.lit.length && seen.lit.every(p => p.depth > 1)) P = seen.lit.map(p => [box.x + T.x + p.x * T.s, box.y + T.y + p.y * T.s]); { const v = P ? (high * sit * (away && !live() ? 0 : 1)).toFixed(3) : 0; for (const c of g.children) c.style.opacity = v } if (P && high > 0) { const d = 'M' + P.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z'; for (const c of g.children) if (c.tagName === 'path' && !c.classList.contains('lead')) c.setAttribute('d', d) } g.classList.toggle('fly', away || gsap.isTweening(T)); if (three) for (const c of g.querySelectorAll('[mask]')) c.removeAttribute('mask') }
   if (busy && !settleR && !flying()) settleR = requestAnimationFrame(() => { settleR = 0; place() });
 }
-function dims() { for (const t of tag) { t.dim = !passes(t.id); t.hit.classList.toggle('dim', t.dim) } place() }
+// a suite that is gone is dark in the ring itself: a dark patch of the flat map over it would stay behind when the camera moves
+function dims() { for (const t of tag) { t.dim = !passes(t.id); t.hit.classList.toggle('dim', t.dim && !(isS(t.id) && S.levels.S && ['taken', 'pending'].includes(suiteWord(t.id)))) } place() }
 function light(id, force) {
   if (id === S.lit && !force) return; S.lit = id; if (!gLit) return; [...gLit.children].forEach(o => force || away ? o.remove() : gsap.to(o, { opacity: 0, duration: D(.22), onComplete: () => o.remove() }));
   if (id && P2[id]) {
@@ -178,7 +179,7 @@ async function world() {
   wState = 'loading'; const made = reduced;
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw 0;
-    const m = await import('./world.js?v=9');
+    const m = await import('./world.js?v=10');
     const w = await m.createWorld({ canvas: $('#world'), base: '', show: S.show, reduced, suites: SUITES, onSuiteTap: id => { if (S.mode === 'section' && id !== S.sec && P2[id]) go(`${S.show}/${id}`) }, onSuiteHover: id => S.mode === 'section' && suiteTip(id !== S.sec ? id : null), free: clearOf, onProgress: p => { wPct = p; loading() }, onSeatHover: q => { hover(q && seatOf(q.sec, q.row, q.n)) }, onSeatTap: q => tapSeat(seatOf(q.sec, q.row, q.n)), onSectionTap: s => { s = s?.sec || s; if (S.mode === 'section' && s && s !== S.sec && P2[s]) go(`${S.show}/${s}`) }, onView: look3 });
     for (const id of ORDER) w.setStates(id, (row, n) => state3(seatOf(id, row, n))); await w.setShow(S.show); W3 = w; setSuites(); if (w.show !== S.show) lacks.add(S.show); wState = 'ready'; W3.resize();
     if (S.mode === 'aerial') { await W3.toAerial({ instant: true }); if (S.mode === 'aerial') W3?.pause(); else scenes(true) } else scenes(true);
@@ -229,7 +230,7 @@ async function scenes(late, cut) {
   const home = { s: 1, x: 0, y: 0 }, V = isV(S.sec), U = isS(S.sec);
   planHost.style.pointerEvents = live() ? 'none' : '';
   if (live()) {
-    const top = W3.mode === 'aerial' && !late && !reduced; if (!away) seen = null; W3.resume(); away = true; if (late) await wait(120); if (t !== tok) return; plateTo(0, late ? .6 : .34); if (top) { await wait(260); if (t !== tok) return } flyT(home, late ? 0 : 1.2); if (planHost.style.opacity > 0) show2(planHost, false, .6);
+    const top = W3.mode === 'aerial' && !late && !reduced; if (!away) seen = null; W3.resume(); away = true; if (late) await wait(120); if (t !== tok) return; plateTo(0, late ? .6 : .34); if (top) { await wait(340); if (t !== tok) return } flyT(home, late ? 0 : 1.2); if (planHost.style.opacity > 0) show2(planHost, false, .6);
     show2(photo, false, .3); show2(drawn, false, .5); S.near = false;
     if (S.mode === 'section') { states(S.sec); await travel(() => U ? W3.toSuite(S.sec, o) : W3.toSection(S.sec, o)); if (t !== tok) return; if (!U) marksOn(true) }
     else { const q = S.seat; states(q.sec); if (!Object.keys(views).length) await Promise.race([viewsP, wait(400)]); if (t !== tok) return; const hop = W3.mode === 'seat' && atSec !== q.sec && !o.instant; if (hop) { await gsap.to(veil, { opacity: 1, duration: .3 }); if (t !== tok) return void gsap.to(veil, { opacity: 0, duration: .3 }) } atSec = q.sec; const w = { ...o, ...aim(q), ...(hop ? { instant: true } : {}) }; let there = true; await travel(async () => { if (U) return there = await (q.view === 'lounge' ? W3.toLounge(q.sec, w) : W3.toSuiteSeat(q.sec, w)); return V ? W3.toSpot({ x: q.x, y: q.y, z: q.z, yaw: q.yaw, ...aim(q) }, w) : W3.toSeat({ sec: q.sec, row: q.row, n: q.n }, w) }); if (hop) gsap.to(veil, { opacity: 0, duration: .6, delay: .05 }); if (t !== tok) return; await viewsP; if (t !== tok) return; viewed.add(V ? q.sec : key(q)); if (!there) { S.near = true; if (photoFor(q)) await showPhoto(photoFor(q)); if (t !== tok) return; paint(false) } else arrive(q) }
@@ -391,6 +392,21 @@ const ring = (sec, d) => { const L = ids().filter(s => s[0] === sec[0]); return 
 const arrows = s => `<div class="ar"><a class="ic" data-k="prev" href="#${S.show}/${ring(s, -1)}" aria-label="Previous, ${placeName(ring(s, -1))}">${I.l}</a><a class="ic" data-k="next" href="#${S.show}/${ring(s, 1)}" aria-label="Next, ${placeName(ring(s, 1))}">${I.r}</a></div>`;
 const facts = (v) => `<div class="facts"><div><div class="big">${v.stage.toFixed(0)} m</div><div class="m sm">to the ${goal()}</div></div>${v.limited ? `<div><div class="big">Limited view</div><div class="m sm">${STAGE[S.show].sides ? 'A screen may hide part of the stage' : 'The screens face away'}</div></div>` : `<div><div class="big">${v.screen.toFixed(0)} m</div><div class="m sm">to the ${isGame(S.show) ? 'scoreboard' : 'main screen'}</div></div>`}</div>`;
 const free_ = q => canBuy(q, S.show);
+// from the view of one seat straight to the view from another section: the small map takes a tap, and opens large where fingers need room
+const hereBox = (id, q, t) => `<div class="here glass">${mini(portrait() ? 92 : 190, S.show, { lit: id, seat: q, cone: 1 })}<div class="sm m" data-here="${t}">${t}</div><button class="btn q s" data-act="chg" data-k="chg" aria-haspopup="dialog" aria-label="Change section">${portrait() ? 'Change' : 'Change section'}</button></div>${S.chg ? chgBox(id, q) : ''}`;
+const soldOut = id => isS(id) ? !['free', 'resale', 'mine'].includes(suiteWord(id)) : !info(id, S.show).left && !info(id, S.show).resale;
+function chgBox(id, q) {
+  const CHG = `Tap a section to see the ${goal()} from there.`;
+  const opt = (L, f) => L.map(s => `<option value="${s}" ${s === id ? 'selected' : ''}>${f(s)}, ${soldOut(s) ? 'full' : php(info(s, S.show).lo)}</option>`).join('');
+  return `<div class="chg-s" data-act="chg"></div><div class="chg glass" role="dialog" aria-modal="true" aria-label="Change section"><div class="row"><h2 tabindex="-1">Change section</h2><button class="ic" data-act="chg" aria-label="Close">${I.x}</button></div><p class="m sm" data-here="${CHG}">${CHG}</p>${mini(420, S.show, { lit: id, seat: q, names: 1, full: soldOut })}
+    <select data-chg aria-label="Choose a section from a list">${standsOf(S.show).length ? `<optgroup label="VIP Standing">${opt(standsOf(S.show), placeName)}</optgroup>` : ''}${Object.entries(LEVELS).map(([k, v]) => `<optgroup label="${v}">${opt(openOf(S.show).filter(s => s[0] === k), s => 'Section ' + s)}</optgroup>`).join('')}<optgroup label="${PREMIER}">${opt(suitesOf(S.show), placeName)}</optgroup></select></div>`;
+}
+/** the seat to look from first: the one the detailed picture was made from, else the free one nearest to it. A section with nothing free opens as a whole */
+function firstLook(id) {
+  if (isV(id)) return `${S.show}/${id}/stand`; if (isS(id)) return `${S.show}/${id}/seats`; const p = photoOf(id, S.show), R = SECTIONS[id].rows, K = Object.keys(R), at = p && R[p.row] ? [K.indexOf(p.row), p.n / R[p.row].length] : [K.length / 2, .5];
+  const L = SECTIONS[id].list.filter(free_); if (!L.length) return `${S.show}/${id}`; const far = q => Math.abs(K.indexOf(q.row) - at[0]) + Math.abs(q.n / R[q.row].length - at[1]) * 8; return url(L.reduce((a, b) => far(b) < far(a) ? b : a)).slice(1);
+}
+const lookFrom = id => { S.chg = false; if (id === S.sec) return paint(false); if (!isV(id) && !isS(id) && soldOut(id)) say(`Section ${id} is full. These are its seats.`); go(firstLook(id)) };
 // the nearest free seat further along: this row first, then the rest of the section
 const nextFree = q => { const L = SECTIONS[q.sec].list, i = L.indexOf(q); return [...L.slice(i + 1), ...L.slice(0, i)].find(s => free_(s) && !picked(s)) || null };
 const planBtn = (c = 'q') => `<a class="btn ${c}" href="#${S.show}/plan" data-k="plan">Seat plan and prices</a>`;
@@ -431,7 +447,7 @@ const H = {
     return `<div class="seatp glass"><div class="row"><h2 tabindex="-1">${long(q)}</h2>${!free && !bk ? `<span class="tkn">${wd(q)}</span>` : `<span class="big">${php(pr(q))}</span>`}</div><div class="m" style="margin-top:3px">Section ${q.sec}, ${LEVELS[q.sec[0]]}. <span style="white-space:nowrap">${v.side}.</span></div>${pd || rs ? `<p class="sm pdn" style="margin-top:8px">${pd ? PEND : RESALE}</p>` : ''}${facts(v)}
       <div class="sit" role="group" aria-label="Row ${q.row} as you sit in it"><div>${R.map(a => `<a class="${same(a, q) ? 'me' : ''} ${isBooked(a) || picked(a) ? 'y' : tk(a) ? isPending(a, S.show) ? 'p' : 't' : isResale(a, S.show) ? 'r' : 'f'}" href="${url(a)}" tabindex="-1" aria-hidden="true" title="Seat ${a.n}${tk(a) ? ', ' + wd(a).toLowerCase() : isResale(a, S.show) ? ', resale' : ''}"></a>`).join('')}</div><p class="m sm"><span>1</span><span>Row ${q.row}, as you sit in it</span><span>${R.length}</span></p></div>
       <div class="nb">${nx(R[q.n - 2], 'l')}${nx(R[q.n], 'r')}</div>${main}<div class="xt">${nf ? `<a class="btn q s" data-k="nf" href="${url(nf)}" aria-label="Next free seat, ${long(nf)}">Next free, ${name(nf)}</a>` : ''}${p ? '<button class="btn q s" data-act="choose" data-k="un">Remove seat</button>' : ''}${pin && !same(pin, q) ? `<button class="btn q s" data-act="cmp" data-k="cmp">Compare with ${pin.sec === q.sec ? '' : pin.sec + ' '}${name(pin)}</button>` : `<button class="btn q s" data-act="pin" data-k="pin" aria-pressed="${!!pin}">${pin ? 'Kept' : 'Compare'}</button>`}</div></div>
-      <div class="here glass">${mini(portrait() ? 92 : 168, S.show, { lit: q.sec, seat: q, cone: 1 })}<div class="sm m" style="margin-top:6px">You are here</div></div>${note}`;
+      ${hereBox(q.sec, q, 'You are here')}${note}`;
   },
 };
 // ---- standing areas ---------------------------------------------------------------------------------------------------------------
@@ -451,7 +467,7 @@ function standing() {
   return `<div class="seatp glass"><div class="row"><h2 tabindex="-1">${placeName(q.sec)}</h2><span class="big">${php(i.lo)}</span></div><div class="m" style="margin-top:3px">${RULE}</div>${facts(v)}
     ${n ? `<div style="margin-top:16px">${stepper(q.sec)}</div><a class="btn w" style="margin-top:12px" data-k="main" href="#${S.show}/cart">Cart, ${things(picks())}</a>` : `<button class="btn w" style="margin-top:20px" data-act="plus" data-id="${q.sec}" data-k="main" ${i.left ? '' : 'disabled'}>${!i.left ? 'No places left' : B.step(S.show) && !S.guest ? 'Join the line to choose' : 'Choose a place here'}</button>`}
     <div style="margin-top:10px">${spotChips()}</div></div>
-    <div class="here glass">${mini(portrait() ? 92 : 168, S.show, { lit: q.sec, seat: q, cone: 1 })}<div class="sm m" style="margin-top:6px">Tap to stand elsewhere</div></div>${!ph?.exact && !live() && wState !== 'loading' ? '<div class="pill glass">Drawn view</div>' : ''}`;
+    ${hereBox(q.sec, q, 'Tap to stand elsewhere')}${!ph?.exact && !live() && wState !== 'loading' ? '<div class="pill glass">Drawn view</div>' : ''}`;
 }
 // ---- a suite: from its front, from one of its seats, and from inside the lounge -----------------------------------------------------------------------
 const VIEW = { seats: 'From the seats', lounge: 'Inside the lounge' };
@@ -478,7 +494,7 @@ function suiteLook() {
   if (far) note = S.near || !live() ? `<div class="pill glass"><span>View from ${placeName(ph.from)}, ${ph.by}</span>${live() ? ` <button class="link" style="color:#fff;white-space:nowrap" data-act="near">Back to Suite ${id.slice(1)}</button>` : ''}</div>` : `<button class="pill glass" data-act="near" data-k="near">Detailed view from ${placeName(ph.from)}, ${ph.by}</button>`; else if (!ph && !live() && wState !== 'loading') note = '<div class="pill glass">Drawn view</div>';
   return `<div class="seatp glass suite"><div class="row"><h2 tabindex="-1">${placeName(id)}</h2>${tag_(id)}</div><div class="m" style="margin-top:3px"><span style="white-space:nowrap">${php(i.lo)}</span> for the whole suite, <span style="white-space:nowrap">${i.seats} seats</span></div>${q.view === 'seats' ? facts(v) : ''}${suiteNote(id)}
     <div class="chips" role="group" aria-label="Where to look from" style="margin:14px 0 10px">${Object.entries(VIEW).map(([k, t]) => `<button class="chip" style="flex:1;padding:0 6px" data-act="look" data-v="${k}" data-k="lk${k}" aria-pressed="${q.view === k}">${t}</button>`).join('')}</div>${suiteDo(id)}${dropSuite(id) && `<div class="xt">${dropSuite(id)}</div>`}</div>
-    <div class="here glass">${mini(portrait() ? 92 : 168, S.show, { lit: id, seat: q, cone: 1 })}<div class="sm m" style="margin-top:6px">You are here</div></div>${note}`;
+    ${hereBox(id, q, 'You are here')}${note}`;
 }
 function suiteRecs() {
   recL = bestSuites(S.show, { n: S.best.guests, by: S.best.by }); if (recL.length) queueMicrotask(() => light(recL[0].sec));
@@ -530,7 +546,7 @@ const tickets = k => { if (!SHOWS[k]) return go(k); if (B.step(k)) B.need(k, k);
 const top = openMenu({ host: $('.top'), on: { tickets, signOut: () => B.logout() } });
 const listing = () => Object.entries(LISTED).map(([id, e]) => { const on = !!SHOWS[id], i = on && sum(id); return { id, name: e.name, title: e.title, short: e.short, img: e.img ? e.img + '?v=2' : picOf(id), sale: on, ...(on ? { from: php(i.lo), left: i.left, unit: isGame(id) ? 'seat' : 'place' } : {}) } });
 function paintTop() {
-  const m = S.mode, small = portrait() || box.W < 1000, back = { section: [S.show, 'Whole arena'], plan: [S.show, 'Whole arena'], seat: S.cmp ? [url(S.seat).slice(1), 'Close comparison', 'uncmp'] : [`${S.show}/${S.seat?.sec}`, `${portrait() ? '' : 'Back to '}${S.seat?.stand || S.seat?.suite ? placeName(S.seat.sec) : (portrait() ? 'Section ' : 'section ') + S.seat?.sec}`] }[m];
+  const m = S.mode, small = portrait() || box.W < 1000, back = { section: [S.show, portrait() ? 'Whole arena' : 'Back to whole arena'], plan: [S.show, 'Whole arena'], seat: S.cmp ? [url(S.seat).slice(1), 'Close comparison', 'uncmp'] : [`${S.show}/${S.seat?.sec}`, `${portrait() ? '' : 'Back to '}${S.seat?.stand || S.seat?.suite ? placeName(S.seat.sec) : (portrait() ? 'Section ' : 'section ') + S.seat?.sec}`] }[m];
   top.paint({ events: listing, me: S.me, known: S.known, mode: m, show: m === 'about' ? S.page : S.show, current: ['aerial', 'plan', 'section', 'seat', 'about'].includes(m), plan: `#${S.show}/plan`, back, small, bare: ['line', 'profile'].includes(m), account: !['account', 'link'].includes(m), lose: S.me ? B.leaveText() : '',
     cart: ['home', 'about', 'events', 'aerial', 'plan', 'section', 'seat'].includes(m) ? B.button(PAGES.includes(m) || m === 'events') : '' });
 }
@@ -570,9 +586,10 @@ async function openEvent(k, from, swap) {
   // an event with a picture of its own: that one grows, and then clears for the arena
   if (art) { const w = c.right - c.left, h = c.bottom - c.top, s = Math.max(w / box.w, h / box.h); r = { left: c.left + (w - box.w * s) / 2, top: c.top + (h - box.h * s) / 2, width: box.w * s } }
   opener?.remove(); const box0 = opener = document.createElement('div'); box0.className = 'opener'; box0.setAttribute('aria-hidden', 'true'); const w = document.createElement('div'), g = im.cloneNode(); g.removeAttribute('style'); g.style.width = box.w + 'px'; g.style.height = box.h + 'px'; g.style.objectFit = 'cover'; w.append(g); if (old) { old.inert = true; box0.append(old) } box0.append(w); stage.insertBefore(box0, ui); if (old) old.scrollTop = sc;
-  S.opening = true; gsap.set(tags, { opacity: 0 }); go(k, swap); S.opening = false; const v = { t: c.top - o.top, r: o.right - c.right, b: o.bottom - c.bottom, l: c.left - o.left, x: r.left - o.left, y: r.top - o.top, s: r.width / box.w, q: 20 };
-  const draw = () => { w.style.clipPath = `inset(${v.t}px ${v.r}px ${v.b}px ${v.l}px round ${v.q}px)`; g.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})` }; draw(); old && gsap.to(old, { opacity: 0, duration: .3 });
-  await gsap.to(v, { t: 0, r: 0, b: 0, l: 0, q: 0, x: box.x + T.x, y: box.y + T.y, s: T.s, duration: .95, ease: 'power3.inOut', onUpdate: draw }); await Promise.race([plateP, wait(1500)]); if (art) await gsap.to(box0, { opacity: 0, duration: .5, ease: 'power1.inOut' }); box0.remove(); if (opener === box0) opener = null; if (S.mode === 'aerial') { tagsOn(true, .45); gsap.fromTo(map, { autoAlpha: 0 }, { autoAlpha: 1, duration: .45, overwrite: true }) }
+  S.opening = true; gsap.set(tags, { opacity: 0 }); go(k, swap); S.opening = false; const d = art || S.mode !== 'aerial' || !goneC.width ? null : goneC.cloneNode(); if (d) { d.removeAttribute('id'); drawGone(); d.width = goneC.width; d.height = goneC.height; d.getContext('2d').drawImage(goneC, 0, 0); d.style.cssText = `width:${box.w}px;height:${box.h}px;opacity:0`; w.append(d) }   // the dark rows of the seats that are gone grow together with the picture
+  const v = { a: 0, t: c.top - o.top, r: o.right - c.right, b: o.bottom - c.bottom, l: c.left - o.left, x: r.left - o.left, y: r.top - o.top, s: r.width / box.w, q: 20 };
+  const draw = () => { w.style.clipPath = `inset(${v.t}px ${v.r}px ${v.b}px ${v.l}px round ${v.q}px)`; g.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; if (d) { d.style.transform = g.style.transform; d.style.opacity = v.a } }; draw(); old && gsap.to(old, { opacity: 0, duration: .3 });
+  await gsap.to(v, { t: 0, r: 0, b: 0, l: 0, q: 0, x: box.x + T.x, y: box.y + T.y, s: T.s, a: 1, duration: .95, ease: 'power3.inOut', onUpdate: draw }); await Promise.race([plateP, wait(1500)]); if (art) await gsap.to(box0, { opacity: 0, duration: .5, ease: 'power1.inOut' }); box0.remove(); if (opener === box0) opener = null; if (S.mode === 'aerial') { tagsOn(true, .45); gsap.fromTo(map, { autoAlpha: 0 }, { autoAlpha: 1, duration: .45, overwrite: true }) }
 }
 
 // ---- the entrance: a short film (entrance.js) over the arena that is opened for the first time in this browser. Whoever comes by the address of a section, a seat,
@@ -632,6 +649,7 @@ const A = {
   standok() { S.best.stand = !S.best.stand; paint(false) }, less(d) { step(d.id, -1) }, plus(d) { step(d.id, 1) }, spot(d) { const p = spotAt(S.sec, S.show, +d.i); S.spot[S.show + '/' + S.sec] = p; if (S.mode === 'seat') route(); else go(url(p)) },
   tier(d) { S.tier = S.tier === d.t ? null : d.t; paint(false) }, allprices() { S.psec = null; paint(false); $('.ppl h1', ui)?.focus({ preventScroll: true }) }, zin() { pp.zoom(pp.z * 1.6) }, zout() { pp.zoom(pp.z / 1.6) },
   bsuite(d) { S.best.suite = d.v === 'true'; paint(false) }, bg(d) { S.best.guests = clamp(S.best.guests + +d.d, 1, suiteSum(S.show).max); paint(false) }, guest(d) { setGuests(S.sec, +d.d) }, suite() { takeSuite(suiteQ(S.sec)) }, look(d) { go(`${S.show}/${S.sec}/${d.v}`, S.mode === 'seat') },
+  chg() { S.chg = !S.chg; paint(false); $(S.chg ? '.chg h2' : '[data-k=chg]', ui)?.focus({ preventScroll: true }) },
   join() { B.need(S.show, location.hash.slice(1) || S.show) }, 
  
   bn(d) { S.best.n = +d.n; paint(false) }, by(d) { S.best.by = d.v; paint(false) },
@@ -646,14 +664,16 @@ const A = {
 document.addEventListener('click', e => { if (S.mode === 'home' && e.target.closest('.top .brand,.m-head .brand')) { e.preventDefault(); return void page?.api?.top() } const ev = e.target.closest('[data-ev]'); if (ev && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); return void openCard(ev.dataset.ev, ev) } const b = e.target.closest('[data-act]'); if (b?.dataset.act && A[b.dataset.act]) { e.preventDefault(); A[b.dataset.act](b.dataset) } else if (e.target.closest('a[href^="#"]') && S.mode === 'aerial') { const h = e.target.closest('a').getAttribute('href').slice(1); if (h === location.hash.slice(1) || (h === S.show && !location.hash)) { e.preventDefault(); S.finder = null; paint(); light(S.lit, true); scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }) } } });
 document.addEventListener('input', e => { const k = e.target.dataset?.in; if (!k) return; const v = +e.target.value, [lo, hi] = span(); e.target.style.setProperty('--p', (v - lo) / (hi - lo) * 100 + '%'); if (k === 'max') { S.max = v; $('#mxo').textContent = php(v); $('.list').innerHTML = secList(); dims() } else { S.best.max = v; $('#bmo').textContent = php(v); $('.list').innerHTML = recs() } });
 for (const n of ['pointerover', 'focusin']) ui.addEventListener(n, e => { const m = e.target.closest('.st'); if (m) hover(unkey(m.dataset.q)); else if (hov && n === 'pointerover' && !e.target.closest('.smap')) hover(null); const s = e.target.closest('.li,.rec')?.dataset.s; if (s && S.mode === 'aerial') light(s) });
-ui.addEventListener('click', e => { const s = e.target.closest('.mini [data-s]')?.dataset.s; if (s && S.mode === 'section' && s !== S.sec) go(`${S.show}/${s}`); const m = S.mode === 'seat' && S.seat.stand && e.target.closest('.here .mini'); if (m) { const r = m.getBoundingClientRect(), v = m.viewBox.baseVal, k = +m.dataset.k0; standAt(((e.clientX - r.left) / r.width * v.width - v.width / 2) / k, (v.height / 2 - (e.clientY - r.top) / r.height * v.height) / k) } });
-ui.addEventListener('change', e => { if (e.target.matches('[data-psel]') && e.target.value) { S.psec = e.target.value; S.tier = null; paint(false); $('[data-k=open]', ui)?.focus({ preventScroll: true }) } });
+ui.addEventListener('click', e => { const s = e.target.closest('.mini [data-s]')?.dataset.s; if (s && S.mode === 'section' && s !== S.sec) return go(`${S.show}/${s}`); if (S.mode === 'seat' && !S.cmp && e.target.closest('.mini')) { if (e.target.closest('.chg')) return void (s && lookFrom(s)); if (!S.seat.stand && portrait()) return A.chg(); if (!portrait() && s && s !== S.sec) return lookFrom(s) } const m = S.mode === 'seat' && S.seat.stand && e.target.closest('.here .mini'); if (m) { const r = m.getBoundingClientRect(), v = m.viewBox.baseVal, k = +m.dataset.k0; standAt(((e.clientX - r.left) / r.width * v.width - v.width / 2) / k, (v.height / 2 - (e.clientY - r.top) / r.height * v.height) / k) } });
+// the name and price of the section under the pointer, in the line by the map
+ui.addEventListener('pointerover', e => { if (S.mode !== 'seat' || touch) return; const t = $(e.target.closest('.chg') ? '.chg [data-here]' : '.here [data-here]', ui), id = e.target.closest('.mini [data-s]')?.dataset.s; if (!t) return; const w = id && id !== S.sec ? `${placeName(id)}, ${soldOut(id) ? 'full' : `from ${php(info(id, S.show).lo)}`}` : t.dataset.here; if (t.textContent !== w) t.textContent = w });
+ui.addEventListener('change', e => { if (e.target.matches('[data-chg]') && e.target.value) return lookFrom(e.target.value); if (e.target.matches('[data-psel]') && e.target.value) { S.psec = e.target.value; S.tier = null; paint(false); $('[data-k=open]', ui)?.focus({ preventScroll: true }) } });
 ui.addEventListener('pointerleave', () => hov && hover(null));
 // the seat list is one stop for the keyboard; the arrows walk through it the way it looks
 ui.addEventListener('keydown', e => { const m = e.target.closest('.st'); if (!m || !/^Arrow/.test(e.key)) return; const q = unkey(m.dataset.q), R = SECTIONS[q.sec].rows, K = Object.keys(R), row = { ArrowUp: 1, ArrowDown: -1 }[e.key]; let t; if (row) { const L = R[K[K.indexOf(q.row) + row]]; t = L && L.reduce((a, s) => Math.hypot(s.x - q.x, s.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? s : a) } else t = R[q.row][q.n - 1 + (e.key === 'ArrowLeft' ? 1 : -1)]; e.preventDefault(); e.stopPropagation(); if (t) { m.tabIndex = -1; const n = $(`.st[data-q="${key(t)}"]`, ui); n.tabIndex = 0; n.focus() } });
 document.addEventListener('keydown', e => {
-  if (B.busy || film) return; if (e.key === 'Escape') { if (S.finder) A.close(); else if (S.mode === 'plan' && S.psec) A.allprices(); else if (bare(S.mode) && S.mode !== 'plan') return; else if (S.cmp) A.uncmp(); else if (S.mode !== 'aerial') location.hash = $('#back').getAttribute('href') }
-  if (S.mode === 'seat' && !S.cmp && /^Arrow/.test(e.key) && !e.target.closest('input,select')) { S.look ??= [0, 0]; S.look[0] = Math.max(-1, Math.min(1, S.look[0] + ({ ArrowLeft: .12, ArrowRight: -.12 }[e.key] || 0))); S.look[1] = Math.max(-.4, Math.min(.4, S.look[1] + ({ ArrowUp: .08, ArrowDown: -.08 }[e.key] || 0))); if (live()) { if (!S.near) show2(photo, false, .3); W3.look(...S.look) } else { S.yaw = S.look[0]; drawSeat() } e.preventDefault() }
+  if (B.busy || film) return; if (e.key === 'Escape') { if (S.chg) A.chg(); else if (S.finder) A.close(); else if (S.mode === 'plan' && S.psec) A.allprices(); else if (bare(S.mode) && S.mode !== 'plan') return; else if (S.cmp) A.uncmp(); else if (S.mode !== 'aerial') location.hash = $('#back').getAttribute('href') }
+  if (S.mode === 'seat' && !S.cmp && !S.chg && /^Arrow/.test(e.key) && !e.target.closest('input,select')) { S.look ??= [0, 0]; S.look[0] = Math.max(-1, Math.min(1, S.look[0] + ({ ArrowLeft: .12, ArrowRight: -.12 }[e.key] || 0))); S.look[1] = Math.max(-.4, Math.min(.4, S.look[1] + ({ ArrowUp: .08, ArrowDown: -.08 }[e.key] || 0))); if (live()) { if (!S.near) show2(photo, false, .3); W3.look(...S.look) } else { S.yaw = S.look[0]; drawSeat() } e.preventDefault() }
 });
 
 // ---- routes: #home (or nothing), #events, #nuit (the page of a group), #account, #profile/tickets (receipts, details, payment, preferences), #go/... (a place from another device),
@@ -670,7 +690,7 @@ function route() {
     put(`${a}/${lay}`); document.title = `${lay === 'cart' ? 'Your cart' : 'Checkout'}, ${SHOWS[a].name} | Phoebe’s Arena`; const under = booted && a === S.show && ['aerial', 'section', 'seat', 'plan'].includes(S.mode) && !S.cmp;
     if (!under) { S.at = a; b = '' } else { top.close(); paintTop(); return void B[lay](a) }
   } else if (!(a === 'profile' && B.over?.kind === 'profile')) B.close();
-  S.cmp = false; S.look = null; top.close();
+  S.cmp = S.chg = false; S.look = null; top.close();
   if (a === 'tickets' || a === 'ticket') { put('profile/tickets'); a = 'profile'; b = 'tickets' }   // the addresses of earlier versions
   if (a === 'account' && S.me && B.ok()) { put('profile/details'); a = 'profile'; b = 'details' }
   if (a === 'profile' && !S.me) { B.want(S.show, `profile/${b || 'tickets'}`); put('account'); a = 'account' }
@@ -689,6 +709,7 @@ function route() {
   document.title = { home: 'Phoebe’s Arena: see the show from your seat', about: `${fullName(LISTED[S.page] || SHOWS[show])} at Phoebe’s Arena`, account: S.me ? 'Verify your account' : S.known ? 'Sign in' : 'Create your account', link: 'Keep your place', profile: 'Your profile', events: 'What are you coming to see?', aerial: `${SHOWS[show].name} at Phoebe’s Arena`, plan: `Seat plan and prices, ${SHOWS[show].name}`, line: `Waiting room, ${SHOWS[show].name}`, section: `${placeName(sec || '')}, ${SHOWS[show].name}`, seat: seat && isS(sec) ? `${VIEW[seat.view]}, ${placeName(sec)}` : seat && `${seat.stand ? 'View' : long(seat)}, ${isV(sec) ? placeName(sec) : 'section ' + sec}` }[mode] + (['aerial', ...PAGES].includes(mode) ? '' : ' | Phoebe’s Arena'); if (!lay) S.name = document.title;
   paint(); plate(S.opening); drawMap();
   if (swap && booted) { plan0?.show && plan0.setShow(show); belowShow(); if (W3 && !['aerial', ...BARE].includes(was.mode) && ['section', 'seat'].includes(mode)) gsap.to(veil, { opacity: 1, duration: D(.28), onComplete: async () => { for (let i = 0; W3 && W3.show !== S.show && !lacks.has(S.show) && i < 200; i++) { await stageFor(S.show); if (W3 && W3.show !== S.show) await wait(40) } allStates(); states(S.sec || '203'); gsap.to(veil, { opacity: 0, duration: D(.7), delay: D(.1) }) } }); else if (W3) { stageFor(show); allStates() } }
+  if (['section', 'seat', 'aerial', 'plan'].includes(mode)) later(() => B.warm());
   if (['section', 'seat', 'aerial'].includes(mode) && (booted || mode !== 'aerial')) mode === 'aerial' ? soon() : intent();
   if (booted || mode !== 'aerial') scenes(!booted, BARE.includes(was.mode) || (swap && mode === 'aerial')); if (note) say(note); if (mode === 'profile') B.profile(S.tab); if (lay) B[lay](show);
   if (mode === 'aerial' && typed === show && !lay && (!booted || OUTSIDE.includes(was.mode)) && !sent && mayFilm()) playFilm(); sent = false;   // sent: the address of a line that is over led here by itself

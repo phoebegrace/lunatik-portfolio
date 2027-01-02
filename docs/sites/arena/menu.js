@@ -7,6 +7,7 @@ const DOWN = line(14, 9, '<path d="M2 2l5 5 5-5"/>'), FACE = line(18, 18, '<circ
 
 /** host: the header element. root: where the panels go (the end of the page).
  *  on: { tickets(id), signOut(), top() }     paint({ events, me, known, show, mode, plan, back, cart, lose, account, small, bare }) */
+const LEFT = '<svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6H2M6.5 1.5L2 6l4.5 4.5"/></svg>';
 export function openMenu({ host, root = document.body, on }) {
   host.innerHTML = `<a class="brand" href="#home" aria-label="Phoebe’s Arena, home"><svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><path fill-rule="evenodd" d="M9 1h12l8 7v10l-8 7H9l-8-7V8zM11.5 7l-4 3.6v5l4 3.6h7l4-3.6v-5l-4-3.6z" fill="#f3f5f8"/></svg><span>Phoebe’s Arena</span></a>
     <nav class="m-nav" aria-label="Main"><button class="m-b" id="evb" aria-expanded="false" aria-controls="m-events">Events ${DOWN}</button><a class="m-b" id="planb" href="#">Seat plan</a></nav>
@@ -25,7 +26,7 @@ export function openMenu({ host, root = document.body, on }) {
   function paint(d) {
     D = { ...D, ...d }; if (open === 'account' && !D.me) close(); if (open && open !== 'sheet' && D.small || open === 'sheet' && !D.small) close();
     host.classList.toggle('m-small', !!D.small); host.classList.toggle('m-bare', !!D.bare); $('.m-nav').hidden = !!D.small || !!D.bare; $('#mnb').hidden = !D.small || !!D.bare; const p = $('#planb'); p.href = D.plan; p.toggleAttribute('aria-current', D.mode === 'plan');
-    const b = $('#back'); b.hidden = !D.back; if (D.back) { b.href = '#' + D.back[0]; if (b.textContent !== D.back[1]) b.textContent = D.back[1]; b.dataset.act = D.back[2] || ''; b.setAttribute('aria-label', /^(Section|VIP)/.test(D.back[1]) ? 'Back to ' + D.back[1] : D.back[1]) }
+    const b = $('#back'); b.hidden = !D.back; if (D.back) { b.href = '#' + D.back[0]; if (b.textContent !== D.back[1]) b.innerHTML = `${LEFT}<span>${esc(D.back[1])}</span>`; b.dataset.act = D.back[2] || ''; b.setAttribute('aria-label', /^(Section|VIP|Premier|Whole)/.test(D.back[1]) ? 'Back to ' + D.back[1] : D.back[1]) } host.classList.toggle('m-way', !!D.back && ['section', 'seat'].includes(D.mode) && !D.back[2]);
     // the time in the cart button ticks by itself; it is not a reason to draw it again
     const c = $('#cart'), k = (D.cart || '').replace(/\d+:\d\d/, ''); if (c.dataset.for !== k) { const f = c.contains(document.activeElement); c.innerHTML = D.cart || ''; c.dataset.for = k; if (f) c.querySelector('a')?.focus({ preventScroll: true }) }
     const a = $('#acc'); a.hidden = !!D.small || !!D.bare || !D.account; const one = esc(String(D.me?.name || '').split(' ')[0]);

@@ -78,7 +78,7 @@ body[data-mode=account] #scene,body[data-mode=events] #scene,body[data-mode=plan
 .ev-c .tx{display:block;padding:20px 24px 22px}.ev-c .tx>span{display:block}.ev-c b{display:block;font-weight:500;font-size:clamp(32px,2.9vw,52px);line-height:1.05;letter-spacing:-.03em;margin:3px 0 7px}
 .ev-c .tx>.ft{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:16px}.ev-c .pr{font-size:22px;font-weight:500;letter-spacing:-.015em}.yours{color:var(--ac);font-weight:500}
 @media (hover:hover){.ev-c:hover{background:#1c1f28}.ev-c:hover .pic img{scale:1.03}}
-.opener{position:absolute;inset:0;z-index:3;overflow:hidden;background:#000;pointer-events:none}.opener>div:last-child{position:absolute;inset:0;overflow:hidden}.opener>div:last-child img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform}
+.opener{position:absolute;inset:0;z-index:3;overflow:hidden;background:#000;pointer-events:none}.opener>div:last-child{position:absolute;inset:0;overflow:hidden}.opener>div:last-child :is(img,canvas){position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform}
 /* seat plan with prices */
 .pp{position:absolute;inset:92px 28px 28px;display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:20px}
 .ppm{position:relative;min-width:0;min-height:0}.pph{position:absolute;inset:0;border-radius:28px;overflow:hidden;background:#0a0b0e}
@@ -270,3 +270,15 @@ select{appearance:none;-webkit-appearance:none;background:rgba(30,33,42,.92) url
 .pg .sn{display:none}.portrait .ppt .sh{display:none}.portrait .pg .sn{display:inline}.portrait .pg.one b{font-size:15.5px}.portrait .ppt{margin-top:9px}.portrait .ppt h2{margin:6px 0 4px}
 @media (min-height:561px){.xt{flex-wrap:wrap}}
 body.mir .seatp{left:auto;right:28px}body.mir .here{right:auto;left:28px}
+
+/* a screen that is still loading */
+.wait{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.62);animation:wait-in .2s}.wait>div{display:flex;align-items:center;gap:16px;padding:18px 20px 18px 22px;margin:16px}.wait i{width:24px;height:24px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--ac);animation:wait-turn .8s linear infinite}.wait b{font-weight:500}
+@keyframes wait-in{from{opacity:0}}@keyframes wait-turn{to{rotate:1turn}}
+/* from a seat's view to another section */
+.here .mini path[data-s],.chg .mini path[data-s]{cursor:pointer}@media (hover:hover){:is(.here,.chg) .mini path[data-s]:not(.on):hover{fill:var(--ac);fill-opacity:.6}}
+.here [data-here]{margin:6px 0 10px;white-space:nowrap}.here .btn{width:100%}.portrait .here .btn{height:44px;margin-top:6px;padding:0 8px;font-size:14px}
+.portrait .here{width:108px}.portrait .here .mini{display:block}
+.chg-s{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.55)}
+.chg{position:absolute;z-index:7;left:50%;top:50%;translate:-50% -50%;width:min(468px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto;padding:20px 24px 24px;background:#14161c}.chg h2{font-size:26px}.chg .row{align-items:center}.chg .mini{display:block;width:auto;max-width:100%;height:auto;max-height:max(220px,calc(100svh - 250px));margin:12px auto 14px}
+.chg .mini text{font-size:10px;font-weight:600;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}.chg .mini .me{fill:#0a0b0e}.chg .mini path[data-s]:not(.on){fill-opacity:.24}.chg .mini path.out:not(.on){fill-opacity:.09}.chg select{width:100%}
+.portrait .chg{padding:16px 16px 18px;top:auto;bottom:max(12px,env(safe-area-inset-bottom));translate:-50% 0}

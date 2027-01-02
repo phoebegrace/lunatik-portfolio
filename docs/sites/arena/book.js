@@ -5,14 +5,16 @@ import { EVENTS, SHOWS, fullName, SECTIONS, LEVELS, MAX, key, same, seatOf, stan
 import * as K from './store.js?v=4';
 
 export const HOLD = 10 * 60e3;
-const sheet = href => document.querySelector(`link[href="${href}"]`) ? null : new Promise(r => { const l = document.createElement('link'); Object.assign(l, { rel: 'stylesheet', href, onload: r, onerror: r }); document.head.append(l); setTimeout(r, 4000) });
+const sheet = (href, k = 0) => document.querySelector(`link[data-of="${href}"],link[href="${href}"]`) ? null : new Promise(r => { const l = document.createElement('link'); l.dataset.of = href; Object.assign(l, { rel: 'stylesheet', href: k ? `${href}&again=${k}` : href, onload: r, onerror() { l.remove(); k < 2 ? setTimeout(() => r(sheet(href, k + 1)), 400) : r() } }); document.head.append(l); setTimeout(r, 8000) });
+// a browser may remember that a file did not come and never ask for that address again until the page is reloaded: each new try has an address of its own
+const tries = {}, js = (n, u) => Promise.race([import(tries[n] ? `${u}&again=${tries[n]}` : u), new Promise((_, no) => setTimeout(() => no(Error('slow')), 15000))]);
 const PARTS = {
-  home: () => [import('./home.js?v=9'), sheet('home.css?v=7')], artist: () => [import('./artist.js?v=5')],
-  access: () => [import('./access.js?v=3'), sheet('access.css?v=2')], queue: () => [import('./queue.js?v=4'), sheet('queue.css?v=2')], checkout: () => [import('./checkout.js?v=4'), sheet('checkout.css?v=2')],
-  profile: () => [import('./profile.js?v=7'), sheet('profile.css?v=3')], resale: () => [import('./resale.js?v=4'), sheet('resale.css?v=2')], share: () => [import('./share.js?v=4'), sheet('share.css?v=2')],
-  entrance: () => [import('./entrance.js?v=1'), sheet('entrance.css?v=1')],
+  home: () => [js('home', './home.js?v=9'), sheet('home.css?v=7')], artist: () => [js('artist', './artist.js?v=5')],
+  access: () => [js('access', './access.js?v=3'), sheet('access.css?v=2')], queue: () => [js('queue', './queue.js?v=4'), sheet('queue.css?v=2')], checkout: () => [js('checkout', './checkout.js?v=4'), sheet('checkout.css?v=2')],
+  profile: () => [js('profile', './profile.js?v=7'), sheet('profile.css?v=3')], resale: () => [js('resale', './resale.js?v=4'), sheet('resale.css?v=2')], share: () => [js('share', './share.js?v=4'), sheet('share.css?v=2')],
+  entrance: () => [js('entrance', './entrance.js?v=1'), sheet('entrance.css?v=1')],
 }, got = {};
-export const load = n => got[n] ||= Promise.all(PARTS[n]()).then(([m]) => got[n].m = m).catch(e => { delete got[n]; throw e });
+export const load = n => got[n] ||= (async () => { for (let k = 0; ; k++) try { const [m] = await Promise.all(PARTS[n]()); return got[n].m = m } catch (e) { tries[n] = (tries[n] || 0) + 1; if (k > 1 || n === 'entrance') { delete got[n]; throw e } await new Promise(r => setTimeout(r, 400 * (k + 1))) } })();
 export const loaded = n => got[n]?.m;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, realSeat = (q, h) => !!q && (isV(q.sec) ? !!standOf(q.sec, h) : isS(q.sec) ? !!suiteOf(q.sec) && isOpen(q.sec, h) : Object.hasOwn(SECTIONS, q.sec) && !!seatOf(q.sec, q.row, q.n));
 export const unkey = k => { const m = /^(\w+)\/([A-Z])-(\d+)$/.exec(k); if (m) return seatOf(m[1], m[2], +m[3]); const v = /^(V\d+)\/stand(?:-(\d+))?$/.exec(k); if (v) return { sec: v[1], stand: true, n: +(v[2] || 1) }; const s = /^(S\d+)\/suite(?:-(\d+))?$/.exec(k); return s && suiteAt(s[1], s[2]) };
@@ -59,9 +61,12 @@ export function booking(S, page) {
   const button = any => { const h = any && !S.picks[S.show].length ? Object.keys(SHOWS).find(h => S.picks[h].length) || S.show : S.show, n = S.picks[h].length; return n ? `<a class="btn q s" id="cartb" href="#${h}/cart" aria-label="Cart, ${plural(n, 'place')}, held for ten minutes"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.500h14v2.600a1.900 1.900 0 0 0 0 3.800v2.600H2v-2.600a1.900 1.900 0 0 0 0-3.800zM11.500 5.700v1.500M11.500 9.300v1.500M11.500 12.900v1.300"/></svg><b>${n}</b><span data-hold="${h}">${clock(h)}</span></a>` : '' };
 
   // ---- layers over the arena. One at a time, and small ones (share, resale, a code) over it
-  function close() { for (const s of subs.splice(0)) s.destroy(); const o = over; over = null; if (S.paying) { S.paying = null; ses?.lock(0) } o?.api?.destroy(); document.documentElement.classList.remove('held') }
-  function open(kind, h, make) { close(); const me = over = { kind, show: h, api: null }; document.documentElement.classList.add('held'); return Promise.resolve(make()).then(api => { if (over !== me) api?.destroy(); else me.api = api; return over === me }).catch(() => { if (over === me) { close(); missing(); page.go(S.at || h || 'events', true) } }) }
-  const done = () => { over = null; document.documentElement.classList.remove('held') }, sub = make => { let s; s = make(() => { subs = subs.filter(a => a !== s); setTimeout(refocus) }); subs.push(s); return s };
+  function close() { for (const s of subs.splice(0)) s.destroy(); const o = over; over = null; calm(); if (S.paying) { S.paying = null; ses?.lock(0) } o?.api?.destroy(); document.documentElement.classList.remove('held') }
+  // a press is answered at once: while a screen is still on its way, this says so and can be left
+  let soon = 0, wait = null; const calm = () => { clearTimeout(soon); wait?.remove(); wait = null };
+  function waiting(kind) { wait = document.createElement('div'); wait.className = 'wait'; wait.innerHTML = `<div class="glass" role="status"><i></i><b>${{ cart: 'Opening your cart', checkout: 'Opening the checkout', profile: 'Opening your profile' }[kind] || 'One moment'}</b><button class="btn q s">Back</button></div>`; wait.querySelector('button').onclick = () => { close(); page.unlay() }; layerHost.append(wait) }
+  function open(kind, h, make) { close(); const me = over = { kind, show: h, api: null }; document.documentElement.classList.add('held'); soon = setTimeout(waiting, 180, kind); return Promise.resolve(make()).then(api => { if (over === me) calm(); if (over !== me) api?.destroy(); else me.api = api; return over === me }).catch(() => { if (over === me) { close(); missing(); page.go(S.at || h || 'events', true) } }) }
+  const done = () => { over = null; calm(); document.documentElement.classList.remove('held') }, sub = make => { let s; s = make(() => { subs = subs.filter(a => a !== s); setTimeout(refocus) }); subs.push(s); return s };
   // the button that opened a small layer may have been redrawn meanwhile: the keyboard goes on in whatever is on top now
   const refocus = () => { const a = document.activeElement; if (a && a !== document.body) return; const L = [...layerHost.querySelectorAll('[role=dialog],.u-pro')].filter(e => e.getClientRects().length); L.at(-1)?.querySelector('h1[tabindex],h2[tabindex],button')?.focus({ preventScroll: true }) };
   const back = () => { done(); page.unlay() };
@@ -154,7 +159,7 @@ export function booking(S, page) {
   }
   function begin() { if (!S.me) return Promise.resolve(); return starting ||= (async () => { let m; try { m = await load('access') } catch { starting = null; return } if (!S.me || ses) return; ses = m.session({ account: S.me, state, onTaken, onLost }); await ses.ready })() }
   /** resolves when it is known whether this window is the open one */
-  const ready = async () => { if (!S.me) return false; await begin(); await ses?.ready; return !ses || ses.active };
+  const ready = async () => { if (!S.me) return false; await Promise.race([begin().then(() => ses?.ready), new Promise(r => setTimeout(r, 5000))]); return !ses || ses.active };   // never longer than that: a browser that does not answer must not keep the cart shut
 
   // ---- the way in: account, line, then a place. Every button and every typed address goes through here
   const want = (h, at) => { S.want = { show: h, at: at || h }; K.put('sessionStorage', 'pa-want', S.want) }; { const w = K.get('sessionStorage', 'pa-want'); S.want = w && Object.hasOwn(SHOWS, w.show) ? { show: w.show, at: String(w.at || w.show) } : null }
@@ -204,5 +209,6 @@ export function booking(S, page) {
   // ---- start
   S.picks = fromKeys(K.get('sessionStorage', 'pa-picks', {})); S.hold = K.get('sessionStorage', 'pa-hold', {}) || {}; if (S.me) claim(); rebook(); const lost = tidy(); saveCart();
   return { own, ok: () => proved(S.me), mail, may, step, need, want, after, room, suite, held, tidy, saveCart, button, item, cart, checkout, profile, close, account, follow, link, logout, begin, ready, sound, leaveText, lost, closeForm() { form?.destroy(); form = null },
+    warm() { if (S.me && !step(S.show)) { load('checkout').catch(() => { }) } },   // whoever may choose will soon open the cart
     get over() { return over }, get printing() { return print }, get busy() { return !!(over || note || subs.length) }, get ses() { return ses } };
 }

@@ -33,3 +33,8 @@ body:is([data-mode=home],[data-mode=about]) .top{position:fixed;z-index:12}
 .portrait:is([data-mode=section],[data-mode=seat],[data-mode=plan],[data-mode=account],[data-mode=link]) .top .brand span,.portrait .top:has(#cart:not(:empty)) .brand span{display:none}
 #mnb,#cart,.top .brand{flex:none}#back{min-width:0}.portrait #back:not([hidden]){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:46px}
 .top::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(100% + 14px);background:#000;opacity:0;pointer-events:none;transition:opacity .18s}.top.solid::before{opacity:1}
+
+/* the way back while seats are chosen: a white button under the logo, where the eye starts; on phones it stands beside the logo */
+#back svg{flex:none}.top.m-way #back{background:var(--ink);color:#0a0b0e;-webkit-backdrop-filter:none;backdrop-filter:none;gap:10px}@media (hover:hover){.top.m-way #back:hover{background:#fff}}
+@media (min-width:760px) and (min-height:640px){body:not(.portrait) .m-way #back{position:absolute;left:max(28px,env(safe-area-inset-left));top:96px;height:48px}}
+.portrait .topr:has(#back:not([hidden])){flex:1}.portrait #back:not([hidden]){display:flex;align-items:center;gap:9px;margin-right:auto}.portrait #back span{overflow:hidden;text-overflow:ellipsis}

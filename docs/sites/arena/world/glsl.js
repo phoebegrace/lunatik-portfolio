@@ -164,7 +164,7 @@ void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(v
   else if (vM == 3) { alb = vec3(.07); gloss = 34.; spec = .25; }
   else { alb = vec3(.5); gloss = 20.; spec = .05; }
   if (su) alb = mix(vec3(.0103,.0252,.1119), alb, uFree); alb *= .88+.24*vH; alb = mix(alb, vec3(.30,.28,.26), wear*max(0.,n.z)*(vM==0?.07:.14)*(1.-.7*uW.x));
-  float dk = vS.g; alb = mix(alb, vM==0||vM==1 ? vec3(.022,.021,.025) : alb*.8, dk*.97);
+  float dk = vS.g; alb = mix(alb, vM==0||vM==1 ? vec3(.022,.021,.025)*mix(1.,.3,uFree) : alb*mix(.8,.3,uFree), dk*.97);
   alb = mix(alb, uMine, vS.b*.92*(vM==0||vM==1?1.:.25));
   float ao = vO.x*1.35; ao = ao/(1.+max(0.,ao-.7)*.55);
   vec3 L = (lobe(n,vF,vU,vR)+vec3(.016,.018,.024)*uW.y)*ao; vec3 hi, kl = keyLight(vP,N,V,gloss,spec,hi);
@@ -275,7 +275,8 @@ void main(){ vK = int(position.z+.5); vS = aS; vI = aN; vec2 q = position.xy; ve
   if (vK == 0) { vZ = vec2(w-.36,1.24); p = c + r*q.x*vZ.x*.5 + f*(1.22+q.y*vZ.y*.5) + vec3(0.,0.,14.9); }
   else if (vK == 1) { vZ = vec2(1.62,.45); p = c - r*q.x*vZ.x*.5 + f*(.74) + vec3(0.,0.,11.43+q.y*vZ.y*.5); }
   else { vZ = vec2(w-.5,1.4); p = c + r*q.x*vZ.x*.5 + f*(-1.17) + vec3(0.,0.,12.05+q.y*vZ.y*.5); }
-  vU = q; vP = p; gl_Position = uVP*vec4(p,1.); if ((vK == 0 ? uBand : uPlate) < .003 || aS.x > 4.5) gl_Position = vec4(2.,2.,2.,1.); }`;
+  vU = q; vP = p; gl_Position = uVP*vec4(p,1.); if (vK == 0) { vec4 g = uVP*vec4(p+normalize(uCam-p)*7.*uBand,1.); gl_Position.z = g.z/g.w*gl_Position.w; }   // from above no railing cuts into the ring, as in the still picture
+  if ((vK == 0 ? uBand : uPlate) < .003 || aS.x > 4.5) gl_Position = vec4(2.,2.,2.,1.); }`;
 export const suiteFS = head + common + `
 in vec2 vU, vZ; flat in int vK; flat in vec4 vS; flat in float vI; in vec3 vP; uniform float uBand, uPlate, uSuE; uniform sampler2D uPlates; uniform vec3 uMine; out vec4 o;
 void main(){ vec2 h = vZ*.5, q = abs(vU*h)-h; float r = vK == 0 ? .22 : vK == 1 ? .07 : .05, d = length(max(q+r,0.))-r, fw = max(fwidth(d),.0005), a = clamp(.5-d/fw,0.,1.); int k = int(vS.x+.5);   // 0 free, 1 taken, 2 yours, 3 pending, 4 resale

@@ -8,13 +8,14 @@ const ARROW = [[-1, -.62], [.2, -.62], [.2, -1.05], [1.05, -.4], [.2, .25], [.2,
 export const swap = r => [1, -1].map(s => 'M' + ARROW.map(([a, b]) => `${(a * r * s).toFixed(3)} ${((b - .12) * r * s).toFixed(3)}`).join('L') + 'Z').join('');
 
 // ---- small map ----------------------------------------------------------------------------------------------------
-export function mini(w, show, { lit, seat, cone } = {}) {
+export function mini(w, show, { lit, seat, cone, names, full } = {}) {
   const h = w * 1.03, k = Math.min(w / 99, h / 111), X = x => f1(w / 2 + x * k), Y = y => f1(h / 2 - y * k), pp = o => 'M' + o.map(p => X(p[0]) + ' ' + Y(p[1])).join('L') + 'Z';
   let g = ''; const op = { 2: .26, 4: .17, 5: .11 }, st = STAGE[show];
-  for (const id of ORDER) g += isOpen(id, show) ? `<path data-s="${id}" d="${pp(SECTIONS[id].poly)}" ${id === lit ? 'class="on"' : `fill="#fff" fill-opacity="${op[id[0]]}"`}/>` : `<path d="${pp(SECTIONS[id].poly)}" fill="#fff" fill-opacity=".03"/>`;
+  for (const id of ORDER) g += isOpen(id, show) ? `<path data-s="${id}" ${full?.(id) && id !== lit ? 'class="out" ' : ''}d="${pp(SECTIONS[id].poly)}" ${id === lit ? 'class="on"' : `fill="#fff" fill-opacity="${op[id[0]]}"`}/>` : `<path d="${pp(SECTIONS[id].poly)}" fill="#fff" fill-opacity=".03"/>`;
   st.pens.forEach((o, i) => { const id = standsOf(show)[i]; g += `<path ${id ? `data-s="${id}"` : ''} d="${pp(o)}" ${id && id === lit ? 'class="on"' : `fill="#fff" fill-opacity="${id ? .15 : .08}"`}/>` });
-  if (isS(lit)) for (const id of suitesOf(show)) g += `<path data-s="${id}" d="${pp(suiteOf(id).poly)}" ${id === lit ? 'class="on"' : 'fill="#fff" fill-opacity=".3"'}/>` + (id === lit && !seat ? `<circle class="on" cx="${X(mid(suiteOf(id).poly)[0])}" cy="${Y(mid(suiteOf(id).poly)[1])}" r="4.5"/>` : '');
+  if (isS(lit) || names) for (const id of suitesOf(show)) g += `<path data-s="${id}" d="${pp(suiteOf(id).poly)}" ${id === lit ? 'class="on"' : 'fill="#fff" fill-opacity=".3"'}/>` + (id === lit && !seat ? `<circle class="on" cx="${X(mid(suiteOf(id).poly)[0])}" cy="${Y(mid(suiteOf(id).poly)[1])}" r="4.5"/>` : '');
   g += `<path d="${pp(st.deck)}" fill="#fff" fill-opacity=".85"/>`;
+  if (names) for (const id of [...ORDER.filter(s => isOpen(s, show)), ...standsOf(show)]) { const c = mid(isV(id) ? st.pens[standsOf(show).indexOf(id)] : SECTIONS[id].poly); g += `<text x="${X(c[0])}" y="${Y(c[1])}"${id === lit ? ' class="me"' : ''}>${id}</text>` }
   if (seat) {
     if (cone) {
       const a = seat.yaw !== undefined ? Math.PI / 2 - seat.yaw * Math.PI / 180 : Math.atan2((isGame(show) ? 0 : 8) - seat.y, -seat.x), R = 44, t = .72, P = u => X(seat.x + R * Math.cos(a + u)) + ' ' + Y(seat.y + R * Math.sin(a + u));
