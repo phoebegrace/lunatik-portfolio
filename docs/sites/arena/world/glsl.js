@@ -175,14 +175,14 @@ in vec3 position; in vec3 normal; in float aM; in vec2 aO; in float sid; uniform
 out vec3 vP, vN, vQ, vF, vU, vR, vn; out vec2 vO; flat out int vM; flat out vec4 vS; flat out float vH;
 void main(){ int i = int(sid+.5); vec4 pl = texelFetch(uPlace,at(i),0), st = texelFetch(uState,at(i),0); int kd = int(floor((pl.w+50.)*.01)); pl.w -= float(kd)*100.; int m = int(aM+.5);
   vec3 p = position*1.638375, n = normal; vM = m & 7;
-  if ((m & 16) != 0 && (kd > 0 || fract(st.a*127.5+.01) < .4)) p = vec3(0.,-.1,.2);   // extra arm only on the first seat of a row
-  float fold = st.r + (fract(float(i)*.7548)-.5)*.05*step(.5,st.r); if (kd == 0) fold *= 1.-smoothstep(.12,.5,uW.x)*(1.-uKeyOn);   // from above every pan is down, as in the stills
+  if ((m & 16) != 0 && (kd == 1 || fract(st.a*127.5+.01) < .4)) p = vec3(0.,-.1,.2);   // extra arm only on the first seat of a row
+  float fold = st.r + (fract(float(i)*.7548)-.5)*.05*step(.5,st.r); if (kd != 1) fold *= 1.-smoothstep(.12,.5,uW.x)*(1.-uKeyOn);   // from above every pan is down, as in the stills
   if ((m & 8) != 0) { float a = 1.39626*fold, c = cos(a), s = sin(a); vec3 q = p-vec3(0.,-.045,.435); p = vec3(q.x, q.y*c-q.z*s, q.y*s+q.z*c)+vec3(0.,-.045,.435); n = vec3(n.x, n.y*c-n.z*s, n.y*s+n.z*c); }
   float cy = cos(pl.w), sy = sin(pl.w); mat3 R = mat3(cy,sy,0., -sy,cy,0., 0.,0.,1.);
   lobes(i, vF, vU, vR); vP = pl.xyz + R*p; vn = n; vN = R*n; vQ = p; vO = vec2(mix(aO.x,aO.y,clamp(fold,0.,1.)), float(kd)); vS = st; vH = fract(sin(float(i)*12.9898)*43758.5453);
   gl_Position = uVP*vec4(vP,1.); }`;
 export const seatFS = head + lit + inst + `
-in vec3 vP, vN, vQ, vF, vU, vR, vn; in vec2 vO; flat in int vM; flat in vec4 vS; flat in float vH; uniform vec3 uMine; uniform float uTint, uFree; out vec4 o;
+in vec3 vP, vN, vQ, vF, vU, vR, vn; in vec2 vO; flat in int vM; flat in vec4 vS; flat in float vH; uniform vec3 uMine; uniform float uTint, uFree, uCrowd; out vec4 o;
 void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(vN), n = normalize(vn); if (!gl_FrontFacing) { N = -N; n = -n; }
   float near = smoothstep(16.,5.,D); vec4 d = texture(uDetail, (abs(n.y) > .5 ? vQ.xz : vQ.xy)*3.6); vec4 w = texture(uDetail, vQ.xy*.9+vQ.z*.7+vH*7.);
   float wear = smoothstep(.45,.8,w.g); vec3 alb; float gloss, spec, rough = 0.;
@@ -192,6 +192,7 @@ void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(v
   else if (vM == 2) { alb = kd == 2 ? vec3(.055,.048,.045) : kd == 3 ? vec3(.0103,.0252,.1119) : mix(vec3(.016,.016,.018), vec3(.085,.007,.012), kd == 0 ? .7*uW.x : 0.); gloss = 30.; spec = .055; }
   else if (vM == 3) { alb = vec3(.07); gloss = 34.; spec = .25; }
   else { alb = vec3(.5); gloss = 20.; spec = .05; }
+  if (kd > 1 && vM < 3) alb = mix(alb, vM == 0 ? vec3(.1441,.0048,.0144) : vM == 1 ? vec3(.1022,.0040,.0116) : mix(vec3(.016,.016,.018), vec3(.085,.007,.012), .7*uW.x), 1.-uCrowd);      // on the map the floor stands wear the red of the sections, in the hall their own dark and pale
   if (su) alb = mix(vec3(.0103,.0252,.1119), alb, uFree); alb *= .88+.24*vH; alb = mix(alb, vec3(.30,.28,.26), wear*max(0.,n.z)*(vM==0?.07:.14)*(1.-.7*uW.x));
   float dk = vS.g; alb = mix(alb, vM==0||vM==1 ? vec3(.022,.021,.025)*mix(1.,.3,uFree) : alb*mix(.8,.3,uFree), dk*.97);
   alb = mix(alb, uMine, vS.b*.92*(vM==0||vM==1?1.:.25));
@@ -205,14 +206,15 @@ void main(){ vec3 V = uCam-vP; float D = length(V); V /= D; vec3 N = normalize(v
 
 // ---- people. pp0 = x,y,z,turn ; pp1 = width, height, light row, phase
 const crowd = `
-uniform sampler2D uPeople; uniform float uCrowd, uClearR, uSway, uAud, uSit, uNV, uShade; uniform vec3 uClear;
+uniform sampler2D uPeople; uniform float uCrowd, uClearR, uSway, uAud, uSit, uNV, uShade, uStand; uniform vec3 uClear;
 vec4 pa(int i){ return texelFetch(uPeople, ivec2((i & 127)*2, i >> 7), 0); } vec4 pb(int i){ return texelFetch(uPeople, ivec2((i & 127)*2+1, i >> 7), 0); }
-float shown(int i, vec4 a, vec4 b){ if (b.x < 0.) return 1.; float h = fract(b.w*3.77); return smoothstep(h*.8,h*.8+.2,uCrowd)*smoothstep(uClearR-.3,uClearR+.2,distance(a.xyz,uClear)); }
+float shown(int i, vec4 a, vec4 b){ if (b.x < 0.) return 1.; float h = fract(b.w*3.77); if (b.x > 2. && uStand < .5) return smoothstep(h*.8,h*.8+.2,uCrowd);      // the crowd of the floor stands gives way only to a visitor who sits there
+  return smoothstep(h*.8,h*.8+.2,uCrowd)*smoothstep(uClearR-.3,uClearR+.2,distance(a.xyz,uClear)); }
 vec3 sway(vec3 p, float ph, vec3 at){ float s = sin(uTime*2.05+ph*1.4+at.x*.16+at.y*.11)*uSway, h = p.z/1.7; p.x += s*.055*h*h; p.z += .012*abs(cos(uTime*2.05+ph))*uSway*h; return p; }
 `;
 export const bodyVS = head + common + inst + crowd + `
 in vec3 position; in vec3 normal; in vec3 aC; in float sid; out vec3 vP, vN, vn, vF, vU, vR, vC; out float vz;
-void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a,b), s = abs(b.x); vec3 p = sway(position*2.184467, b.w*6.283, a.xyz)*vec3(s,s,b.y); vz = p.z; p *= mix(.0,1.,step(.01,k))*mix(.9,1.,k);
+void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a,b), s = b.x > 2. ? b.x-4. : abs(b.x); vec3 p = sway(position*2.184467, b.w*6.283, a.xyz)*vec3(s,s,b.y); vz = p.z; p *= mix(.0,1.,step(.01,k))*mix(.9,1.,k);
   float cy = cos(a.w), sy = sin(a.w); mat3 R = mat3(cy,sy,0.,-sy,cy,0.,0.,0.,1.); vP = a.xyz+R*p; vn = normal; vN = R*normal; vC = aC*aC; if (uShowKind > 3.5) vC.b = min(vC.b, max(vC.r,vC.g)*1.03); vC *= (b.x<0.?mix(1.,uShowKind > 4.5 ? 1.15 : .55,uW.x*step(3.5,uShowKind)):uAud)*mix(1.,.16+.84*smoothstep(3.,11.,distance(a.xy,uCam.xy)),uShade); lobes(int(b.z+.5),vR,vU,vF); vF = max(vF, (vU+vR)*.5*uSit);   // backs seen against the bright court keep a little light
   vF *= k; vU *= k; vR *= k; gl_Position = uVP*vec4(vP,1.); }`;
 export const bodyFS = head + lit + inst + `in vec3 vP, vN, vn, vF, vU, vR, vC; in float vz; uniform float uSit; out vec4 o;
@@ -220,7 +222,7 @@ void main(){ vec3 V = normalize(uCam-vP), n = normalize(vn), N = normalize(vN); 
   vec3 hi, kl = keyLight(vP,N,V,14.,.03,hi); vec3 S = screenAt(vP+vec3(0.,0.,1.),normalize(vec3(-vP.x*.03,1.,.12)),7.); L += S*.10*max(0.,N.y)*uW.y; o = vec4(vC*(L+kl*.318)+(vU*.5+vR*.5+S*.05)*fr*.045*ao, 1.); }`;
 export const cardVS = head + common + inst + crowd + `
 in vec3 position; in float sid; in float aV; out vec2 vT; out vec3 vF, vU, vR, vP; flat out vec2 vCS; flat out float vK; out float vz;
-void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a,b), s = abs(b.x); float cy = cos(a.w), sy = sin(a.w);
+void main(){ int i = int(sid+.5); vec4 a = pa(i), b = pb(i); float k = shown(i,a,b), s = b.x > 2. ? b.x-4. : abs(b.x); float cy = cos(a.w), sy = sin(a.w);
   vec3 to = uCam-(a.xyz+vec3(0.,0.,1.)); float az = atan(to.y,to.x)-a.w, el = atan(to.z,length(to.xy)); float c = mod(floor(az/.785398+.5),8.), e = el > .52 ? 1. : 0.;
   vec3 D = normalize(to), rt = normalize(vec3(-D.y,D.x,0.)), up = cross(D,rt); float q = step(.01,k);
   float ss = sin(uTime*2.05+b.w*8.796+a.x*.16+a.y*.11)*uSway; vec2 cp = position.xy; vec3 p = a.xyz + vec3(0.,0.,1.*b.y) + (rt*(cp.x*.62*s + ss*.05*max(0.,cp.y)*(cos(az+1.57))) + up*cp.y*1.12*b.y)*q; vP = p; vz = 1.+cp.y;
@@ -271,8 +273,8 @@ void main(){ vec4 m = textureLod(uT,v,0.); float a = textureLod(uT,v+vec2(-.5,-.
   float n = h(gl_FragCoord.xy+uSeed)+h(gl_FragCoord.xy+uSeed+17.3)-1.; float L = dot(r,vec3(.333)); r += n*uGrain*sqrt(max(L,0.))*(1.-L) + n*.0025; o = vec4(r, 1.); }`;
 
 // performers: colour per vertex, light baked, a slow shift of weight
-export const perfVS = head + common + `in vec3 position; in vec3 normal; in vec3 aC; in vec4 aA; in vec4 aB; uniform vec2 uLS; uniform float uSway; out vec3 vP, vN, vL, vC;
-void main(){ vec3 p = position*60.; float i = aA.a*255., h = max(0.,p.z-2.1); p.x += uSway*.05*h*sin(uTime*1.6+i*1.9); p.y += uSway*.03*h*sin(uTime*1.1+i*2.7); vP = p; vN = normal; vC = aC*aC; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; gl_Position = uVP*vec4(p,1.); }`;
+export const perfVS = head + common + `in vec3 position; in vec3 normal; in vec3 aC; in vec4 aA; in vec4 aB; uniform vec2 uLS; uniform float uSway; uniform vec4 uGone; out vec3 vP, vN, vL, vC;
+void main(){ vec3 p = position*60.; if (min(distance(p.xy,uGone.xy),distance(p.xy,uGone.zw)) < .85) { gl_Position = vec4(2.,2.,2.,1.); return; } float i = aA.a*255., h = max(0.,p.z-2.1); p.x += uSway*.05*h*sin(uTime*1.6+i*1.9); p.y += uSway*.03*h*sin(uTime*1.1+i*2.7); vP = p; vN = normal; vC = aC*aC; vL = dec(aA.rgb)*uLS.x*uW.x + dec(aB.rgb)*uLS.y*uW.y; gl_Position = uVP*vec4(p,1.); }`;
 export const perfFS = head + lit + `in vec3 vP, vN, vL, vC; out vec4 o; void main(){ vec3 V = normalize(uCam-vP), N = normalize(vN); float fr = pow(1.-max(0.,dot(N,V)),3.); o = vec4(vC*vL + vL*fr*.06, 1.); }`;
 
 // ---- Sablemere: low fog. One sheet with baked light, drawn at three heights; the page moves only the pattern

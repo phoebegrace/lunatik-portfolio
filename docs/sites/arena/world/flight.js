@@ -46,7 +46,8 @@ export function seatCam(s, show, a, box, id) {
   else {
     const n = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, game = show === 'court', F = FOCUS[show] || FOCUS.afterlight, t = Math.min(1, Math.max(0, (e[1] - 8) / 20)), m = game ? [0, 0, 13.6] : [0, 27.7 * (1 - t) + 14 * t, 9 * (1 - t) + 2 * t];
     const d1 = n(F.map((v, i) => v - e[i])), d2 = n(m.map((v, i) => v - e[i])), d = ring ? d2 : n(d1.map((v, i) => v + d2[i])); yaw = Math.atan2(d[0], d[1]); pitch = Math.asin(d[2]) - (game ? 1.6 : 4.5 - 3.5 * t) * R;
-    if (game) pitch = Math.min(Math.max(pitch, Math.atan2(16.95 - e[2], Math.max(1, Math.hypot(e[0], e[1]) - 5.05)) - 25.7 * R), pitch + 6 * R);   // close seats look up a little, so that the scoreboard fits
+    if (s.ring === '1') pitch = Math.min(pitch, Math.atan2(-e[2], Math.hypot(e[0], e[1])) + 9 * R);      // at the court the game fills the picture; the scoreboard hangs too high for that, except from the last rows behind the baskets
+    else if (game) pitch = Math.min(Math.max(pitch, Math.atan2(16.95 - e[2], Math.max(1, Math.hypot(e[0], e[1]) - 5.05)) - 25.7 * R), pitch + 6 * R);   // close seats look up a little, so that the scoreboard fits
   }
   if (s.ring === 'S') { const x = Math.cos(pitch), z = Math.sin(pitch) - 1.4 / 30; pitch = Math.atan2(z, x); }   // from a suite a touch lower, over its own rail
   const c = cover({ fx: 2 * 20.5 / 36, sx: 0, sy: 0, ap: 16 / 9 }, a); c.turn = 0; c.main = !!s.spot && Math.abs(aside(s.spot, FOCUS[show] || FOCUS.afterlight)) > 40 * R;
@@ -78,7 +79,7 @@ export function sectionCam(S, name, a, box, show) {
   let cx = 0, cy = 0, cz = 0, fx = 0, fy = 0; for (const s of S) { cx += s.x; cy += s.y; cz += s.z; fx -= Math.sin(s.yaw); fy += Math.cos(s.yaw); }
   const n = S.length, l = Math.hypot(fx, fy); cx /= n; cy /= n; cz = cz / n + .5; fx /= l; fy /= l;
   const ring = name[0], num = +name.slice(1, 3), behind = show !== 'court' && ring === '2' && num >= 10 && num <= 13, q = S.flatMap(s => [[s.x, s.y, s.z], [s.x, s.y, s.z + 1]]);
-  const turn = (cx * fy - cy * fx > 0 ? -1 : 1) * (Math.abs(fy) > .95 ? .5 : 1) * 13 * R * (fy < -.3 ? -1 : 1), el = behind ? 56 * R : ({ 2: 30, 4: 25, 5: 22 }[ring] * R); let c = null, first = null;
+  const turn = (cx * fy - cy * fx > 0 ? -1 : 1) * (Math.abs(fy) > .95 ? .5 : 1) * 13 * R * (fy < -.3 ? -1 : 1), el = behind ? 56 * R : ({ 1: 38, 2: 30, 4: 25, 5: 22 }[ring] * R); let c = null, first = null;
   for (const t of TURN) { const ax = Math.atan2(fx, fy) + turn + t * R * Math.sign(turn || 1); c = fit(q, [cx, cy, cz], Math.atan2(-Math.sin(ax), -Math.cos(ax)), el, a, box); first ||= c; if (!near(c.p, show)) break; c = null; }
   c ||= first; c.dir = [fx, fy]; return c;
 }
@@ -100,7 +101,7 @@ export const roofed = z => { const t = Math.min(1, Math.max(0, (28.7 - z) / 3.6)
 const smooth = t => t * t * t * (t * (t * 6 - 15) + 10);
 // how a seat is reached from above: nearly straight down, leaning away from walls and overhangs
 function above(s, h) { if (s.ring === 'S') return [-Math.sin(s.yaw) * 7, Math.cos(s.yaw) * 7, Math.min(3, h * .25)];   // out over the rail first, there is a low ceiling
-  const ox = Math.sin(s.yaw), oy = -Math.cos(s.yaw), o = s.ring === 'V' ? 2 : s.ring === '2' ? (s.k < 8 ? 3.4 : s.k < 11 ? 1.2 : -2.2) : s.ring === '4' ? 1.2 : -3, k = h / 22; return [ox * o * k, oy * o * k, h]; }
+  const ox = Math.sin(s.yaw), oy = -Math.cos(s.yaw), o = s.ring === 'V' ? 2 : s.ring === '2' ? (s.k < 8 ? 3.4 : s.k < 11 ? 1.2 : -2.2) : s.ring === '4' ? 1.2 : s.ring === '1' ? -1 : -3, k = h / 22; return [ox * o * k, oy * o * k, h]; }
 // the light band that hangs under the roof: its radius every 5 degrees from the side to the end
 const BAND = [36.95, 37.1, 37.4, 38.3, 39.4, 40.6, 42.7, 44.6, 45.5, 47.1, 47.25, 47.7, 47.5, 47.15, 46.35, 45.2, 44.2, 43.75, 43.6], bandAt = p => { const t = Math.atan2(Math.abs(p[1]), Math.abs(p[0])) / R / 5, i = Math.min(17, Math.floor(t)); return Math.hypot(p[0], p[1]) - BAND[i] - (BAND[i + 1] - BAND[i]) * (t - i); };
 const LEAN = [0, 2, -2, 4, -4, 6, -6, 9, -9, 13, -13];

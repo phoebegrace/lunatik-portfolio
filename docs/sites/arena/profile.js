@@ -37,7 +37,7 @@ const soon = e => { const t = time(e.ics); if (t === Infinity) return ''; const 
 const guests = t => `${+t.guests || 1} ${+t.guests === 1 || !t.guests ? 'guest' : 'guests'}`, suite = t => String(t.label || `Premier Suite ${String(t.section).replace(/\D/g, '')}`);
 const place = t => t.kind === 'suite' ? suite(t) : t.kind === 'stand' ? String(t.label || `VIP Standing ${String(t.section).replace(/\D/g, '')}`).split(',')[0] : `Row ${t.row}, seat ${t.n}`;
 const full = t => t.kind === 'suite' ? `${suite(t)}, ${guests(t)}` : t.kind === 'stand' ? `${place(t)}, standing place` : `Section ${t.section}, row ${t.row}, seat ${t.n}`;
-const levelOf = t => t.level || (t.kind === 'stand' ? 'VIP Standing' : t.kind === 'suite' ? 'Premier Suites' : { 2: 'Lower Box', 4: 'Upper Box', 5: 'General Admission' }[String(t.section)[0]] || 'Seat');
+const levelOf = t => t.level || (t.kind === 'stand' ? 'VIP Standing' : t.kind === 'suite' ? 'Premier Suites' : { 1: 'Courtside', 2: 'Lower Box', 4: 'Upper Box', 5: 'General Admission' }[String(t.section)[0]] || 'Seat');
 const evOf = (t, o) => t.event && typeof t.event === 'object' ? t.event : o?.event || { id: t.event, name: '', date: '' };
 const ticketsOf = o => (o.items || []).map(q => ({ ...q, event: evOf(q, o), order: o.no, key: `${o.no}|${q.id}`, status: o.status === 'cancelled' ? 'cancelled' : q.status, off: o.status === 'cancelled' || q.status === 'cancelled' || q.status === 'sold' }));
 const VOID = { cancelled: 'Cancelled', resale: 'On resale', sold: 'Sold' }, refund = L => L.filter(t => t.status === 'sold').reduce((a, t) => a + (+t.price || 0), 0); // a ticket in one of these states has no entry code

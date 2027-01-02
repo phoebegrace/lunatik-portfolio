@@ -15,7 +15,7 @@ export const SHAPES = {
   wide: { name: 'Wide', W: 1200, H: 630, photo: [0, 0, 762, 630], pad: 44, head: 176, z: [62, 23, 40, 24, 26, 24], text: [46, 368], mark: [23, 590], sticker: [328, 482, 78], perf: 17, side: true },
 };
 const and = L => L.length < 2 ? L.join('') : `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}`, cap = s => s[0].toUpperCase() + s.slice(1);
-const level = t => t.level || (t.kind === 'stand' ? 'VIP Standing' : t.kind === 'suite' ? 'Premier Suites' : { 2: 'Lower Box', 4: 'Upper Box', 5: 'General Admission' }[String(t.section)[0]] || '');
+const level = t => t.level || (t.kind === 'stand' ? 'VIP Standing' : t.kind === 'suite' ? 'Premier Suites' : { 1: 'Courtside', 2: 'Lower Box', 4: 'Upper Box', 5: 'General Admission' }[String(t.section)[0]] || '');
 /** the name as typed; something that is an address or a number is not a name and stays off */
 const nameOn = t => { const a = String(t.holder || '').trim().replace(/\s+/g, ' '); return /@|\d{4}/.test(a) ? '' : a }, uniq = L => [...new Set(L)], key = t => { const e = evOf(t); return e.id || e.name }, whole = t => t.kind === 'stand' || t.kind === 'suite', area = t => whole(t) ? place(t) : `Section ${t.section}`;
 /** the words on the picture: only what may be seen by everybody */
