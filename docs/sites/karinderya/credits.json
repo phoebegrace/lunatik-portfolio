@@ -258,6 +258,18 @@
     "changes": "cropped, recoloured",
     "required": false
    }
+  ],
+  "palengke": [
+   {
+    "use": "Palengke",
+    "title": "0682jfNew Pritil Public Market Juan Luna Herbosa Street Tondo, Manilafvf 17",
+    "author": "Judgefloro",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:0682jfNew_Pritil_Public_Market_Juan_Luna_Herbosa_Street_Tondo,_Manilafvf_17.jpg",
+    "changes": "cropped, recoloured",
+    "required": false
+   }
   ]
  },
  "models": [

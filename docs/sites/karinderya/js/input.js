@@ -1,5 +1,5 @@
 // Touch, mouse and keyboard. A tap does the next sensible thing; dragging is the extra way. Every finger is followed on its own.
-const DRAG = /^(raw:|eggs$|rice$|rice_pot$|pipino$|atchara$|drink:|kawali|egg_pan$|burner3$|plate)/;
+const DRAG = /^(raw:|eggs$|rice$|rice_pot$|pipino$|atchara$|drink:|tub:|sack$|kawali|egg_pan$|burner3$|plate|waste$)/;
 export class Input {
   constructor(stage, api) {
     this.api = api; this.stage = stage; this.p = new Map();
@@ -11,7 +11,7 @@ export class Input {
   key(t) { return t?.closest?.('[data-k]')?.dataset.k || null; }
   under(x, y) { const e = document.elementFromPoint(x, y); return this.key(e); }
   down(e) {
-    this.api.wake(); const k = this.key(e.target); if (!k || e.button > 0) return; e.preventDefault(); try { this.stage.setPointerCapture(e.pointerId); } catch { }
+    this.api.wake(); const k = this.key(e.target); if (!(e.button > 0) && !e.target.closest?.('#refv')) this.api.away(k); if (!k || e.button > 0) return; e.preventDefault(); try { this.stage.setPointerCapture(e.pointerId); } catch { }
     const q = { k, x: e.clientX, y: e.clientY, drag: null }; this.p.set(e.pointerId, q); this.api.press(k);
     if (this.api.pours(k)) { q.pour = this.api.pourStart(k); q.poured = true; return; }
     if (/^(kawali|egg_pan|burner3)/.test(k)) q.timer = setTimeout(() => { if (!q.drag) { q.done = true; this.api.low(k); } }, 480);

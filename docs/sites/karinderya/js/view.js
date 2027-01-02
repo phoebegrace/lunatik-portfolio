@@ -2,10 +2,13 @@
 // changes is painted again and the phone's compositor does the moving.
 import { bubble, steamPic, mainStops, eggStops } from './art.js';
 import { clamp } from './game.js';
+import { RefView, isDrink } from './ref.js';
+import { trayOf } from './stock.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, p) => { const e = document.createElement(tag); if (cls) e.className = cls; p && p.append(e); return e; };
 const box = (e, r) => { e.style.left = r[0] + 'px'; e.style.top = r[1] + 'px'; e.style.width = r[2] + 'px'; e.style.height = r[3] + 'px'; };
 const ease = t => t * t * (3 - 2 * t);
+const WASTE = { shells: 'Egg shells', tira: 'Leftovers', bottle: 'Empty bottle', cup: 'Plastic cup and straw', wrap: 'Plastic bag' };
 export const PANS = { kawaliA: 'kawali-black', kawaliB: 'kawali-alu', egg_pan: 'pan-egg', burner3: 'pan-rice' };
 
 export class View {
@@ -26,19 +29,19 @@ export class View {
     const low = cy + bh / 2; if (low < bg.height) { c.save(); c.translate(0, low * 2 - 2); c.scale(1, -1); c.drawImage(bg, 0, low - (bg.height - low) - 2, bg.width, bg.height - low + 2, 0, low - (bg.height - low) - 2, bg.width, bg.height - low + 2); c.restore(); }
     c.fillStyle = 'rgba(0,0,0,.06)'; c.fillRect(0, L.oy * k, bg.width, bg.height);
     this.keys = {}; this.sideMap(D);
-    if (D) { for (const [key, slot] of Object.entries(this.keys)) { if (key.startsWith('raw:')) P(slot, 'tray-' + key.slice(4)); } if (this.keys.warmer) P('warmer', 'tray-empty'); }
-    P('raw1', 'tray-rice'); P('raw2', 'tray-egg'); P('pipino', 'tub-pipino'); if (a.p['tub-atchara']) P('atchara', 'tub-atchara');
-    if (D) for (const [key, slot] of Object.entries(this.keys)) if (key.startsWith('drink:')) P(slot, this.g.drinkPic[key.slice(6)], 'full');
-    this.askEl?.clear(); $('#asks').textContent = ''; $('#says').textContent = ''; this.saysEl.clear(); this.strip(c, k); this.table(D); this.labels(D); this.buttons(D); this.hud(); this.syncPeople(true); this.syncSlips(true);
+    if (D) { if (this.keys.warmer) P('warmer', 'tray-empty'); } else { P('raw1', 'tray-rice'); P('raw2', 'tray-egg'); }
+    P('pipino', 'tub-pipino'); if (a.p['tub-atchara']) P('atchara', 'tub-atchara');
+    if (D) this.corner(c, k);
+    this.askEl?.clear(); $('#asks').textContent = ''; $('#says').textContent = ''; this.saysEl.clear(); this.strip(c, k); this.table(D); this.refBuild(D); this.labels(D); this.buttons(D); this.hud(); this.syncPeople(true); this.syncSlips(true);
   }
   cloth(c, im, w, h) { c.drawImage(im, 0, 0, im.width * .2, im.height, -w / 2, -h / 2, w * .2 + 1, h); c.drawImage(im, 0, 0, im.width * .2, im.height, -w / 2 + w * .2, -h / 2, w * .8, h); }
-  sideMap(D) { const K = this.keys; K.rice = 'raw1'; K.eggs = 'raw2'; if (!D) return; D.def.mains.forEach((m, i) => K['raw:' + m] = 'raw' + (i + 3)); D.def.drinks.forEach((d, i) => K['drink:' + d] = 'drink' + (i + 1)); if (this.g.S.owned.includes('bandeha')) K.warmer = 'warmer'; }
+  sideMap(D) { const K = this.keys; K.rice = 'raw1'; K.eggs = 'raw2'; if (!D) return; D.def.mains.forEach((m, i) => K['raw:' + m] = 'raw' + (i + 3)); K['drink:kape'] = 'kape'; if (this.g.S.owned.includes('bandeha')) K.warmer = 'warmer'; }
   strip(c, k) {
     const L = this.L, a = this.a, W = L.W, [, cy, , ch] = L.counter, sh = cy + 6;
     c.save(); c.beginPath(); c.rect(0, 0, W * k, L.oy * k); c.clip();
     const sn = W / sh > 5 ? 'street-phone' : 'street-wide', im = a.get(sn) || a.get('street-wide') || a.get('street-phone'); { const q = Math.max(W / im.width, sh / im.height), w = im.width * q, h = im.height * q; c.drawImage(im, (W - w) / 2 * k, (sh - h) * k, w * k, h * k); }
     const ppc = L.cust[0][3] / 70, ct = a.get('counter'), w = Math.max(W, 260 * ppc) * 1.02, h = (ch + 2) * 1.1, bot = cy + ch + 1; c.drawImage(ct, (W - w) / 2 * k, (bot - h) * k, w * k, h * k);
-    const es = a.get('estante'); if (es) { const eh = L.wide ? Math.min(158, L.oy * .41) : 70 * ppc * .55, ew = eh * es.width / es.height, ex = L.wide ? L.side + 82 : W - Math.max(24, L.side - 23); if (L.wide || L.side > 40) { c.shadowColor = 'rgba(25,15,10,.45)'; c.shadowBlur = 6 * k; c.shadowOffsetX = 3 * k; c.shadowOffsetY = 2 * k; c.drawImage(es, (ex - ew / 2) * k, (bot - eh - h * .3) * k, ew * k, eh * k); c.shadowColor = 'transparent'; } }
+    const es = a.get('estante'); if (es) { const eh = L.wide ? Math.min(158, L.oy * .41) : 70 * ppc * .55, ew = eh * es.width / es.height, x0 = L.wide ? L.side + 82 : Math.max(20, L.side - 25), ex = L.left ? W - x0 : x0; if (L.wide || L.side > 40) { c.shadowColor = 'rgba(25,15,10,.45)'; c.shadowBlur = 6 * k; c.shadowOffsetX = 3 * k; c.shadowOffsetY = 2 * k; c.drawImage(es, (ex - ew / 2) * k, (bot - eh - h * .3) * k, ew * k, eh * k); c.shadowColor = 'transparent'; } }
     c.restore();
     const g = c.createLinearGradient(0, L.oy * k, 0, (L.oy + 13 * L.s) * k); g.addColorStop(0, 'rgba(25,15,10,.42)'); g.addColorStop(1, 'rgba(25,15,10,0)'); c.fillStyle = g; c.fillRect(0, L.oy * k, W * k, 13 * L.s * k);
     // the awning always hides the upper edge of the people
@@ -46,7 +49,7 @@ export class View {
   }
   // pans and plates as own layers
   table(D) {
-    const L = this.L, T = $('#table'), s = L.s, k = this.k; T.textContent = ''; $('#steams').textContent = ''; this.strips = []; T.style.cssText = `top:${L.oy}px;height:${L.H - L.oy}px`; this.pans = {}; this.plates = {}; if (!D) return;
+    const L = this.L, T = $('#table'), s = L.s, k = this.k; T.textContent = ''; $('#steams').textContent = ''; this.strips = []; T.style.cssText = `top:${L.oy}px;height:${L.H - L.oy}px`; this.pans = {}; this.plates = {}; if (!D) return; this.trayLayer(D);
     const put = (slot, w, h, cls) => { const [x, y] = this.at(slot), e = this.c(w * s, h * s, k, T, cls); e.style.left = x - w * s / 2 + 'px'; e.style.top = y - L.oy - h * s / 2 + 'px'; return e; };
     for (const p of D.pans) {
       const big = p.kind === 'k', q = this.scene[p.id], sl = this.slots[p.id], name = PANS[p.id], v = this.pans[p.id] = { big, shake: -9, hop: -9, sl, foam: null, foamKey: '', parts: {}, flameOn: -1, dyn: [] };
@@ -60,10 +63,12 @@ export class View {
       const e = put(id, 210, 184), v = this.plates[id] = { e, sig: '' }; v.x = e.getContext('2d'); v.x.imageSmoothingQuality = 'high'; const r = L.r[id]; v.tag = el('div', 'tag', T); v.tag.style.left = r[0] + 2 * s + 'px'; v.tag.style.top = r[1] - L.oy + 6 * s + 'px'; v.tag.textContent = i + 1; v.hot = 0;
       v.steam = this.steam(r[0] + r[2] * .45, r[1] + r[3] * .5, r[2] * .55, r[3] * .8, 5 + i);
     });
-    const ru = this.a.p.ricepot.units, pot = put('rice_pot', ru[0] * 1.1, ru[1] * 1.06); this.pot = { c: pot.getContext('2d'), e: pot, sig: -1 }; { const r = L.r.rice_pot; this.pot.steam = this.steam(r[0] + r[2] * .5, r[1] + r[3] * .45, r[2] * .7, r[3] * .9, 9, 'pot'); }
+    const ru = this.a.p.ricepot.units, pz = L.ref.potScale, pw = ru[0] * 1.1 * pz * s, ph = ru[1] * 1.06 * pz * s, pot = this.c(pw, ph, k, T); pot.style.left = L.ref.potAt[0] - pw / 2 + 'px'; pot.style.top = L.ref.potAt[1] - L.oy - ph / 2 + 'px'; this.pot = { c: pot.getContext('2d'), e: pot, sig: -1 }; { const r = L.r.rice_pot; this.pot.steam = this.steam(r[0] + r[2] * .5, r[1] + r[3] * .45, r[2] * .7, r[3] * .9, 9, 'pot'); }
     if (this.keys.warmer) { const e = put('warmer', 76, 80); this.warm = { e, c: e.getContext('2d'), sig: '' }; } else this.warm = null;
+    { const r = L.r.waste, w = 74 * s, h = 66 * s, e = this.c(w, h, k, T); e.style.left = r[0] + r[2] / 2 - w / 2 + 'px'; e.style.top = r[1] - L.oy + r[3] / 2 - h / 2 + 'px'; this.wv = { e, c: e.getContext('2d'), sig: '' }; }
     this.syncTable(true);
   }
+  syncWaste(force) { const D = this.g.D, v = this.wv, w = D.waste, on = w && D.t > w.at, sig = on ? w.k : ''; if (!v) return; const held = on && this.held?.() ? 1 : 0; if (held !== v.held) { v.held = held; v.e.style.opacity = held ? 0 : 1; } if (sig === v.sig && !force) return; v.sig = sig; const { c, e } = v; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, e.width, e.height); if (on) { c.translate(e.width / 2, e.height / 2); this.a.draw(c, 'w-' + w.k, null, this.L.s * this.k); } const b = $('#buttons [data-k=waste]'); if (b) { b.hidden = !on; if (on) b.setAttribute('aria-label', WASTE[w.k] + ', throw away'); } }
   steam(x, y, w, h, seed, kind = 'pan') {
     const st = this.a.p['steam-' + kind]; if (!st?.frames || !this.a.get('steam-' + kind)) return this.softSteam(x, y, w, h, seed);
     const sm = this.a.p['smoke-' + kind]?.frames && this.a.get('smoke-' + kind) ? 'smoke-' + kind : null, W = h * 1.25 * st.units[0] / st.units[1], H = h * 1.25, d = el('div', 'steam', $('#steams')), c = el('canvas', 'strip', d); c.width = st.size[0]; c.height = st.size[1];
@@ -77,13 +82,31 @@ export class View {
   softSteam(x, y, w, h, seed) { const d = el('div', 'steam', $('#steams')); d.style.cssText = `left:${x - w / 2}px;top:${y - h}px;width:${w}px;height:${h}px`; for (let i = 0; i < 2; i++) { const s = this.steamSrc(seed % 3 + i, false); d.append(s); } d._s = -1; return d; }
   steamSrc(i, dark) { const key = i + (dark ? 'd' : ''), C = this._st ||= {}, src = C[key] ||= steamPic(i + 2, dark), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c._i = i; return c; }
   setSteam(d, o, dark = false) { o = Math.round(clamp(o, 0, 1) * 10) / 10; if (d._s !== o) { d._s = o; d.style.opacity = o; d.style.visibility = o ? 'visible' : 'hidden'; } if (d._strip) { d._strip.dark = dark; return; } if (!!d._d !== dark) { d._d = dark; for (const c of d.children) { const g = c.getContext('2d'); this.steamSrc(c._i, dark); g.clearRect(0, 0, c.width, c.height); g.drawImage(this._st[c._i + (dark ? 'd' : '')], 0, 0); } } }
-  labels(D) { const T = $('#table'); if (!D) return; const lab = (k, t) => { const r = this.rect(k), e = el('div', 'lab', T); e.textContent = t; e.style.left = r[0] + r[2] / 2 + 'px'; e.style.top = r[1] + r[3] - this.L.oy - 22 + 'px'; if (this.L.wide) { e.style.fontSize = '15px'; e.style.padding = '3px 10px'; e.style.marginTop = '-8px'; } const w = e.offsetWidth; if (this.L.wide && w > r[2] - 2) { e.style.fontSize = '13px'; e.style.padding = '3px 6px'; } if (e.offsetWidth > r[2] - 2) { e.style.fontSize = '11px'; e.style.padding = '1px 4px'; const q = (r[2] - 2) / e.offsetWidth; if (q < 1) e.style.transform = `translateX(-50%) scaleX(${q})`; } }; if (this.keys.warmer) lab('warmer', 'Warmer'); for (const m of D.def.mains) lab('raw:' + m, this.g.F.mains[m].label); }
-  rect(key) { const L = this.L; if (key.startsWith('cust:')) { const c = this.g.cust(+key.slice(5)); return c ? L.cust[c.place] : null; } if (key.startsWith('slip:')) { const c = this.g.cust(+key.slice(5)); return c ? L.slips[c.place] : null; } return L.r[this.keys[key] || key] || null; }
+  labels(D) { const T = $('#table'); if (!D) return; this.labEl = {}; const lab = (k, t) => { const r = this.rect(k), e = this.labEl[k] = el('div', 'lab', T); e.textContent = t; e.style.left = r[0] + r[2] / 2 + 'px'; e.style.top = r[1] + r[3] - this.L.oy - 22 + 'px'; if (this.L.wide) { e.style.fontSize = '15px'; e.style.padding = '3px 10px'; e.style.marginTop = '-8px'; } const w = e.offsetWidth; if (this.L.wide && w > r[2] - 2) { e.style.fontSize = '13px'; e.style.padding = '3px 6px'; } if (e.offsetWidth > r[2] - 2) { e.style.fontSize = '11px'; e.style.padding = '1px 4px'; const q = (r[2] - 2) / e.offsetWidth; if (q < 1) e.style.transform = `translateX(-50%) scaleX(${q})`; } }; if (this.keys.warmer) lab('warmer', 'Warmer'); lab('can:bio', 'Nabubulok'); lab('can:non', 'Di-nabubulok'); { // the two names share the width of the column, each as much as it needs
+      const A = this.L.r['can:bio'], B = this.L.r['can:non'], x0 = Math.min(A[0], B[0]), W = Math.max(A[0] + A[2], B[0] + B[2]) - x0, q = ['bio', 'non'].map(b => { const e = this.labEl['can:' + b]; e.removeAttribute('style'); e.classList.add('cl', b); return e; }), two = (W - 2) / (q[0].offsetWidth + q[1].offsetWidth) < .8 && q[1].classList.add('two'), sum = q[0].offsetWidth + q[1].offsetWidth, z = Math.min(1, (W - 2) / sum), gap = Math.max(2, (W - sum * z) / 3); let x = gap > 2 ? x0 + gap : x0;
+      for (const e of this.L.left ? q.reverse() : q) { const w = e.offsetWidth * z; e.style.left = x + w / 2 + 'px'; e.style.top = A[1] + A[3] - this.L.oy - e.offsetHeight + 'px'; if (z < 1) e.style.transform = `translateX(-50%) scaleX(${z})`; x += w + gap; } } for (const m of D.def.mains) lab('raw:' + m, this.g.F.mains[m].label); this.trays.bs = ''; this.syncTrays(); }
+  // ---- how much is left in the trays; an empty one carries a small sign: fetch more, the neighbour's price, or gone
+  trayLayer(D) {
+    const L = this.L, s = L.s, k = this.k, x = L.left ? L.x(132) : L.x(-8), e = this.c(140 * s, L.H - L.oy, k, $('#table')); e.style.left = x + 'px'; e.style.top = 0; const c = e.getContext('2d'); c.imageSmoothingQuality = 'high'; this.trays = { e, c, x, sig: '', bs: '', sign: {} };
+    for (const f of [...D.def.mains, 'egg', 'rice']) { const r = this.rect(trayOf(f)), b = el('div', 'sign', $('#table')); b.hidden = true; b.style.left = r[0] + r[2] / 2 + 'px'; b.style.top = r[1] - L.oy + r[3] * (f.length > 4 || this.g.T.mains[f] ? .4 : .5) + 'px'; this.trays.sign[f] = b; }
+  }
+  trayLook(f) { const D = this.g.D, v = this.g.X.level, n = D.tray[f] || 0, q = n / D.cap[f], t = D.trayT[f] > D.t; if (t) return 'wait'; return n <= 0 ? 'empty' : q > v.half_at ? 'full' : q > v.few_at || !this.a.p['tray-' + f].states.few ? 'half' : 'few'; }
+  syncTrays(force) {
+    const D = this.g.D, V = this.trays; if (!D?.tray || !V) return; const fs = Object.keys(V.sign), look = fs.map(f => this.trayLook(f)), sig = look.join(); if ((sig !== V.sig && !look.includes('wait')) || force) {
+      V.sig = sig; const { c, e, x } = V, L = this.L, k = this.k; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, e.width, e.height);
+      fs.map((f, i) => [f, look[i], this.scene[this.keys[trayOf(f)]]]).sort((a, b) => a[2].y - b[2].y).forEach(([f, l, q]) => { c.save(); c.translate((L.x(q.x) - x) * k, (L.y(q.y) - L.oy) * k); this.a.draw(c, l === 'empty' ? 'tray-empty' : 'tray-' + f, l === 'empty' ? null : l, L.s * k); c.restore(); });
+    }
+    const G = this.g, sg = fs.map(f => D.tray[f] > 0 || D.trayT[f] > D.t ? '' : D.box[f] > 0 ? 'more' : D.send.some(s => s.f === f) ? 'come' : G.canAsk(f) ? 'ask' : 'gone'), bs = sg.join() + fs.map(f => D.tray[f]); if (bs === V.bs && !force) return; V.bs = bs;
+    fs.forEach((f, i) => { const b = V.sign[f], t = sg[i]; b.hidden = !t; b.className = 'sign ' + t; b.innerHTML = t === 'ask' ? `Pabili<b>₱${G.askPrice(f)}</b>` : t === 'come' ? 'Parating' : t === 'gone' ? 'Ubos' : ''; const l = this.labEl?.[trayOf(f)]; if (l) l.style.opacity = t === 'gone' ? .55 : '';
+      const q = document.querySelector(`#buttons [data-k="${trayOf(f)}"]`); if (q) q.setAttribute('aria-label', `${f === 'egg' ? 'Egg' : f === 'rice' ? 'Day-old rice' : G.F.mains[f].label}, ${D.tray[f]} left${t === 'more' ? ', refill' : t === 'ask' ? ', buy from the neighbour' : t === 'gone' ? ', sold out' : ''}`); });
+  }
+  rect(key) { const L = this.L; if (isDrink(key)) return this.refRect(key) || L.r.ref; if (key.startsWith('tub:')) return this.refRect(key) || L.r.ulam; if (key === 'ref:switch') { const s = this.rv?._sw; return s && !s.hidden ? [s.offsetLeft, s.offsetTop, s.offsetWidth, s.offsetHeight] : null; } if (key.startsWith('cust:')) { const c = this.g.cust(+key.slice(5)); return c ? L.cust[c.place] : null; } if (key.startsWith('slip:')) { const c = this.g.cust(+key.slice(5)); return c ? L.slips[c.place] : null; } return L.r[this.keys[key] || key] || null; }
   mid(key) { if (this.pans[key]) return [this.pans[key].cx, this.pans[key].cy]; const r = this.rect(key); return r ? [r[0] + r[2] / 2, r[1] + r[3] / 2] : null; }
   buttons(D) {
     const B = $('#buttons'), L = this.L, foc = document.activeElement?.dataset?.k; B.textContent = ''; if (!D) return; const names = { rice: 'Day-old rice', eggs: 'Egg', egg_pan: 'Egg pan', kawaliA: 'Pan 1', kawaliB: 'Pan 2', burner3: 'Small pan', rice_pot: 'Fried rice', pipino: 'Cucumber and tomato', atchara: 'Atchara', plateA: 'Plate 1', plateB: 'Plate 2', warmer: 'Warmer' };
-    const add = (k, label) => { const b = el('button', '', B); b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-label', label); box(b, this.rect(k)); if (k === foc) b.focus({ preventScroll: true }); };
-    for (const m of D.def.mains) add('raw:' + m, this.g.F.mains[m].label); add('rice', names.rice); add('eggs', names.eggs); for (const p of D.pans) add(p.id, names[p.id]); add('pipino', names.pipino); if (this.a.p['garnish-atchara']) add('atchara', names.atchara); add('plateA', names.plateA); add('plateB', names.plateB); add('rice_pot', names.rice_pot); for (const d of D.def.drinks) add('drink:' + d, this.g.T.drinks[d].name); if (this.keys.warmer) add('warmer', names.warmer);
+    const add = (k, label) => { const b = el('button', '', B); b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-label', label); box(b, this.rect(k)); if (k === foc) b.focus({ preventScroll: true }); }; if (this.trays) this.trays.bs = '';
+    for (const m of D.def.mains) add('raw:' + m, this.g.F.mains[m].label); add('rice', names.rice); add('eggs', names.eggs); for (const p of D.pans) add(p.id, names[p.id]); add('pipino', names.pipino); if (this.a.p['garnish-atchara']) add('atchara', names.atchara); add('plateA', names.plateA); add('plateB', names.plateB); add('rice_pot', names.rice_pot); add('ulam', 'Ref, raw ulam'); add('ref', 'Ref, cold drinks'); if (D.def.drinks.includes('kape')) add('drink:kape', this.g.T.drinks.kape.name); add('sack', 'Rice sack'); add('can:bio', 'Trash can, nabubulok'); add('can:non', 'Trash can, di-nabubulok'); if (this.keys.warmer) add('warmer', names.warmer);
+    add('waste', 'Something to throw away'); B.lastElementChild.hidden = true; if (this.wv) this.syncWaste(true);
     for (let i = 0; i < L.places; i++) { const b = el('button', '', B); b.type = 'button'; b.dataset.place = i; b.setAttribute('aria-label', 'Customer ' + (i + 1)); box(b, L.cust[i]); b.hidden = true; }
   }
   hud() { const L = this.L; for (const k of ['money', 'clock', 'lista', 'sound', 'pause']) box($('#' + k), L[k]); }
@@ -174,11 +197,11 @@ export class View {
   riceCup(n) { const s = this.a.p[n].states; return s.done ? 'done' : s.right ? 'right' : Object.keys(s)[0]; }
   drawTo(e, p, o = {}) { const k = Math.min(window.devicePixelRatio || 1, 2), W = o.w || 640; e.width = W * k; e.height = W * .86 * k; const c = e.getContext('2d'); c.imageSmoothingQuality = 'high'; c.translate(e.width * .49, e.height * .485); this.plate(c, p, W * k / 176, 1e9, o.empty); }
   syncTable(force) {
-    const D = this.g.D; if (!D) return; const k = this.L.s * this.k;
+    const D = this.g.D; if (!D) return; this.syncTrays(force); this.syncWaste(force); const k = this.L.s * this.k;
     for (const p of D.plates) { const v = this.plates[p.id]; if (!v) continue; const late = x => x && x > D.t ? 1 : 0, sig = JSON.stringify([p.main && [p.main.id, p.main.v, late(p.main.t)], p.eggs.map(e => [e.s, e.n, late(e.t)]), p.rice, late(p.riceT), p.garnish, late(p.garnishT)]);
       if (sig !== v.sig || force) { v.sig = sig; const c = v.x; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, v.e.width, v.e.height); c.translate(v.e.width / 2, v.e.height / 2); this.plate(c, p, k, D.t); }
       v.tag.hidden = !p.cust; const hot = p.main && !late(p.main.t) ? clamp(1 - (D.t - (p.main.t || 0)) / 14, 0, 1) : 0; this.setSteam(v.steam, hot * .5); }
-    const max = this.g.cupMax(), q = D.cups <= 0 ? 0 : Math.max(1, Math.round(D.cups / max * 4)); if (q !== this.pot.sig || force) { this.pot.sig = q; const { c, e } = this.pot; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, e.width, e.height); c.translate(e.width / 2, e.height / 2); this.a.draw(c, 'ricepot', String(q), k); this.setSteam(this.pot.steam, q ? .4 : 0); }
+    const max = this.g.cupMax(), q = D.cups <= 0 ? 0 : Math.max(1, Math.round(D.cups / max * 4)); if (q !== this.pot.sig || force) { this.pot.sig = q; const { c, e } = this.pot; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, e.width, e.height); c.translate(e.width / 2, e.height / 2); this.a.draw(c, 'ricepot', String(q), k, 1, this.L.ref.potScale); this.setSteam(this.pot.steam, q ? .4 : 0); }
     if (this.warm) { const s = JSON.stringify(D.warm); if (s !== this.warm.sig || force) { this.warm.sig = s; const { c, e } = this.warm; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, e.width, e.height); D.warm.forEach((w, i) => { c.save(); c.translate(e.width / 2, e.height / 2 + (D.warm.length > 1 ? (i ? 9 : -12) : 0) * k); this.a.fade(c, w.id + '-plate', mainStops(this.g.T.mains[w.id]), w.v, k, .6); c.restore(); }); } }
   }
 
@@ -194,16 +217,16 @@ export class View {
       this.posture(e, c); e.classList.toggle('s1', c.stage === 1 && c.state === 'wait'); e.classList.toggle('s2', c.stage === 2 && c.state === 'wait');
       if (c.state === 'go' && !e._go) { e._go = 1; e.classList.add('out'); e.style.transform = `translateX(${(c.place >= L.places / 2 ? 1 : -1) * 120}px)`; }
       const had = c.got.drink && c.o.drink; if (had && !e._dr) { const n = this.g.drinkPic[c.o.drink], gl = this.glassOf(c.o.drink) || n, p = this.a.p[gl], h = L.cust[c.place][3] * (L.wide ? .34 : .5), w = h * p.size[0] / p.size[1]; const d = e._dr = this.c(w, h, this.k, e, 'glass'); d.style.left = '66%'; d.style.top = `calc(100% - ${h}px)`; d._g = gl; d._t = D.t; }
-      const d = e._dr; if (d) { const q = this.a.p[d._g].states, t = D.t - d._t, st = q.open ? 'open' : q.empty && t > 16 ? 'empty' : q.half && t > 7 ? 'half' : 'full'; if (st !== d._s) { d._s = st; const im = this.a.get(d._g, st), x = d.getContext('2d'); x.clearRect(0, 0, d.width, d.height); if (im) x.drawImage(im, 0, 0, d.width, d.height); } }
+      const d = e._dr; if (d) { const q = this.a.p[d._g].states, t = D.t - d._t, st = q.open ? 'open' : q.empty && t > 16 ? 'empty' : q.half && t > 7 ? 'half' : 'full'; if (st !== d._s) { d._s = st; const im = this.a.get(d._g, st), x = d.getContext('2d'); x.clearRect(0, 0, d.width, d.height); if (im) x.drawImage(im, 0, 0, d.width, d.height); const q = a => this.a.get(a); if (im && st !== 'empty' && t < 12) { const w = d._g.startsWith('bottle') ? q('cold-bottle') : d._g.startsWith('glass') ? q('cold-glass') : null; if (w) x.drawImage(w, 0, 0, d.width, d.height); } } }
     }
     for (const [id, e] of this.people) if (!this.g.cust(id)) { e.remove(); this.people.delete(id); }
     const bs = $('#buttons').querySelectorAll('[data-place]'); bs.forEach(b => { const c = D.cust.find(c => c.place === +b.dataset.place && (c.state === 'wait' || c.state === 'pay')); b.hidden = !c; if (c) b.dataset.k = 'cust:' + c.id; });
   }
   glassOf(d) { const g = this.g.F.drinks[d].glass; return g ? g.find(n => this.a.p[n]) : this.g.drinkPic[d]; }
   slipLines(c) {
-    const g = this.g, o = c.o, D = g.D, h = c.att?.chgT && D.t - c.att.chgT < 9 ? c.att.chg : '', p = g.plateOf(c), n = p ? g.needs(p) : null, main = g.T.mains[o.main].name, out = [];
+    const g = this.g, o = c.o, D = g.D, h = c.att?.chgT && D.t - c.att.chgT < 9 ? c.att.chg : '', p = g.plateOf(c), n = p ? g.needs(p) : null, main = (!this.L.wide && g.F.mains[o.main].slip) || g.T.mains[o.main].name, out = [];
     if (c.state === 'pay') return [[main, 0], ['₱' + (c.due || c.o.price), 0], [c.change ? `Gave ₱${c.given}` : c.ask ? 'Lista?' : c.due ? 'Sakto' : 'Lista', 0]];
-    const done = c.got.plate; out.push([main, done || (n && !n.main)]); const egg = o.egg === 'malasado' ? 'Malasado' : 'Luto'; out.push([(o.eggs > 1 ? '2 ' + egg.toLowerCase() : egg) + (o.garnish === 'atchara' ? ', atchara' : ''), done || (n && !n.eggs && p.eggs.every(e => g.eggQ(e.s, o.egg) === 1) && (o.garnish !== 'atchara' || !n.garnish)), h === 'egg' || h === 'garnish']);
+    const done = c.got.plate; out.push([main, done || (n && !n.main), D.t - (c.mainT ?? -99) < 9]); const egg = o.egg === 'malasado' ? 'Malasado' : 'Luto'; out.push([(o.eggs > 1 ? '2 ' + egg.toLowerCase() : egg) + (o.garnish === 'atchara' ? ', atchara' : ''), done || (n && !n.eggs && p.eggs.every(e => g.eggQ(e.s, o.egg) === 1) && (o.garnish !== 'atchara' || !n.garnish)), h === 'egg' || h === 'garnish']);
     if (o.rice > 1) out.push([o.free ? 'Libre kanin' : 'Extra rice', done || (n && !n.rice), h === 'rice']); if (o.drink) out.push([(this.L.places > 3 && !this.L.wide && g.F.drinks[o.drink].short) || g.T.drinks[o.drink].name, c.got.drink, h === 'drink']); if (c.att?.later) out.push(['...', 0]); return out;
   }
   syncSlips(force) {
@@ -225,10 +248,11 @@ export class View {
   // the free space beside a slip: the customer's own column, and the next ones while nobody stands there. Words never cover a slip or a pan.
   nook(c) {
     const L = this.L, D = this.g.D, r = L.cust[c.place], x = r[0] + 2; let w = r[2] - 4; for (let i = c.place + 1; i < L.places && !D.cust.some(q => q.place === i); i++) w = L.cust[i][0] + L.cust[i][2] - 2 - x;
-    if (x + w > L.sound[0] - 6 - (L.wide ? 0 : 100) && !D.cust.some(q => q.place === L.places - 1 && q !== c)) w = Math.max(w, L.sound[0] - 6 - x); const top = L.wide ? L.tarp * 3.9 + 8 : 13; return [x, top, Math.min(w, L.wide ? 420 : 300), L.oy - top - (L.wide ? 20 : 2)];
+    const end = this.rightEnd(); if (!L.left && !D.cust.some(q => q.place > c.place)) w = Math.max(w, end - x); w = Math.max(60, Math.min(w, end - x)); const top = L.wide ? L.tarp * 3.9 + 8 : 13; return [x, top, Math.min(w, L.wide ? 420 : 300), L.oy - top - (L.wide ? 20 : 2)];
   }
+  rightEnd() { const L = this.L, V = L.ref.view; return L.left ? L.W - L.side - 96 : Math.min(L.W - L.side - 100, L.ref.body[0] - 2, this.g.D?.ref ? V.x - 2 : 1e9); }
   // on a phone: the blank lower part of the customer's own slip and the counter beside it; null if the order needs that room
-  low(c, need) { const L = this.L; if (L.wide) return null; const n = this.nook(c), r = L.slips[c.place], e = this.slipEl.get(c.id), y = e ? r[1] + (e._tb || r[3]) : 11, h = L.oy - 1 - y; const last = c.place === L.places - 1 && h < L.oy - 50 ? Math.min(90, L.W - L.side - 62 - n[0] - n[2]) : 0; const b = e && e.querySelector('i') ? 17 : 0; return h >= need - 1.5 ? [r[0] + b, y, n[0] + n[2] - r[0] - b + Math.max(0, last), h] : null; }
+  low(c, need) { const L = this.L; if (L.wide) return null; const n = this.nook(c), r = L.slips[c.place], e = this.slipEl.get(c.id), y = e ? r[1] + (e._tb || r[3]) : 11, h = L.oy - 1 - y; const last = c.place === L.places - 1 && h < L.oy - 50 ? Math.min(90, this.rightEnd() + (this.g.D.ref || L.left ? 0 : 8) - n[0] - n[2]) : 0; const b = e && e.querySelector('i') ? 17 : 0; return h >= need - 1.5 ? [r[0] + b, y, n[0] + n[2] - r[0] - b + Math.max(0, last), h] : null; }
   say(c, text) {
     const old = this.saysEl.get(c.id); if (old) { clearTimeout(old._t); old.remove(); } const e = el('div', 'say', $('#says')); e.textContent = text; e._c = c; this.saysEl.set(c.id, e); this.fitSay(e);
     e._t = setTimeout(() => { e.remove(); if (this.saysEl.get(c.id) === e) this.saysEl.delete(c.id); this.syncAsks(); }, 1500 + text.length * 48); this.syncAsks();
@@ -251,6 +275,7 @@ export class View {
       const H = row ? h : 2 * h + 2, top = q ? L.oy - H : n[1] + n[3] - H, [x, W, mid] = q ? [q[0], q[2], (q[0] + own[0] + own[2]) / 2] : [n[0], n[2], own[0] + own[2] / 2], w = Math.min(W, L.wide ? 330 : row ? 240 : W), over = say && say.offsetTop + say.offsetHeight > top - 2; box(e, [clamp(mid - w / 2, x, Math.max(x, x + W - w)), Math.max(top, L.wide ? n[1] : 10), w, H]); e.classList.toggle('hid', !!over);
       for (const b of e.children) { const s = b.firstChild; s.style.fontSize = ''; let f = L.wide ? 16 : 13.5; while (f > 11 && (s.scrollWidth > b.clientWidth - 5 || s.offsetHeight > h - 2)) { f -= .5; s.style.fontSize = f + 'px'; } }
     }
+    this.refSwitch();
   }
   // ---- how a customer stands: drawn again only when it changes
   drawPerson(e, c, pose) { const cv = e._cv, x = cv.getContext('2d'), im = this.a.get('customer-' + c.look + (pose ? '-' + pose : '')) || this.a.get('customer-' + c.look); if (!im) return; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.imageSmoothingQuality = 'high'; if (c.flip) { x.translate(cv.width, 0); x.scale(-1, 1); } x.drawImage(im, 0, 0, cv.width, cv.height); e._pose = pose; }
@@ -266,18 +291,18 @@ export class View {
   // ------------------------------------------------ moving things
   sprite(o) { // a loose canvas with one piece of food or a drink
     const k = this.L.s, big = o.kind === 'plate' ? 190 : 100, e = this.c(big * k, big * k, this.k, $('#fx')), c = e.getContext('2d'), K = k * this.k, T = this.g.T; c.translate(e.width / 2, e.height / 2); c.imageSmoothingQuality = 'high';
-    if (o.kind === 'main') this.a.fade(c, o.id + (o.raw ? '-pan' : '-plate'), mainStops(T.mains[o.id]), o.v, K, o.sc || 1); else if (o.kind === 'egg') this.a.fade(c, this.eggName(o.n || 0, o.plate ? 'plate' : 'pan'), eggStops(T.egg), o.s, K);
-    else if (o.kind === 'shell') this.a.draw(c, 'eggcrack', o.st || 'crack', K, 1, .72);
-    else if (o.kind === 'cup') this.a.draw(c, 'rice-cup1', this.riceCup('rice-cup1'), K); else if (o.kind === 'rice') { const n = this.riceStops(); if (o.white && !n.white) { const P = this.a.p['sinangag-pan']; c.drawImage(this.whiteRice(), -P.anchor[0] * P.units[0] * K * .8, -P.anchor[1] * P.units[1] * K * .8, P.units[0] * K * .8, P.units[1] * K * .8); } else this.a.draw(c, 'sinangag-pan', o.white ? n.white : n.done, K, 1, .8); }
-    else if (o.kind === 'garnish') this.a.draw(c, 'garnish-' + o.id, null, K); else if (o.kind === 'drink') this.a.draw(c, this.glassOf(o.id) || this.g.drinkPic[o.id], 'full', K); else if (o.kind === 'plate') this.plate(c, o.p, K, 1e9);
+    if (o.kind === 'main') this.a.fade(c, o.id + (o.raw ? '-pan' : '-plate'), mainStops(T.mains[o.id]), o.v, K, o.sc || 1); else if (o.kind === 'egg') this.a.fade(c, this.eggName(o.n || 0, o.plate && !o.pan ? 'plate' : 'pan'), eggStops(T.egg), o.s, K);
+    else if (o.kind === 'waste') this.a.draw(c, 'w-' + o.id, null, K); else if (o.kind === 'shell') this.a.draw(c, 'eggcrack', o.st || 'crack', K, 1, .72);
+    else if (o.kind === 'cup') this.a.draw(c, 'rice-cup1', this.riceCup('rice-cup1'), K); else if (o.kind === 'rice') { const n = this.riceStops(); if (o.white && !n.white) { const P = this.a.p['sinangag-pan']; c.drawImage(this.whiteRice(), -P.anchor[0] * P.units[0] * K * .8, -P.anchor[1] * P.units[1] * K * .8, P.units[0] * K * .8, P.units[1] * K * .8); } else this.a.draw(c, 'sinangag-pan', o.white ? n.white : o.burnt ? n.burnt : n.done, K, 1, .8); }
+    else if (o.kind === 'garnish') this.a.draw(c, 'garnish-' + o.id, null, K); else if (o.kind === 'drink') { const n = this.glassOf(o.id) || this.g.drinkPic[o.id]; this.a.draw(c, n, 'full', K); this.cold(c, this.a.p[n], K); } else if (o.kind === 'tub') this.a.draw(c, o.id === 'eggs' ? 'eggs-tray' : 'bin-' + o.id, 'full', K); else if (o.kind === 'sack') this.a.draw(c, 'rice-sack', null, K); else if (o.kind === 'plate') this.plate(c, o.p, K, 1e9);
     e._b = big * k / 2; return e;
   }
-  fly(o) { const A = this.mid(o.from), B = this.mid(o.to); if (!A || !B) return; const e = this.sprite({ ...o, plate: true }), b = e._b, lift = Math.min(90, 26 + Math.hypot(B[0] - A[0], B[1] - A[1]) * .16); e.style.left = -b + 'px'; e.style.top = -b + 'px'; const k = (x, y, s, op = 1) => ({ transform: `translate(${x}px,${y}px) scale(${s})`, opacity: op }); const end = o.kind === 'plate' ? .62 : 1; const an = e.animate(this.calm ? [k(A[0], A[1], 1, .2), k(B[0], B[1], 1, 1)] : [k(A[0], A[1], 1), k((A[0] + B[0]) / 2, Math.min(A[1], B[1]) - lift + Math.abs(A[1] - B[1]) * .3, (1 + end) / 2 * 1.08), k(B[0], B[1], end)], { duration: o.ms || 300, easing: 'cubic-bezier(.35,.1,.4,1)' }); an.onfinish = an.oncancel = () => e.remove(); }
+  fly(o) { const A = this.mid(o.from), B = this.mid(o.to); if (!A || !B) return; const e = this.sprite({ ...o, plate: true }), b = e._b, lift = Math.min(90, 26 + Math.hypot(B[0] - A[0], B[1] - A[1]) * .16); e.style.left = -b + 'px'; e.style.top = -b + 'px'; const k = (x, y, s, op = 1) => ({ transform: `translate(${x}px,${y}px) scale(${s})`, opacity: op }); const end = o.end || (o.kind === 'plate' ? .62 : 1); const an = e.animate(this.calm ? [k(A[0], A[1], 1, .2), k(B[0], B[1], 1, 1)] : [k(A[0], A[1], 1), k((A[0] + B[0]) / 2, Math.min(A[1], B[1]) - lift + Math.abs(A[1] - B[1]) * .3, (1 + end) / 2 * 1.08), k(B[0], B[1], end)], { duration: o.ms || 300, easing: 'cubic-bezier(.35,.1,.4,1)' }); an.onfinish = an.oncancel = () => e.remove(); }
   // the egg opens over the pan, then the empty shells go up and away
   crackOpen(pan) { const m = this.mid(pan); if (!m || this.calm) return; [['open', 0, 210, 0], ['empty', 210, 260, -16]].forEach(([st, wait, ms, up]) => { const e = this.sprite({ kind: 'shell', st }), b = e._b, t = (y, o) => ({ transform: `translate(${m[0] - b}px,${m[1] - b - 15 * this.L.s + y}px)`, opacity: o }); e.style.opacity = 0; const an = e.animate([t(0, 1), t(up, st === 'open' ? 1 : 0)], { duration: ms, delay: wait }); an.onfinish = an.oncancel = () => e.remove(); }); }
-  toast(key, text) { const r = this.rect(key); if (!r || !text) return; $('#fx').querySelectorAll('.toast').forEach(e => e.remove()); const e = el('div', 'toast', $('#fx')); e.textContent = text; const w = e.offsetWidth, x = clamp(r[0] + r[2] / 2, this.L.side + w / 2, this.L.W - this.L.side - w / 2); e.style.left = x + 'px'; e.style.top = Math.max(34, r[1] + 20) + 'px'; setTimeout(() => e.style.opacity = 0, 1500); setTimeout(() => e.remove(), 1850); }
+  toast(key, text) { const r = this.rect(key); if (!r || !text) return; $('#fx').querySelectorAll('.toast').forEach(e => e.remove()); const e = el('div', 'toast', $('#fx')); e.textContent = text; const V = this.refRect(key) && this.L.ref.view, w = e.offsetWidth, x = clamp(V ? this.L.left ? V.x + V.w + 8 + w / 2 : V.x - 8 - w / 2 : r[0] + r[2] / 2, this.L.side + w / 2, this.L.W - this.L.side - w / 2); e.style.left = x + 'px'; e.style.top = Math.max(34, r[1] + (V ? r[3] / 2 + 12 : 20)) + 'px'; setTimeout(() => e.style.opacity = 0, 1500); setTimeout(() => e.remove(), 1850); }
   plus(text, c, ms = 900) { const e = el('div', 'plus', $('#fx')), r = this.L.money; e.textContent = text; const a = c ? this.L.cust[c.place] : r; const an = e.animate([{ transform: `translate(${a[0] + a[2] / 2 - 20}px,${a[1] + a[3] * .6}px)`, opacity: 1 }, { transform: `translate(${r[0] + 8}px,${r[1] + 4}px)`, opacity: .9, offset: .85 }, { transform: `translate(${r[0] + 8}px,${r[1]}px)`, opacity: 0 }], { duration: ms, easing: 'ease-in-out' }); an.onfinish = () => e.remove(); }
-  ring(h) { const e = $('#ring'), key = h && h.t + h.w; if (key === this.ringT) return; this.ringT = key; if (!h) { e.hidden = true; return; } const r = this.rect(h.t); if (!r) { e.hidden = true; return; } e.hidden = false; box(e, [r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8]); e.firstChild.textContent = h.w; e.classList.toggle('low', r[1] < 46); const w = e.firstChild; w.style.marginLeft = 0; const q = w.getBoundingClientRect(), lo = this.L.side, hi = this.L.W - this.L.side; if (q.left < lo) w.style.marginLeft = lo - q.left + 'px'; else if (q.right > hi) w.style.marginLeft = hi - q.right + 'px'; }
+  ring(h) { const e = $('#ring'), key = h && h.t + h.w; if (key === this.ringT) return; this.ringT = key; if (!h) { e.hidden = true; return; } let r = this.rect(h.t); if (!r) { e.hidden = true; return; } r = this.aboveName(h.t, r); e.hidden = false; const inn = this.refRect(h.t); box(e, [r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8 - (inn ? 14 * this.L.ref.view.s : 0)]); e.firstChild.textContent = h.w; e.classList.toggle('low', r[1] < (h.t === 'ulam' ? 84 : 46) && !inn); const w = e.firstChild; w.style.marginLeft = 0; e.classList.toggle('side', !!inn); w.style.visibility = inn && h.w !== 'Hold' ? 'hidden' : ''; if (inn) { const V = this.L.ref.view; w.style.marginLeft = (this.L.left ? V.x + V.w + 8 - r[0] - 4 : V.x - 8 - w.offsetWidth - r[0] - 4) + 'px'; return; } const q = w.getBoundingClientRect(), lo = this.L.side, hi = this.L.W - this.L.side; if (q.left < lo) w.style.marginLeft = lo - q.left + 'px'; else if (q.right > hi) w.style.marginLeft = hi - q.right + 'px'; }
 
   // the glass shown large while the thumb holds the jar
   pour(D) {
@@ -288,5 +313,6 @@ export class View {
     c.fillStyle = '#fff'; for (const q of [T.good_from, T.good_to]) { const z = y + H * (1 - (1 - top) * (q / T.full) * .92 - .04), h = Math.max(2, 2.4 * this.k); c.fillRect(e.width * .06, z - h / 2, e.width * .16, h); c.fillRect(e.width * .78, z - h / 2, e.width * .16, h); }
     if (r.spill) { c.fillStyle = 'rgba(0,0,0,.72)'; c.fillRect(0, e.height * .4, e.width, e.height * .22); c.fillStyle = '#fff'; c.font = `700 ${15 * this.k}px Inter,sans-serif`; c.textAlign = 'center'; c.fillText('Natapon!', e.width / 2, e.height * .54); }
   }
-  frame(now, dt) { const D = this.g.D; if (!D) return; for (const p of D.pans) this.drawPan(p, now, dt); this.syncTable(); this.syncPeople(); this.syncSlips(); this.syncAsks(); this.pour(D); this.drawSteam(now); }
+  frame(now, dt) { const D = this.g.D; if (!D) return; this.refSync(); for (const p of D.pans) this.drawPan(p, now, dt); this.syncTable(); this.syncPeople(); this.syncSlips(); this.syncAsks(); this.pour(D); this.drawSteam(now); }
 }
+Object.assign(View.prototype, RefView);

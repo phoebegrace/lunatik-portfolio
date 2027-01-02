@@ -12,7 +12,8 @@
   },
   "longganisa": {
    "say": "longsilog",
-   "label": "Longganisa"
+   "label": "Longganisa",
+   "ref": "Longga"
   },
   "tocino": {
    "say": "tocilog",
@@ -30,15 +31,19 @@
   "porkchop": {
    "say": "porksilog",
    "label": "Pork chop",
+   "ref": "Chop",
    "cup": true
   },
   "luncheon": {
    "say": "luncheon meat silog",
-   "label": "Luncheon meat"
+   "label": "Luncheon meat",
+   "ref": "Luncheon",
+   "slip": "Luncheon silog"
   },
   "cornedbeef": {
    "say": "cornsilog",
-   "label": "Corned beef"
+   "label": "Corned beef",
+   "ref": "Corned"
   },
   "danggit": {
    "say": "dangsilog",
@@ -102,7 +107,8 @@
     "bottle-lemonlime",
     "bottle-lime"
    ],
-   "say": "isang lemon-lime"
+   "say": "isang lemon-lime",
+   "ref": "Lime"
   },
   "gulaman": {
    "pics": [

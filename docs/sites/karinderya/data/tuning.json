@@ -717,5 +717,20 @@
   "deal_wait": 12,
   "jump_cost": 5,
   "jump_thanks": 8
+ },
+ "ref": {
+  "note": "seconds the door stands open before it hums, before a customer says so; never a penalty",
+  "hum": 6,
+  "hum_again": 6,
+  "line": 9
+ },
+ "trash": {
+  "note": "things to sort by hand: first day, how many on each day (the last number stays), seconds before the first one and between two; pesos for a bottle, cup or wrapper in the right can, and for a day without a mistake",
+  "from_day": 2,
+  "per_day": [2, 3, 3, 4],
+  "first_s": 14,
+  "gap_s": 35,
+  "buyer": 5,
+  "tidy": 10
  }
 }

@@ -21,11 +21,13 @@
   <canvas id="bg" aria-hidden="true"></canvas>
   <div id="people" aria-hidden="true"></div>
   <canvas id="tarp" aria-hidden="true"></canvas>
+  <div id="refs" aria-hidden="true"></div>
   <div id="table" aria-hidden="true"></div>
   <div id="steams" aria-hidden="true"></div>
   <div id="slips"></div>
-  <div id="says" aria-hidden="true"></div>
   <div id="buttons"></div>
+  <div id="refv"></div>
+  <div id="says" aria-hidden="true"></div>
   <div id="asks"></div>
   <div id="drawer" hidden></div>
   <div id="hud"><output id="money"></output><output id="clock"></output><output id="lista" hidden></output>
@@ -41,7 +43,10 @@
 <section id="menu" class="screen" hidden role="dialog" aria-modal="true"><div class="side wide"><h2 id="m-head">Paused</h2>
     <div id="m-set" class="sets"></div>
     <div class="row"><button id="m-go" class="big" type="button">Continue</button><button id="m-full" type="button" hidden>Full screen</button><button id="m-teach" type="button">Show me how again</button><button id="m-home" type="button">Start screen</button></div>
+    <div class="row last"><button id="m-again" type="button">Restart the day</button><button id="m-over" type="button">Start over</button></div>
     <p class="quiet" id="m-off"></p></div></section>
+<section id="sure" class="screen" hidden role="alertdialog" aria-modal="true" aria-labelledby="y-head" aria-describedby="y-text"><div class="side wide"><h2 id="y-head"></h2><p id="y-text"></p>
+    <div class="row"><button id="y-no" class="big" type="button"></button><button id="y-yes" type="button"></button></div></div></section>
 <section id="cred" class="screen" hidden role="dialog" aria-modal="true"><div class="side wide"><h2>Credits</h2>
     <div id="c-list" tabindex="0"></div><div class="row"><button id="c-back" class="big" type="button">Back</button></div></div></section>
 <section id="home" class="screen" hidden role="dialog" aria-modal="true"><div class="side wide"><h2>Full screen on iPhone</h2>
@@ -49,6 +54,9 @@
     <p>The icon opens the game with no bars. It starts from day 1 there.</p><div class="row"><button id="h-back" class="big" type="button">Back</button></div></div></section>
 <section id="sum" class="screen" hidden role="dialog" aria-modal="true"><div class="pic"><canvas></canvas><p id="s-best"></p><p id="s-say"></p></div>
   <div class="side"><h2 id="s-head"></h2><dl id="s-list"></dl><p id="s-note"></p><div id="s-shop"></div><button id="s-next" class="big" type="button">Bukas ulit</button></div></section>
+<section id="mkt" class="screen" hidden role="dialog" aria-modal="true"><canvas id="k-pic" aria-hidden="true"></canvas>
+  <div class="sheet"><div class="k-top"><h2 id="k-head">Palengke</h2><p id="k-sub"></p></div><div id="k-list"></div>
+    <div class="k-foot"><dl id="k-sum"></dl><button id="k-same" type="button">Suggested</button><button id="k-buy" class="big" type="button"></button></div></div></section>
 <section id="count" hidden aria-hidden="true"><b></b></section>
 <section id="turn" hidden><div class="pic"><canvas></canvas></div><div class="phone" aria-hidden="true"></div><p>Turn your phone sideways</p><button id="turn-full" type="button" hidden>Full screen</button></section>
 <div id="live" role="status" aria-live="polite"></div>

@@ -73,9 +73,14 @@
   "Bayad po.",
   "Ito po yung bayad ko."
  ],
- "no_drink": ["'Wag na po yung inumin. Ito po yung bayad."],
+ "no_drink": [
+  "'Wag na po yung inumin. Ito po yung bayad."
+ ],
  "exact": [
   "Sakto na po 'yan."
+ ],
+ "ref": [
+  "Ate, bukas yung ref."
  ],
  "short": [
   "Kulang po yata yung sukli ko."
@@ -279,6 +284,33 @@
    "O sige, hindi na ako magrereklamo.",
    "Ay, sorry na. Ang sarap eh.",
    "Sulit yung hintay. Salamat!"
+  ]
+ },
+ "ubos": {
+  "other": [
+   "Ubos na yung {x}? {M} na lang po.",
+   "Ay, wala nang {x}? {M} na lang po.",
+   "Sayang yung {x}. {M} na lang po ako.",
+   "Ay, ubos na? {M} na lang po."
+  ],
+  "bye": [
+   "Ay, ubos na pala. Bukas na lang po.",
+   "Wala nang {x}? Sige, bukas na lang po.",
+   "Ubos na yung {x}? Next time na lang po."
+  ]
+ },
+ "trash": {
+  "bio": [
+   "Ate, sa nabubulok po 'yan.",
+   "Pagkain po 'yan, sa berde po.",
+   "Ay, sa kabilang basurahan po 'yan.",
+   "Nabubulok po yata 'yan, ate."
+  ],
+  "non": [
+   "Ate, sa di-nabubulok po 'yan.",
+   "Hindi po nabubulok 'yan, sa itim po.",
+   "Ay, sa itim na basurahan po 'yan.",
+   "Sa kabila po 'yan, ate."
   ]
  }
 }

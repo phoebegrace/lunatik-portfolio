@@ -10,7 +10,8 @@ export const Attitude = {
   },
   hardNow() { return this.D.cust.some(c => c.att && HARD.includes(c.att.t) && c.state !== 'go' && !c.got.plate); },
   giveAtt(c) {
-    const D = this.D, a = D.atts?.[0]; if (!a || c.i < a.at || c.reg) return; if (HARD.includes(a.t) && this.hardNow()) return; if (a.t === 'jumper' && !this.waiting().some(w => !w.got.plate)) return;
+    const D = this.D, a = D.atts?.[0]; if (!a || c.i < a.at || c.reg || c.ubos || c.bye) return; if (HARD.includes(a.t) && !D.free && D.next < D.arr.length && D.tray[c.o.main] < 1) return; // not together with a walk to the ref
+    if (HARD.includes(a.t) && this.hardNow()) return; if (a.t === 'jumper' && !this.waiting().some(w => !w.got.plate)) return;
     D.atts.shift(); this.S.att[a.t] = (this.S.att[a.t] || 0) + 1; const o = c.o, T = this.T.attitude, t = c.att = { t: a.t, at: 3.2, on: 0, n: 0 };
     if (t.t === 'impatient') c.pat *= T.impatient_patience;
     if (t.t === 'changer') t.at = 6 + this.rnd() * 3;
@@ -70,7 +71,8 @@ export const Attitude = {
   comeBack(place) { const D = this.D, b = D.back.shift(), c = { id: D.nid++, place, i: b.i, o: b.o, state: 'walk', t: 0, wait: 0, look: b.look, flip: b.flip, reg: null, pat: b.pat, got: { plate: false, drink: !b.o.drink, early: false }, stage: 0 }; D.cust.push(c); this.emit('arrive', { c }); },
   // the picky one looks closely before taking the plate; true = handed back once
   sendsBack(c, p) {
-    const a = c.att, A = this.L.att.picky_back; if (a?.t !== 'picky' || a.sent) return false; const bad = p.eggs.filter(e => this.eggQ(e.s, c.o.egg) < 1), m = p.main.q < .8; if (!bad.length && !m) return false;
+    const a = c.att, A = this.L.att.picky_back; if (a?.t !== 'picky' || a.sent) return false; const D = this.D, bad = D.free || this.left('egg') ? p.eggs.filter(e => this.eggQ(e.s, c.o.egg) < 1) : [], m = p.main.q < .8 && (D.free || this.left(p.main.id) > 0); // never asks for food that is gone
+    if (!bad.length && !m) return false;
     a.sent = 1; c.ask = null; c.wait = Math.max(0, c.wait - this.T.attitude.redo); this.say(c, m ? A.main : A[c.o.egg]); if (m) p.main = null; else p.eggs = p.eggs.filter(e => !bad.includes(e)); this.D.streak = 0; this.emit('wrong', { c, p }); this.emit('att', { c }); return true;
   },
   attServed(c, qual, left) {

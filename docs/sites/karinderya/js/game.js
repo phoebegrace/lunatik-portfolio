@@ -1,16 +1,18 @@
 // The rules of the game. No drawing and no page elements here: everything the player sees is derived from this state.
 // The whole running day is plain data, so it can be saved and continued at any moment.
 import { Attitude } from './attitude.js';
+import { Stock } from './stock.js';
+import { Trash } from './trash.js';
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const has = (S, id) => S.owned.includes(id);
 
 export function newSave() {
-  return { v: 1, day: 1, money: 0, owned: [], ease: 0, earned: 0, servedAll: 0, streakBest: 0, bestStars: 0, bestPlate: null, regulars: {}, endlessN: 0, seen: {}, att: {}, lista: [], easeDone: true, run: null, set: {} };
+  return { v: 1, day: 1, money: 0, owned: [], ease: 0, earned: 0, servedAll: 0, streakBest: 0, bestStars: 0, bestPlate: null, regulars: {}, endlessN: 0, seen: {}, att: {}, lista: [], stock: {}, fresh: {}, boughtFor: 0, debt: 0, sv: 1, draft: null, easeDone: true, run: null, set: {} };
 }
 
 export class Game {
   constructor(data, save) {
-    this.T = data.tuning; this.F = data.foods; this.L = data.lines; this.pics = data.pics; this.S = save; this.ev = []; this.on = () => {};
+    this.T = data.tuning; this.F = data.foods; this.L = data.lines; this.X = data.restock; this.pics = data.pics; this.S = save; this.ev = []; this.on = () => {};
     const P = this.pics;
     this.mains = Object.keys(this.T.mains).filter(k => P['tray-' + k] && P[k + '-pan'] && P[k + '-plate']).sort((a, b) => this.T.mains[a].day - this.T.mains[b].day);
     this.drinkPic = {};
@@ -32,23 +34,30 @@ export class Game {
     let m = def.mains.filter(k => open.includes(k));
     for (const k of fresh) if (!m.includes(k)) m.push(k);
     const want = d > 14 ? T.endless.mains : Math.min(5, Math.max(def.mains.length, d === 1 ? 1 : 2));
-    const rest = open.filter(k => !m.includes(k)).map((k, i) => [((i + 1) * 7 + d * 5) % 11, k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    while (m.length < want && rest.length) m.push(rest.shift());
+    // endless days: one dish leaves and one comes in, the others stay, so little food is thrown out. Before: dishes of yesterday or tomorrow first
+    const near = k => (T.days[d - 2]?.mains.includes(k) ? 0 : 20) + (T.days[d]?.mains.includes(k) ? 0 : 10), rest = d > 14 ? Array.from({ length: want }, (_, i) => open[(d + i) % open.length]) : open.filter(k => !m.includes(k)).map((k, i) => [near(k) + ((i + 1) * 7 + d * 5) % 11, k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    while (m.length < want && rest.length) { const k = rest.shift(); if (!m.includes(k)) d > 14 ? m.push(k) : m.splice(fresh.length ? m.length - 1 : m.length, 0, k); }
     def.mains = m.slice(0, 5);
-    const dr = this.drinks.filter(k => T.drinks[k].day <= d); let out = dr;
-    if (dr.length > 4) { const nw = dr.filter(k => T.drinks[k].day === d), o = dr.filter(k => !nw.includes(k)); out = [...nw]; for (let i = 0; out.length < 4; i++) { const k = o[(d * 3 + i) % o.length]; if (!out.includes(k)) out.push(k); } out.sort((a, b) => T.drinks[a].day - T.drinks[b].day); }
-    def.drinks = out;
-    const e = T.easing; def.n = Math.max(4, Math.round(def.n * e.step_n ** S.ease)); def.patience *= e.step_patience ** S.ease;
+    def.drinks = this.drinks.filter(k => T.drinks[k].day <= d); // the ref holds every drink learned so far
+    const e = T.easing; def.n = Math.max(4, Math.round(def.n * e.step_n ** S.ease)); def.patience *= e.step_patience ** S.ease; if (d > 1) def.patience += this.X.patience_add; // the walk to the ref
     return def;
   }
+  // Everything as it was when this day began is kept in S.day0, so the day can be started again at any moment, also after a reload
+  restartDay() {
+    const S = this.S, D = S.run; if (!D) return false; let z = S.day0; if (!z || z.s.day !== D.d) { const s = JSON.parse(JSON.stringify({ ...S, run: null, day0: null, set: null })); s.money = Math.max(0, s.money - D.earned - (D.lista || 0)); z = { seed: undefined, s }; } // a day begun in an older version: today's takings are taken out again
+    this.refill(z.s); this.startDay(z.seed); return true;
+  }
+  startOver() { this.refill(newSave()); } // a new game; the settings stay
+  refill(s) { const S = this.S, set = S.set, n = JSON.parse(JSON.stringify(s)); for (const k in S) delete S[k]; Object.assign(S, n, { set, run: null }); }
   startDay(seed = (Date.now() & 0x7fffffff)) {
+    { const S = this.S; S.run = null; delete S.day0; const s = JSON.parse(JSON.stringify(S)); delete s.set; S.day0 = { seed, s }; }
     const S = this.S, T = this.T, def = this.dayDef(S.day), n = def.n, gap = def.open / n;
     const pans = [{ id: 'kawaliA', kind: 'k' }, { id: 'egg_pan', kind: 'e' }];
     if (has(S, 'kawali2')) pans.push({ id: 'kawaliB', kind: 'k' });
     if (has(S, 'eggpan2')) pans.push({ id: 'burner3', kind: 'any' });
-    S.run = { d: S.day, def, t: 0, ta: 0, rs: seed, next: 0, arr: [], cust: [], nid: 1, places: has(S, 'stools') ? 4 : 3, pans: pans.map(p => ({ ...p, low: false, food: null })), plates: [{ id: 'plateA' }, { id: 'plateB' }].map(p => ({ ...p, cust: 0, main: null, eggs: [], rice: 0, garnish: [] })), cups: T.sinangag.start_cups, riceQ: 1, warm: [], earned: 0, tips: 0, cost: 0, served: 0, lost: 0, passed: 0, streak: 0, streakTop: 0, stars: [], best: null, lines: {}, drawer: null, teach: S.day === 1 || S.reteach ? 1 : 0, over: false, lastTouch: 0, pour: null };
+    S.run = { d: S.day, def, t: 0, ta: 0, rs: seed, next: 0, arr: [], cust: [], nid: 1, places: has(S, 'stools') ? 4 : 3, pans: pans.map(p => ({ ...p, low: false, food: null })), plates: [{ id: 'plateA' }, { id: 'plateB' }].map(p => ({ ...p, cust: 0, main: null, eggs: [], rice: 0, garnish: [] })), cups: T.sinangag.start_cups, riceQ: 1, warm: [], earned: 0, tips: 0, cost: 0, served: 0, lost: 0, passed: 0, streak: 0, streakTop: 0, stars: [], best: null, lines: {}, drawer: null, teach: S.day === 1 || S.reteach ? 1 : 0, over: false, lastTouch: 0, pour: null, ref: null, refN: 0, refOut: 0 };
     S.reteach = false;
-    const D = this.D; D.arr = Array.from({ length: n }, (_, i) => Math.max(.8, 2 + i * gap + (this.rnd() - .5) * .5 * gap));
+    const D = this.D; this.stockUp(D); D.arr = Array.from({ length: n }, (_, i) => Math.max(.8, 2 + i * gap + (this.rnd() - .5) * .5 * gap));
     // regulars come about every second or third day, once their usual dish is on the board
     D.regs = this.F.regulars.filter(r => r.from <= S.day && def.mains.includes(r.main) && this.rnd() < .45).slice(0, 2).map((r, i) => ({ id: r.id, at: i === 0 && r.id === 'ruben' ? 0 : Math.floor(this.rnd() * n) }));
     D.atts = this.planAtts(n); D.back = []; D.lista = this.payLista();
@@ -64,27 +73,29 @@ export class Game {
     if (d.d === 1) { o.drink = i === 2 || (i > 2 && this.rnd() < .35) ? (d.drinks[0] || null) : null; }
     if (d.d === 2 && i === 1 && d.drinks.length) { o.drink = d.drinks[d.drinks.length - 1]; } // first pour
     if (d.d === 2 && i === 2) o.change = true;
+    if (d.d === 2 && i === (D.regs.some(r => r.at === 0) ? 1 : 0)) o.main = d.mains[d.mains.length - 1]; // the tray that holds one portion: the first refill
     if (R) { o.main = R.main; o.egg = R.egg; o.rice = R.rice || 1; o.eggs = 1; o.garnish = R.garnish || 'pipino'; o.drink = d.drinks.includes(R.drink) ? R.drink : o.drink; if (R.exact) o.change = false; }
     if (!this.pics['garnish-' + o.garnish]) o.garnish = 'pipino';
-    o.price = this.price(o);
-    return { o, reg: R || null };
+    const u = this.pickOut(o, R); o.price = this.price(o);
+    return { o, reg: u?.bye ? null : R || null, ...u };
   }
   arrive(place) {
-    const D = this.D, i = D.next - 1, { o, reg } = this.makeOrder(i), S = this.S;
+    const D = this.D, i = D.next - 1, { o, reg, ubos, bye } = this.makeOrder(i), S = this.S;
     const looks = Object.keys(this.pics).filter(k => /^customer-[a-z]+$/.test(k)).map(k => k.slice(9)), used = D.cust.map(c => c.look);
     const free = looks.filter(l => !used.includes(l));
-    const c = { id: D.nid++, place, i, o, state: 'walk', t: 0, wait: 0, look: reg && looks.includes(reg.look) ? reg.look : this.pick(free.length ? free : looks), flip: this.rnd() < .5, reg: reg ? reg.id : null, pat: D.def.patience * (.9 + this.rnd() * .22) * (has(S, 'fan') ? 1.12 : 1) * (reg?.patience || 1) * (this.set.long ? 1.5 : 1), got: { plate: false, drink: !o.drink, early: false }, stage: 0 };
+    const c = { id: D.nid++, place, i, o, state: 'walk', t: 0, wait: 0, look: reg && looks.includes(reg.look) ? reg.look : this.pick(free.length ? free : looks), flip: this.rnd() < .5, reg: reg ? reg.id : null, pat: D.def.patience * (.9 + this.rnd() * .22) * (has(S, 'fan') ? 1.12 : 1) * (reg?.patience || 1) * (this.set.long ? 1.5 : 1), got: { plate: false, drink: !o.drink, early: false }, stage: 0, ...(ubos && { ubos }), ...(bye && { bye }) };
     this.giveAtt(c); D.cust.push(c); return c;
   }
   fill(s, o) { const m = this.F.mains[o.main].say, M = m[0].toUpperCase() + m.slice(1), dr = o.drink ? this.F.drinks[o.drink].say : ''; return s.replace('{m}', m).replace('{M}', M).replace('{d}', dr).replace('{D}', dr && dr[0].toUpperCase() + dr.slice(1)).replace('{g}', o.garnish === 'atchara' ? 'atchara' : 'pipino'); }
   line(list, c) { const D = this.D, f = list.filter(x => !D.lines[x]), s = this.pick(f.length ? f : list); D.lines[s] = 1; return this.fill(s, c.o); }
   orderLine(c) {
+    if (c.ubos) return this.ubosLine(c, this.L.ubos.other, c.ubos);
     const L = this.L.order, o = c.o, k = []; const n = c.reg ? this.S.regulars[c.reg] || 0 : 0;
     if (n >= 3) return L.usual[0];
     if (o.garnish === 'atchara') k.push('atchara'); if (o.rice > 1) k.push('rice'); if (o.eggs > 1) k.push('eggs'); if (o.drink) k.push('drink'); k.push(o.egg);
     return this.line(L[k[Math.floor(this.rnd() * k.length)]], c);
   }
-  say(c, text) { this.emit('say', { c, text }); }
+  say(c, text) { c.sp = this.D.t; this.emit('say', { c, text }); }
   cust(id) { return this.D.cust.find(c => c.id === id); }
   waiting() { return this.D.cust.filter(c => c.state === 'wait' && !c.jump).sort((a, b) => a.i - b.i); }
 
@@ -105,10 +116,10 @@ export class Game {
     }
     for (const c of [...D.cust]) {
       c.t += dt; this.attTick(c, dt);
-      if (c.state === 'walk' && c.t > 1.1) { c.state = 'wait'; c.t = 0; if (c.jump) { this.attLine(c, this.L.att.jumper); const J = this.L.att.jump; this.ask(c, 'jump', J.back, J.stay, 12); continue; } if (c.att?.t === 'phone') this.attLine(c, this.L.att.phone); else this.say(c, this.orderLine(c)); this.emit('order', { c }); this.assign(); }
+      if (c.state === 'walk' && c.t > 1.1) { c.state = 'wait'; c.t = 0; if (c.bye) { this.walkOn(c); continue; } if (c.jump) { this.attLine(c, this.L.att.jumper); const J = this.L.att.jump; this.ask(c, 'jump', J.back, J.stay, 12); continue; } if (c.att?.t === 'phone') this.attLine(c, this.L.att.phone); else this.say(c, this.orderLine(c)); this.emit('order', { c }); this.assign(); }
       else if (c.state === 'wait') {
         if (c.jump) continue;
-        if (!first) c.wait += dt;
+        if (!first && !(D.send.length && !c.got.plate)) c.wait += dt; // nobody gets cross while the neighbour is on the way
         const left = 1 - c.wait / c.pat, st = left > .5 ? 0 : left > .25 ? 1 : 2;
         if (st > c.stage) { c.stage = st; this.say(c, this.line(st === 1 ? this.L.wait : this.L.hurry, c)); this.emit('impatient', { c }); }
         if (left <= 0 && c.got.plate) { c.got.drink = true; c.o.drink = null; c.noDrink = 1; if (c.att) c.att.later = null; c.o.price = this.price(c.o); this.settle(c); } // has eaten: pays for the food, without the drink
@@ -122,7 +133,18 @@ export class Game {
     for (const p of D.pans) { this.cook(p, dt * (p.low ? .5 : 1)); if (first) this.spare(p); }
     if (D.pour && !D.pour.up) this.pouring(dt);
     if (D.pour?.up && (D.pour.wipe -= dt) <= 0) D.pour = null;
+    if (D.ref) this.refTick(dt);
+    this.stockTick(dt);
     if (D.next >= D.arr.length && !D.cust.length && !D.back?.length) this.endDay();
+  }
+  // ------------------------------------------------ the ref. D.ref = null (shut) or { half: 'drinks' | 'ulam', t: seconds open }
+  refDrinks() { const D = this.D; return this.drinks.filter(k => k !== 'kape' && D.def.drinks.includes(k)); }
+  openRef(half = 'drinks') { const D = this.D; if (!D || D.over) return false; if (D.ref) { if (D.ref.half === half) return true; D.ref.half = half; this.emit('ref', { on: true, half, turned: true }); return true; } D.ref = { half, t: 0 }; D.refN = (D.refN || 0) + 1; this.emit('ref', { on: true, half }); return true; }
+  closeRef() { const D = this.D; if (!D?.ref) return false; const half = D.ref.half; D.ref = null; D.lit = null; this.emit('ref', { on: false, half }); return true; }
+  refTick(dt) { // left open for long: it hums louder, somebody mentions it. It never costs anything
+    const r = this.D.ref, T = this.T.ref; if (this.D.pour) return; r.t += dt;
+    if (r.t > (r.hum || T.hum)) { r.hum = (r.hum || T.hum) + T.hum_again; this.emit('refhum'); }
+    if (r.t > T.line && !r.said) { const c = this.waiting().find(c => !c.ask && this.D.t - (c.sp ?? -9) > 2.5); if (c) { r.said = 1; this.say(c, this.line(this.L.ref, c)); } }
   }
   cook(p, dt) {
     const f = p.food, T = this.T; if (!f) return;
@@ -177,35 +199,35 @@ export class Game {
   no(target, text) { this.emit('no', { target, text }); return false; }
 
   putMain(id, panId) {
-    const D = this.D, cap = this.capOf(id), m = this.T.mains[id]; let p;
+    const D = this.D, cap = this.capOf(id), m = this.T.mains[id]; let p; if (this.out(id)) return false;
     const ok = p => p && p.kind !== 'e' && (!p.food || (p.food.type === 'main' && p.food.id === id && p.food.parts.length < (p.kind === 'any' ? Math.min(2, cap) : cap)));
     if (panId) { p = D.pans.find(p => p.id === panId); if (!ok(p)) return this.no(panId); }
     else p = D.pans.find(p => p.food?.id === id && ok(p)) || D.pans.find(p => p.kind === 'k' && ok(p)) || D.pans.find(ok);
     if (!p) return this.no('raw:' + id, 'No free pan');
     if (!p.food) p.food = { type: 'main', id, parts: [] };
     p.food.parts.push({ sides: Array(m.turns).fill(0), down: 0, flips: 0, at: D.t + .22, n: D.nid++ });
-    D.cost += m.cost; this.emit('put', { p, kind: 'main', id }); return true;
+    this.use(id); this.charge(m.cost); this.emit('put', { p, kind: 'main', id }); return true;
   }
   putEgg(panId) {
     const D = this.D, ok = p => p && p.kind !== 'k' && (!p.food || (p.food.type === 'egg' && p.food.parts.length < 2));
     let p = panId ? D.pans.find(p => p.id === panId) : D.pans.find(p => p.kind === 'e' && ok(p)) || D.pans.find(ok);
-    if (!ok(p)) return this.no(panId || 'eggs', panId ? '' : 'The egg pan is full');
+    if (this.out('egg')) return false; if (!ok(p)) return this.no(panId || 'eggs', panId ? '' : 'The egg pan is full');
     if (!p.food) p.food = { type: 'egg', parts: [] };
-    p.food.parts.push({ s: 0, at: D.t + .3, n: D.nid++ }); D.cost += this.T.egg.cost; this.emit('put', { p, kind: 'egg' }); return true;
+    p.food.parts.push({ s: 0, at: D.t + .3, n: D.nid++ }); this.use('egg'); this.charge(this.T.egg.cost); this.emit('put', { p, kind: 'egg' }); this.leftBehind('shells', p.id, .75); return true;
   }
   cupMax() { return has(this.S, 'sandok') ? 6 : 4; }
   putRice(panId) {
     const D = this.D, r = this.T.sinangag, g = D.pans.find(p => p.food?.type === 'rice' && p.food.stage === 'garlic');
     if (g && (!panId || panId === g.id)) return this.tapPan(g.id);
-    const ok = p => p && p.kind !== 'e' && !p.food;
+    if (this.out('rice')) return false; const ok = p => p && p.kind !== 'e' && !p.food;
     const p = panId ? D.pans.find(p => p.id === panId) : D.pans.find(p => p.kind === 'any' && ok(p)) || D.pans.find(ok);
     if (!ok(p)) return this.no(panId || 'rice', 'No free pan');
     if (D.cups >= this.cupMax()) return this.no('rice_pot', 'The rice pot is full');
     p.food = { type: 'rice', stage: this.garlic ? 'garlic' : 'toss', s: 0, k: 0, q: 1, total: 0, at: D.t + .2, n: D.nid++ };
-    D.cost += r.cost_cup * r.cups; this.emit('put', { p, kind: this.garlic ? 'garlic' : 'rice' }); return true;
+    this.use('rice'); this.charge(r.cost_cup * r.cups); this.emit('put', { p, kind: this.garlic ? 'garlic' : 'rice' }); return true;
   }
   isBurnt(p) { const f = p.food, T = this.T; if (!f) return false; if (f.type === 'main') { const m = T.mains[f.id]; return f.parts.every(q => q.sides.some(s => s >= m.burnt)); } if (f.type === 'egg') return f.parts.every(q => q.s >= T.egg.burnt); return f.q <= 0; }
-  scrape(panId) { const p = this.D.pans.find(p => p.id === panId); if (!p?.food) return; p.food = null; p.warn = 0; this.emit('scrape', { p }); }
+  scrape(panId) { const p = this.D.pans.find(p => p.id === panId); if (!p?.food) return; const f = p.food; p.food = null; p.warn = 0; this.emit('scrape', { p, f }); }
 
   // what a tap on this pan would do now; the same answer drives the tap, the light ring and the tests
   next(p) {
@@ -259,9 +281,9 @@ export class Game {
   dragFood(panId, to) {
     const p = this.D.pans.find(p => p.id === panId), f = p?.food; if (!f) return false;
     if (to === panId) return this.tapPan(panId);
+    if (to?.startsWith('can:')) return this.binFood(panId, to.slice(4));
     if (f.type === 'rice') return to === 'rice_pot' ? this.tapPan(panId) : false;
     const part = [...f.parts].sort((a, b) => f.type === 'egg' ? b.s - a.s : Math.min(...b.sides) - Math.min(...a.sides))[0];
-    if (to === 'bin') { this.take(p, part); this.emit('scrape', { p }); return true; }
     const pl = this.D.plates.find(x => x.id === to);
     if (pl) return this.lift(p, part, pl); if (to === 'warmer' && f.type === 'main') return this.lift(p, part, 'warmer');
     const q = this.D.pans.find(x => x.id === to); // from pan to pan
@@ -280,13 +302,13 @@ export class Game {
   clearPlate(id) { const p = this.D.plates.find(p => p.id === id); if (!p || !(p.main || p.eggs.length || p.rice || p.garnish.length)) return; Object.assign(p, { main: null, eggs: [], rice: 0, garnish: [] }); this.emit('scrape', { p }); }
   // ---- drinks
   wantsDrink(k) { return this.D.cust.filter(c => !c.got.drink && c.o.drink === k && c.state === 'wait').sort((a, b) => a.i - b.i)[0]; }
-  drink(k, custId) {
-    const c = custId ? this.cust(custId) : this.wantsDrink(k); if (!c || c.got.drink || c.o.drink !== k || c.state !== 'wait') { if (c && custId) this.say(c, 'Hindi po yan yung order ko.'); return this.no('drink:' + k); }
+  drink(k, custId, helper) {
+    const c = custId ? this.cust(custId) : this.wantsDrink(k); if (!c || c.got.drink || c.o.drink !== k || c.state !== 'wait') { if (c && custId) this.say(c, 'Hindi po yan yung order ko.'); return this.no('drink:' + k, c && custId ? '' : 'Walang umorder nito'); }
     c.got.drink = true; this.D.cost += this.T.drinks[k].cost; if (!c.got.plate && !c.got.early) { c.got.early = true; c.wait = Math.max(0, c.wait - 8); }
-    this.emit('fly', { kind: 'drink', id: k, from: 'drink:' + k, to: 'cust:' + c.id }); this.emit('drink', { c, k }); this.settle(c); return true;
+    this.emit('fly', { kind: 'drink', id: k, from: 'drink:' + k, to: 'cust:' + c.id }); this.emit('drink', { c, k }); if (k !== 'kape') { this.D.refOut = (this.D.refOut || 0) + 1; if (!helper) this.closeRef(); } this.settle(c); return true;
   }
   startPour(k) {
-    const D = this.D; if (D.pour) return false; if (!this.wantsDrink(k)) return this.no('drink:' + k); D.pour = { k, s: D.pourKeep?.k === k ? D.pourKeep.s : 0 }; D.pourKeep = null; this.emit('pour', { on: true, k }); return true;
+    const D = this.D; if (D.pour) return false; if (!this.wantsDrink(k)) return this.no('drink:' + k, 'Walang umorder nito'); D.pour = { k, s: D.pourKeep?.k === k ? D.pourKeep.s : 0 }; D.pourKeep = null; this.emit('pour', { on: true, k }); return true;
   }
   pouring(dt) { const D = this.D, r = D.pour, P = this.T.pour; r.s += dt; if (r.s > P.good_to + .15) { r.up = true; r.spill = true; r.wipe = 2; this.emit('spill'); } }
   endPour() {
@@ -294,7 +316,7 @@ export class Game {
     if (r.s >= P.good_from) { D.pour = null; this.drink(r.k); }
     else { D.pour = null; D.pourKeep = { k: r.k, s: r.s }; this.emit('short', { k: r.k }); }
   }
-  helper(c) { const o = c.o; if (!c.got.drink) { this.drink(o.drink, c.id); return; } const p = this.plateOf(c); if (p && this.needs(p)?.garnish) this.addGarnish(o.garnish, p.id, true); }
+  helper(c) { const o = c.o; if (!c.got.drink) { this.drink(o.drink, c.id, true); return; } const p = this.plateOf(c); if (p && this.needs(p)?.garnish) this.addGarnish(o.garnish, p.id, true); }
 
   // ------------------------------------------------ serving and money
   serve(plateId, custId) {
@@ -348,19 +370,19 @@ export class Game {
   leave(c, happy) {
     const D = this.D; c.state = 'go'; c.t = 0; c.happy = happy; c.ask = null; if (D.drawer?.cust === c.id) this.closeDrawer();
     if (!happy) { D.lost++; if (c.att?.t === 'critic') D.verdict = this.line(this.L.att.verdict.lost, c); this.say(c, this.line(this.L.leave, c)); const p = this.plateOf(c); if (p) p.cust = 0; this.emit('lost', { c }); }
-    this.emit('leave', { c }); this.assign();
+    this.leftBy(c); this.emit('leave', { c }); this.assign();
   }
   endDay() {
     const D = this.D, S = this.S, T = this.T; if (D.over) return; D.over = true;
     const rent = Math.min(S.day <= 14 ? T.rent[S.day - 1] : T.rent[13], Math.floor(T.rent_max_share * D.earned / 5) * 5), cost = Math.round(D.cost / 5) * 5;
     // ingredients and rent are never more than the day's takings, so a poor day cannot make a debt
-    const pay = Math.min(S.money, D.earned, cost + rent); S.money -= pay; const keep = D.earned - pay;
+    const pay = Math.min(S.money, D.earned, cost + rent); S.money -= pay; const back = Math.min(S.debt || 0, S.money, Math.floor(D.earned * this.X.credit.repay_share)); S.money -= back; S.debt = (S.debt || 0) - back; const junk = this.trashPay(); S.money += junk; const keep = D.earned + junk - pay - back - D.near, bad = this.putAway();
     S.earned += keep; S.servedAll += D.served; S.streakBest = Math.max(S.streakBest, D.streakTop);
-    const e = T.easing, n = D.def.n; S.ease = D.lost > e.lost_share * n ? Math.min(e.max_steps, S.ease + 1) : D.lost === 0 ? Math.max(0, S.ease - 1) : S.ease;
+    S.sv = D.served / D.def.n; const e = T.easing, n = D.def.n; S.ease = D.lost > e.lost_share * n ? Math.min(e.max_steps, S.ease + 1) : D.lost === 0 ? Math.max(0, S.ease - 1) : S.ease;
     if (S.day >= 14) { const q = T.endless, sh = (D.lost + D.passed) / n; let m = S.endlessN || q.start_n; if (S.day > 14) m = sh <= q.good_lost_share ? Math.min(q.max_n, m + q.step_up) : sh > q.bad_lost_share ? Math.max(6, m - q.step_down) : m; S.endlessN = m; }
     const b = D.best; if (b && (!S.bestPlate || b.q >= S.bestPlate.q)) S.bestPlate = b;
-    this.sum = { day: S.day, earned: D.earned, tips: D.tips, cost, rent, pay, keep, served: D.served, lost: D.lost, passed: D.passed, best: b, verdict: D.verdict || '', back: D.lista || 0, lista: this.listaSum(), streak: D.streakTop, stars: D.stars.length ? D.stars.reduce((a, x) => a + x, 0) / D.stars.length : 0 };
-    S.last = this.sum; S.day++; S.run = null; this.emit('end', this.sum);
+    this.sum = { day: S.day, all: D.arr.length, earned: D.earned, tips: D.tips, cost, rent, pay, keep, served: D.served, lost: D.lost, passed: D.passed, gone: D.gone, trash: D.wst?.n ? { n: D.wst.n, ok: D.wst.ok, v: junk } : null, refills: D.refills, near: D.near, repaid: back, debt: S.debt, paidFood: D.paid || D.free, bad: bad.bad, badPesos: bad.pesos, best: b, verdict: D.verdict || '', back: D.lista || 0, lista: this.listaSum(), streak: D.streakTop, stars: D.stars.length ? D.stars.reduce((a, x) => a + x, 0) / D.stars.length : 0 };
+    S.last = this.sum; S.day++; S.run = null; delete S.day0; this.emit('end', this.sum);
   }
 
   // ------------------------------------------------ what to do next (light ring on the first day, and after a pause without touch)
@@ -370,14 +392,14 @@ export class Game {
     for (const q of ps) { const n = this.next(q); if (n.do === 'scrape') return { t: q.id, w: 'Itapon' }; if (n.do === 'lift') return { t: q.id, w: 'Hanguin' }; if (n.do === 'turn' && n.good) { const k = T.mains[q.food.id].cls; return { t: q.id, w: k === 'roll' ? 'Igulong' : k === 'stir' ? 'Haluin' : 'Baligtarin' }; } if (n.do === 'rice') return { t: q.id, w: 'Kanin' }; if (n.do === 'toss') return { t: q.id, w: 'Haluin' }; if (n.do === 'pot') return { t: q.id, w: 'Hanguin' }; }
     for (const c of this.waiting()) {
       p = this.plateOf(c); const n = p && this.needs(p); if (n && this.full(p)) return { t: p.id, w: 'Order!' };
-      if (n?.main && !ps.some(q => q.food?.id === c.o.main) && ps.some(q => q.kind !== 'e' && !q.food)) return { t: 'raw:' + c.o.main, w: this.F.mains[c.o.main].label };
+      if (n?.main && !ps.some(q => q.food?.id === c.o.main) && ps.some(q => q.kind !== 'e' && !q.food)) return this.fetch(c.o.main) || { t: 'raw:' + c.o.main, w: this.F.mains[c.o.main].label };
       const ready = n?.main ? ps.filter(q => q.food?.type === 'egg').length : 0;
-      if (n?.eggs && !ps.some(q => q.food?.type === 'egg') && !(D.d === 1 && D.served === 0 && n.main && !ps.some(q => q.food?.parts?.[0]?.flips))) return { t: 'eggs', w: 'Itlog' };
-      if (n && n.rice) { if (D.cups > 0) { if (!n.main || D.served > 0) return { t: 'rice_pot', w: 'Kanin' }; } else if (!ps.some(q => q.food?.type === 'rice') && ps.some(q => q.kind !== 'e' && !q.food)) return { t: 'rice', w: 'Sinangag' }; }
+      if (n?.eggs && !ps.some(q => q.food?.type === 'egg') && !(D.d === 1 && D.served === 0 && n.main && !ps.some(q => q.food?.parts?.[0]?.flips))) return this.fetch('egg') || { t: 'eggs', w: 'Itlog' };
+      if (n && n.rice) { if (D.cups > 0) { if (!n.main || D.served > 0) return { t: 'rice_pot', w: 'Kanin' }; } else if (!ps.some(q => q.food?.type === 'rice') && ps.some(q => q.kind !== 'e' && !q.food)) return this.fetch('rice') || { t: 'rice', w: 'Sinangag' }; }
       if (n && n.garnish && (!n.main || D.served > 0)) return { t: c.o.garnish, w: c.o.garnish === 'atchara' ? 'Atchara' : 'Pipino' };
       if (!c.got.drink) return { t: 'drink:' + c.o.drink, w: T.drinks[c.o.drink].kind === 'pour' && !this.set.easy ? 'Hold' : T.drinks[c.o.drink].name };
     }
     return null;
   }
 }
-Object.assign(Game.prototype, Attitude);
+Object.assign(Game.prototype, Attitude, Stock, Trash);

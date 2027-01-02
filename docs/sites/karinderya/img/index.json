@@ -2,8 +2,8 @@
  "version": 1,
  "about": "units = size in table units (the work table is 750 x 265). Draw a picture with its anchor on the given x,y at units*scale pixels. Shadows are already in the pictures. states = file of each state; all states of one picture have the same size and anchor, so they can be crossfaded. first = needed for day 1.",
  "pixels_per_unit": 3.6,
- "bytes_total": 5237770,
- "bytes_first": 2736174,
+ "bytes_total": 6563388,
+ "bytes_first": 3291838,
  "table": [
   750,
   265
@@ -140,30 +140,6 @@
    "slot": "rice_pot",
    "x": 695,
    "y": 212
-  },
-  {
-   "p": "drink",
-   "slot": "drink1",
-   "x": 666.5,
-   "y": 38
-  },
-  {
-   "p": "drink",
-   "slot": "drink2",
-   "x": 723.5,
-   "y": 38
-  },
-  {
-   "p": "drink",
-   "slot": "drink3",
-   "x": 666.5,
-   "y": 118
-  },
-  {
-   "p": "drink",
-   "slot": "drink4",
-   "x": 722.5,
-   "y": 119
   }
  ],
  "food_slots": {
@@ -2301,7 +2277,7 @@
     "sinangag"
    ],
    "first": true,
-   "bytes": 163470,
+   "bytes": 164422,
    "note": "state = how full: 0 empty, 4 full"
   },
   "sinangag-pan": {
@@ -2930,7 +2906,9 @@
    "kind": "tray",
    "file": "tray-bangus.webp",
    "states": {
-    "base": "tray-bangus.webp"
+    "base": "tray-bangus.webp",
+    "full": "tray-bangus.webp",
+    "half": "tray-bangus_half.webp"
    },
    "size": [
     308,
@@ -2948,14 +2926,18 @@
     "bangus"
    ],
    "first": false,
-   "bytes": 19240
+   "bytes": 36954,
+   "note": "how much is left in the tray"
   },
   "tray-cornedbeef": {
    "name": "tray-cornedbeef",
    "kind": "tray",
    "file": "tray-cornedbeef.webp",
    "states": {
-    "base": "tray-cornedbeef.webp"
+    "base": "tray-cornedbeef.webp",
+    "full": "tray-cornedbeef.webp",
+    "half": "tray-cornedbeef_half.webp",
+    "few": "tray-cornedbeef_few.webp"
    },
    "size": [
     308,
@@ -2973,14 +2955,18 @@
     "cornedbeef"
    ],
    "first": false,
-   "bytes": 21162
+   "bytes": 55032,
+   "note": "how much is left in the tray"
   },
   "tray-egg": {
    "name": "tray-egg",
    "kind": "tray",
    "file": "tray-egg.webp",
    "states": {
-    "base": "tray-egg.webp"
+    "base": "tray-egg.webp",
+    "full": "tray-egg.webp",
+    "half": "tray-egg_half.webp",
+    "few": "tray-egg_few.webp"
    },
    "size": [
     308,
@@ -2998,7 +2984,8 @@
     "longganisa"
    ],
    "first": true,
-   "bytes": 14042
+   "bytes": 41920,
+   "note": "how much is left in the tray"
   },
   "tray-empty": {
    "name": "tray-empty",
@@ -3008,27 +2995,31 @@
     "base": "tray-empty.webp"
    },
    "size": [
-    263,
-    288
+    308,
+    337
    ],
    "units": [
-    73.06,
-    80.0
+    73.33,
+    80.24
    ],
    "anchor": [
-    0.481,
-    0.5035
+    0.4838,
+    0.4955
    ],
    "credit": [],
    "first": true,
-   "bytes": 10346
+   "bytes": 14898,
+   "note": "also a raw tray that ran out"
   },
   "tray-hotdog": {
    "name": "tray-hotdog",
    "kind": "tray",
    "file": "tray-hotdog.webp",
    "states": {
-    "base": "tray-hotdog.webp"
+    "base": "tray-hotdog.webp",
+    "full": "tray-hotdog.webp",
+    "half": "tray-hotdog_half.webp",
+    "few": "tray-hotdog_few.webp"
    },
    "size": [
     308,
@@ -3046,14 +3037,18 @@
     "hotdog"
    ],
    "first": false,
-   "bytes": 17392
+   "bytes": 47906,
+   "note": "how much is left in the tray"
   },
   "tray-longganisa": {
    "name": "tray-longganisa",
    "kind": "tray",
    "file": "tray-longganisa.webp",
    "states": {
-    "base": "tray-longganisa.webp"
+    "base": "tray-longganisa.webp",
+    "full": "tray-longganisa.webp",
+    "half": "tray-longganisa_half.webp",
+    "few": "tray-longganisa_few.webp"
    },
    "size": [
     308,
@@ -3071,14 +3066,18 @@
     "longganisa"
    ],
    "first": false,
-   "bytes": 16298
+   "bytes": 46176,
+   "note": "how much is left in the tray"
   },
   "tray-luncheon": {
    "name": "tray-luncheon",
    "kind": "tray",
    "file": "tray-luncheon.webp",
    "states": {
-    "base": "tray-luncheon.webp"
+    "base": "tray-luncheon.webp",
+    "full": "tray-luncheon.webp",
+    "half": "tray-luncheon_half.webp",
+    "few": "tray-luncheon_few.webp"
    },
    "size": [
     308,
@@ -3096,14 +3095,18 @@
     "luncheon"
    ],
    "first": false,
-   "bytes": 16650
+   "bytes": 47308,
+   "note": "how much is left in the tray"
   },
   "tray-manok": {
    "name": "tray-manok",
    "kind": "tray",
    "file": "tray-manok.webp",
    "states": {
-    "base": "tray-manok.webp"
+    "base": "tray-manok.webp",
+    "full": "tray-manok.webp",
+    "half": "tray-manok_half.webp",
+    "few": "tray-manok_few.webp"
    },
    "size": [
     308,
@@ -3121,14 +3124,17 @@
     "manok"
    ],
    "first": false,
-   "bytes": 17420
+   "bytes": 48258,
+   "note": "how much is left in the tray"
   },
   "tray-porkchop": {
    "name": "tray-porkchop",
    "kind": "tray",
    "file": "tray-porkchop.webp",
    "states": {
-    "base": "tray-porkchop.webp"
+    "base": "tray-porkchop.webp",
+    "full": "tray-porkchop.webp",
+    "half": "tray-porkchop_half.webp"
    },
    "size": [
     308,
@@ -3146,14 +3152,18 @@
     "porkchop"
    ],
    "first": false,
-   "bytes": 19760
+   "bytes": 37460,
+   "note": "how much is left in the tray"
   },
   "tray-rice": {
    "name": "tray-rice",
    "kind": "tray",
    "file": "tray-rice.webp",
    "states": {
-    "base": "tray-rice.webp"
+    "base": "tray-rice.webp",
+    "full": "tray-rice.webp",
+    "half": "tray-rice_half.webp",
+    "few": "tray-rice_few.webp"
    },
    "size": [
     308,
@@ -3171,14 +3181,18 @@
     "whiterice"
    ],
    "first": true,
-   "bytes": 16400
+   "bytes": 46278,
+   "note": "how much is left in the tray"
   },
   "tray-tapa": {
    "name": "tray-tapa",
    "kind": "tray",
    "file": "tray-tapa.webp",
    "states": {
-    "base": "tray-tapa.webp"
+    "base": "tray-tapa.webp",
+    "full": "tray-tapa.webp",
+    "half": "tray-tapa_half.webp",
+    "few": "tray-tapa_few.webp"
    },
    "size": [
     308,
@@ -3196,14 +3210,18 @@
     "tapa"
    ],
    "first": true,
-   "bytes": 20726
+   "bytes": 56708,
+   "note": "how much is left in the tray"
   },
   "tray-tocino": {
    "name": "tray-tocino",
    "kind": "tray",
    "file": "tray-tocino.webp",
    "states": {
-    "base": "tray-tocino.webp"
+    "base": "tray-tocino.webp",
+    "full": "tray-tocino.webp",
+    "half": "tray-tocino_half.webp",
+    "few": "tray-tocino_few.webp"
    },
    "size": [
     308,
@@ -3221,7 +3239,8 @@
     "tocino"
    ],
    "first": false,
-   "bytes": 23344
+   "bytes": 59922,
+   "note": "how much is left in the tray"
   },
   "tub-atchara": {
    "name": "tub-atchara",
@@ -3273,6 +3292,715 @@
    ],
    "first": true,
    "bytes": 16104
+  },
+  "ref-closed": {
+   "name": "ref-closed",
+   "kind": "ref",
+   "file": "ref-closed.webp",
+   "states": {
+    "base": "ref-closed.webp"
+   },
+   "size": [
+    860,
+    1261
+   ],
+   "units": [
+    130.8,
+    191.79
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 62142,
+   "note": "placed by layout.js (L.ref), not by units"
+  },
+  "ref-open": {
+   "name": "ref-open",
+   "kind": "ref",
+   "file": "ref-open.webp",
+   "states": {
+    "base": "ref-open.webp"
+   },
+   "size": [
+    860,
+    1261
+   ],
+   "units": [
+    130.8,
+    191.79
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 70250,
+   "note": "same size and place as ref-closed, lower door open"
+  },
+  "ref-corner": {
+   "name": "ref-corner",
+   "kind": "ref",
+   "file": "ref-corner.webp",
+   "states": {
+    "base": "ref-corner.webp"
+   },
+   "size": [
+    1040,
+    424
+   ],
+   "units": [
+    260,
+    106
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 10434,
+   "note": "wall and floor the ref stands on"
+  },
+  "ref-inside": {
+   "name": "ref-inside",
+   "kind": "ref",
+   "file": "ref-inside.webp",
+   "states": {
+    "base": "ref-inside.webp"
+   },
+   "size": [
+    684,
+    2340
+   ],
+   "units": [
+    190,
+    650
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 61298,
+   "note": "view units, see SLOT in js/layout.js"
+  },
+  "ref-mist": {
+   "name": "ref-mist",
+   "kind": "ref",
+   "file": "ref-mist.webp",
+   "states": {
+    "base": "ref-mist.webp"
+   },
+   "size": [
+    960,
+    300
+   ],
+   "units": [
+    200,
+    64
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 27430
+  },
+  "cold-bottle": {
+   "name": "cold-bottle",
+   "kind": "ref",
+   "file": "cold-bottle.webp",
+   "states": {
+    "base": "cold-bottle.webp"
+   },
+   "size": [
+    147,
+    314
+   ],
+   "units": [
+    40,
+    87.22
+   ],
+   "anchor": [
+    0.3056,
+    0.5255
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 6072,
+   "note": "water drops, drawn over a bottle in the same box"
+  },
+  "cold-glass": {
+   "name": "cold-glass",
+   "kind": "ref",
+   "file": "cold-glass.webp",
+   "states": {
+    "base": "cold-glass.webp"
+   },
+   "size": [
+    172,
+    269
+   ],
+   "units": [
+    47.78,
+    74.72
+   ],
+   "anchor": [
+    0.3779,
+    0.4647
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 6864,
+   "note": "water drops, drawn over a glass in the same box"
+  },
+  "rice-sack": {
+   "name": "rice-sack",
+   "kind": "ref",
+   "file": "rice-sack.webp",
+   "states": {
+    "base": "rice-sack.webp"
+   },
+   "size": [
+    400,
+    394
+   ],
+   "units": [
+    70,
+    68.95
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 24872
+  },
+  "eggs-tray": {
+   "name": "eggs-tray",
+   "kind": "bin",
+   "file": "eggs-tray_full.webp",
+   "states": {
+    "full": "eggs-tray_full.webp",
+    "half": "eggs-tray_half.webp",
+    "few": "eggs-tray_few.webp"
+   },
+   "size": [
+    330,
+    292
+   ],
+   "units": [
+    56,
+    49.55
+   ],
+   "anchor": [
+    0.5,
+    0.93
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": true,
+   "bytes": 44014,
+   "note": "egg trays in the ref, view units"
+  },
+  "bin-tapa": {
+   "name": "bin-tapa",
+   "kind": "bin",
+   "file": "bin-tapa_full.webp",
+   "states": {
+    "full": "bin-tapa_full.webp",
+    "half": "bin-tapa_half.webp",
+    "few": "bin-tapa_few.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "tapa"
+   ],
+   "first": true,
+   "bytes": 57922,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-tocino": {
+   "name": "bin-tocino",
+   "kind": "bin",
+   "file": "bin-tocino_full.webp",
+   "states": {
+    "full": "bin-tocino_full.webp",
+    "half": "bin-tocino_half.webp",
+    "few": "bin-tocino_few.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "tocino"
+   ],
+   "first": false,
+   "bytes": 57134,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-longganisa": {
+   "name": "bin-longganisa",
+   "kind": "bin",
+   "file": "bin-longganisa_full.webp",
+   "states": {
+    "full": "bin-longganisa_full.webp",
+    "half": "bin-longganisa_half.webp",
+    "few": "bin-longganisa_few.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": false,
+   "bytes": 56460,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-hotdog": {
+   "name": "bin-hotdog",
+   "kind": "bin",
+   "file": "bin-hotdog_full.webp",
+   "states": {
+    "full": "bin-hotdog_full.webp",
+    "half": "bin-hotdog_half.webp",
+    "few": "bin-hotdog_few.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "hotdog"
+   ],
+   "first": false,
+   "bytes": 54048,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-bangus": {
+   "name": "bin-bangus",
+   "kind": "bin",
+   "file": "bin-bangus_full.webp",
+   "states": {
+    "full": "bin-bangus_full.webp",
+    "half": "bin-bangus_half.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "bangus"
+   ],
+   "first": false,
+   "bytes": 36858,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-manok": {
+   "name": "bin-manok",
+   "kind": "bin",
+   "file": "bin-manok_full.webp",
+   "states": {
+    "full": "bin-manok_full.webp",
+    "half": "bin-manok_half.webp",
+    "few": "bin-manok_few.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "manok"
+   ],
+   "first": false,
+   "bytes": 55830,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-porkchop": {
+   "name": "bin-porkchop",
+   "kind": "bin",
+   "file": "bin-porkchop_full.webp",
+   "states": {
+    "full": "bin-porkchop_full.webp",
+    "half": "bin-porkchop_half.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "porkchop"
+   ],
+   "first": false,
+   "bytes": 38800,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-luncheon": {
+   "name": "bin-luncheon",
+   "kind": "bin",
+   "file": "bin-luncheon_full.webp",
+   "states": {
+    "full": "bin-luncheon_full.webp",
+    "half": "bin-luncheon_half.webp",
+    "few": "bin-luncheon_few.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "luncheon"
+   ],
+   "first": false,
+   "bytes": 52274,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-cornedbeef": {
+   "name": "bin-cornedbeef",
+   "kind": "bin",
+   "file": "bin-cornedbeef_full.webp",
+   "states": {
+    "full": "bin-cornedbeef_full.webp",
+    "half": "bin-cornedbeef_half.webp",
+    "few": "bin-cornedbeef_few.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [
+    "cornedbeef"
+   ],
+   "first": false,
+   "bytes": 54998,
+   "note": "raw ulam in the ref, view units"
+  },
+  "bin-empty": {
+   "name": "bin-empty",
+   "kind": "bin",
+   "file": "bin-empty.webp",
+   "states": {
+    "base": "bin-empty.webp"
+   },
+   "size": [
+    250,
+    250
+   ],
+   "units": [
+    54,
+    54.0
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 19264,
+   "note": "an empty tub in the ref"
+  },
+  "palengke": {
+   "name": "palengke",
+   "kind": "photo",
+   "file": "palengke.webp",
+   "states": {
+    "base": "palengke.webp"
+   },
+   "size": [
+    1600,
+    662
+   ],
+   "units": [
+    1600,
+    662
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "credit": [
+    "palengke"
+   ],
+   "first": false,
+   "bytes": 61254,
+   "note": "behind the basket list between two days"
+  },
+  "eggs-none": {
+   "name": "eggs-none",
+   "kind": "bin",
+   "file": "eggs-none.webp",
+   "states": {
+    "base": "eggs-none.webp"
+   },
+   "size": [
+    330,
+    292
+   ],
+   "units": [
+    56,
+    49.55
+   ],
+   "anchor": [
+    0.5,
+    0.93
+   ],
+   "credit": [
+    "longganisa"
+   ],
+   "first": true,
+   "bytes": 11120,
+   "note": "the egg tray when nothing is left"
+  },
+  "can-bio": {
+   "name": "can-bio",
+   "kind": "trash",
+   "file": "can-bio_shut.webp",
+   "states": {
+    "shut": "can-bio_shut.webp",
+    "half": "can-bio_half.webp",
+    "open": "can-bio_open.webp"
+   },
+   "size": [
+    219,
+    267
+   ],
+   "units": [
+    56.27,
+    68.47
+   ],
+   "anchor": [
+    0.4263,
+    0.8361
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 30220
+  },
+  "can-non": {
+   "name": "can-non",
+   "kind": "trash",
+   "file": "can-non_shut.webp",
+   "states": {
+    "shut": "can-non_shut.webp",
+    "half": "can-non_half.webp",
+    "open": "can-non_open.webp"
+   },
+   "size": [
+    219,
+    267
+   ],
+   "units": [
+    56.27,
+    68.47
+   ],
+   "anchor": [
+    0.4263,
+    0.8337
+   ],
+   "credit": [],
+   "first": true,
+   "bytes": 25472
+  },
+  "w-shells": {
+   "name": "w-shells",
+   "kind": "trash",
+   "file": "w-shells.webp",
+   "states": {
+    "base": "w-shells.webp"
+   },
+   "size": [
+    212,
+    192
+   ],
+   "units": [
+    54.37,
+    49.28
+   ],
+   "anchor": [
+    0.4879,
+    0.41
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 8498
+  },
+  "w-tira": {
+   "name": "w-tira",
+   "kind": "trash",
+   "file": "w-tira.webp",
+   "states": {
+    "base": "w-tira.webp"
+   },
+   "size": [
+    190,
+    155
+   ],
+   "units": [
+    48.7,
+    39.84
+   ],
+   "anchor": [
+    0.4237,
+    0.3829
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 9832
+  },
+  "w-bottle": {
+   "name": "w-bottle",
+   "kind": "trash",
+   "file": "w-bottle.webp",
+   "states": {
+    "base": "w-bottle.webp"
+   },
+   "size": [
+    216,
+    202
+   ],
+   "units": [
+    55.45,
+    51.88
+   ],
+   "anchor": [
+    0.461,
+    0.4438
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 11624
+  },
+  "w-cup": {
+   "name": "w-cup",
+   "kind": "trash",
+   "file": "w-cup.webp",
+   "states": {
+    "base": "w-cup.webp"
+   },
+   "size": [
+    229,
+    291
+   ],
+   "units": [
+    58.79,
+    74.73
+   ],
+   "anchor": [
+    0.3388,
+    0.4007
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 20736
+  },
+  "w-wrap": {
+   "name": "w-wrap",
+   "kind": "trash",
+   "file": "w-wrap.webp",
+   "states": {
+    "base": "w-wrap.webp"
+   },
+   "size": [
+    278,
+    228
+   ],
+   "units": [
+    71.31,
+    58.38
+   ],
+   "anchor": [
+    0.4725,
+    0.4565
+   ],
+   "credit": [],
+   "first": false,
+   "bytes": 23858
   }
  }
 }

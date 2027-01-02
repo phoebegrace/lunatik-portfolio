@@ -1,0 +1,169 @@
+{
+ "version": 1,
+ "note": "Portions. rice is counted in batches of sinangag (one batch = tuning.sinangag.cups cups). days 0 = keeps. Foods not listed have no real pictures yet: add them with tray 4, ref 16, pack 1, pack_price = round(.85 x tuning cost), days 2.",
+ "foods": {
+  "tapa": {
+   "tray": 4,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 32,
+   "days": 2
+  },
+  "hotdog": {
+   "tray": 4,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 22,
+   "days": 2
+  },
+  "longganisa": {
+   "tray": 4,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 27,
+   "days": 2
+  },
+  "tocino": {
+   "tray": 4,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 28,
+   "days": 2
+  },
+  "luncheon": {
+   "tray": 4,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 29,
+   "days": 2
+  },
+  "cornedbeef": {
+   "tray": 4,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 26,
+   "days": 2
+  },
+  "bangus": {
+   "tray": 3,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 37,
+   "days": 2
+  },
+  "porkchop": {
+   "tray": 3,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 36,
+   "days": 2
+  },
+  "manok": {
+   "tray": 3,
+   "ref": 16,
+   "pack": 1,
+   "pack_price": 35,
+   "days": 2
+  },
+  "egg": {
+   "tray": 8,
+   "ref": 48,
+   "pack": 6,
+   "pack_price": 45,
+   "days": 0
+  },
+  "rice": {
+   "tray": 2,
+   "ref": 14,
+   "pack": 1,
+   "pack_price": 20,
+   "days": 0
+  }
+ },
+ "level": {
+  "note": "share of tray (or ref) for the picture: full above half_at, half above few_at, else few; bangus and porkchop have no few picture, use half",
+  "half_at": 0.6,
+  "few_at": 0.25
+ },
+ "refill": {
+  "door_s": 0.5,
+  "taps": 2,
+  "to": "full tray, as far as the ref has it",
+  "low_at": 1,
+  "low_at_egg": 2
+ },
+ "ubos": {
+  "takes_other": 0.8,
+  "counts_as_lost": false
+ },
+ "suggest": {
+  "spare_kept": 1.3,
+  "spare_last_day": 1.0,
+  "served_add": 0.1,
+  "served_min": 0.65,
+  "eggs_over": 3,
+  "rice_over": 1,
+  "rule": "n = customers tomorrow * clamp(served/customers yesterday + served_add, served_min, 1); share = .75/number of dishes, +.25 for the last dish on the board; need = round(n*share + spare*sqrt(n*share*(1-share))) - still good; packs = ceil(need/pack); spare = spare_kept if the dish is also on the board the day after tomorrow, else spare_last_day; eggs = ceil(n*(1+.4*extra)) + eggs_over; rice batches = ceil((n*(1+.6*extra)-start_cups)/cups) + rice_over"
+ },
+ "credit": {
+  "basic_share": 0.8,
+  "basic_dishes": 2,
+  "repay_share": 0.5,
+  "limit": 500,
+  "rule": "if the purse cannot pay the basic basket: give it anyway, take what money there is, write the rest in the notebook; after each day at most repay_share of the takings goes to the debt; the debt never grows past limit, the basket still comes"
+ },
+ "neighbour": {
+  "wait_s": 8,
+  "packs_note": "main = of the dish just asked for",
+  "price_times": 1.2,
+  "packs": {
+   "main": 4,
+   "egg": 1,
+   "rice": 2
+  },
+  "rule": "eggs, rice or every dish gone in the middle of a day: one tap sends to the neighbour; paid from the purse, else the notebook"
+ },
+ "busy": {
+  "from_customers": 18,
+  "tray_times": 1.5,
+  "note": "on days with this many customers the trays are heaped higher (round up)"
+ },
+ "patience_add": 6,
+ "intro": {
+  "1": {
+   "stock": {
+    "tapa": 8,
+    "egg": 12,
+    "rice": 4
+   },
+   "trays": {
+    "tapa": 8,
+    "egg": 12,
+    "rice": 4
+   },
+   "never_empty": true,
+   "charge": "none",
+   "teach": null
+  },
+  "2": {
+   "stock": {
+    "tapa": 7,
+    "hotdog": 8,
+    "egg": 16,
+    "rice": 4
+   },
+   "trays": {
+    "tapa": 6,
+    "hotdog": 1,
+    "egg": 12,
+    "rice": 3
+   },
+   "tray_max": 7,
+   "charge": "used",
+   "teach": "refill"
+  },
+  "3": {
+   "teach": "palengke"
+  }
+ }
+}

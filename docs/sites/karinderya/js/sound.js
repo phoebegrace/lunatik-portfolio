@@ -47,6 +47,15 @@ export class Sound {
   tick() { this.hit([[2210, 1, .2], [3980, .35, .12]], { v: .30 }); }
   plate(pan) { this.hit([[905, .6, .11], [2105, .5, .15], [3710, .3, .1], [5230, .14, .06]], { v: .39, pan, rate: .97 + R() * .07 }); this.hiss({ from: 2600, d: .014, v: .47, pan, a: .001 }); }
   scoop(pan) { this.hiss({ from: 1500, to: 2400, d: .15, v: .30, pan, a: .05, q: .9 }); this.hit([[760, .5, .09], [1820, .4, .12]], { v: .18, pan, at: .17 }); }
+  // ---- the trash cans: the plastic flap knocks twice, and what falls in sounds like itself
+  lid(pan) { this.hit([[310, .6, .05, 240], [860, .3, .03]], { v: .2, pan }); this.hiss({ from: 900, to: 500, d: .06, v: .12, pan }); [[.15, .1], [.27, .05]].forEach(([at, v]) => this.hit([[340, .6, .04, 270], [930, .3, .025]], { v, pan, at })); }
+  bin(k, pan) {
+    if (k === 'bottle') { this.hit([[1180, .5, .09], [2740, .4, .07], [4150, .2, .04]], { v: .13, pan, at: .05 }); this.hit([[1240, .4, .06], [2860, .3, .05]], { v: .05, pan, at: .17 }); }
+    else if (k === 'shells') for (let i = 0; i < 6; i++) this.hiss({ from: 5200 + R() * 2000, to: 3800, d: .025, v: .08 + R() * .07, pan, at: .03 + i * .022 + R() * .01, q: 1.6 });
+    else if (k === 'cup') { this.hit([[640, .5, .05], [1490, .4, .035]], { v: .15, pan, at: .05 }); this.hit([[700, .4, .035], [1600, .3, .025]], { v: .07, pan, at: .14 }); }
+    else if (k === 'wrap') for (let i = 0; i < 9; i++) this.hiss({ from: 3600 + R() * 3600, to: 3000, d: .03 + R() * .03, v: .05 + R() * .08, pan, at: R() * .2, q: 1.2 });
+    else { this.hit([[120, .6, .08, 75]], { v: .22, pan, at: .05 }); this.hiss({ from: 800, to: 380, d: .11, v: .16, pan, at: .04 }); }
+  }
   soft(pan) { this.hiss({ from: 1100, to: 700, d: .07, v: .17, pan, a: .006 }); }
   gas(pan) { for (let i = 0; i < 2; i++) this.hiss({ from: 3900, d: .012, v: .26, pan, at: i * .09, a: .001 }); this.hiss({ from: 210, to: 420, d: .42, v: .34, pan, at: .19, a: .07, q: .7 }); }
   cap(pan) { this.hit([[2600, .7, .05], [4300, .5, .04]], { v: .2, pan }); this.hiss({ from: 5200, to: 7600, d: .42, v: .2, pan, at: .03, q: .5 }); [.22, .3, .36, .4].forEach((t, i) => this.hit([[3300 + i * 130, .6, .05], [5900, .4, .035]], { v: .07 / (1 + i * .4), pan, at: t })); this.hit([[1480, .5, .14], [2960, .3, .1]], { v: .08, pan, at: .5 }); }
@@ -71,6 +80,16 @@ export class Sound {
     for (const m of M) { const d = .11 + R() * .07; o.frequency.setValueAtTime(base * m, t); o.frequency.linearRampToValueAtTime(base * m * .9, t + d); a.frequency.linearRampToValueAtTime(380 + R() * 320, t + d); b.frequency.linearRampToValueAtTime(950 + R() * 700, t + d); g.gain.linearRampToValueAtTime(.5, t + .03); g.gain.linearRampToValueAtTime(0, t + d); t += d + .035; } o.stop(t + .05); this.count(o);
   }
   drum(pan) { [0, .075, .15, .225, .52, .595, .67].forEach((t, i) => this.hit([[320 + (i % 4) * 34, .7, .045, 210], [880, .25, .02]], { v: .13, pan, at: t })); }
+  // ---- the ref: the rubber lets go with a soft smack, bottles in the door knock together; shutting is a thump
+  door(open, pan) {
+    if (open) { this.hiss({ from: 520, to: 900, d: .09, v: .4, pan, a: .012, q: .9 }); this.hit([[118, .9, .07, 82], [310, .3, .04]], { v: .3, pan }); this.hiss({ from: 2600, to: 5200, d: .38, v: .07, pan, at: .08, a: .12, q: .5 }); [.13, .17, .24].forEach((t, i) => this.hit([[2350 + i * 420, .6, .09], [4300 + i * 300, .35, .06]], { v: .06, pan, at: t })); }
+    else { this.hit([[96, 1, .11, 62], [205, .5, .06]], { v: .42, pan }); this.hiss({ from: 700, to: 320, d: .1, v: .34, pan, a: .004, q: .8 }); [.03, .08].forEach((t, i) => this.hit([[2500 + i * 500, .6, .08], [4700, .3, .05]], { v: .055, pan, at: t })); }
+  }
+  fridge(on, pan) { // the motor, heard only while the door is open
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime; if (!on) { const f = this.fr; if (f) { f.g.gain.setTargetAtTime(0, t, .06); f.o.forEach(o => o.stop(t + .5)); this.fr = null; } return; } if (this.fr || !this.ok) return;
+    const g = this.out(pan, .1), o = [[60, .5], [120, 1], [181, .35], [240, .22], [361, .1]].map(([f, a]) => { const s = c.createOscillator(), q = c.createGain(); s.type = 'sine'; s.frequency.value = f; q.gain.value = a; s.connect(q); q.connect(g); s.start(); return s; }); g.gain.value = 0; g.gain.setTargetAtTime(.05, t, .18); this.fr = { g, o };
+  }
+  refHum(pan) { const f = this.fr; if (f) { const t = this.ctx.currentTime; f.g.gain.setTargetAtTime(.1, t, .5); } [0, .42].forEach(at => this.hit([[660, .6, .26], [1320, .12, .2], [120, .5, .3]], { v: .13, pan, at })); }
   spill() { this.hiss({ from: 1600, to: 500, d: .5, v: .28, pan: .45, a: .02 }); }
   // ---- the street behind the customers
   street() {
