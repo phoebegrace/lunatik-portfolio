@@ -1,5 +1,5 @@
 // Written by tools/build.mjs: the version is a hash of every file, so any change makes a new cache beside the old one.
-const VERSION = '0edc9c739c94';
+const VERSION = '03645e888876';
 const SCOPE = new URL('./', self.location).pathname, NAME = `karinderya ${SCOPE} ${VERSION}`, mine = k => k.startsWith(`karinderya ${SCOPE} `);
 const abs = u => new URL(u, self.location).href;
 let filling = null;
